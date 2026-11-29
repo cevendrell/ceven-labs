@@ -13,14 +13,14 @@
 <meta property="og:title" content="Ceven Labs · Race courses in 3D">
 <meta property="og:description" content="Your run as a 3D story: interactive 3D pages of race courses for organisers.">
 <meta property="og:url" content="https://cevenlabs.com/">
-<meta name="theme-color" content="#14207F">
-<link rel="icon" href="media/shared/cl-mark.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2C2A2B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F83008'/%3E%3Ctext x='16' y='21.5' font-family='Arial,sans-serif' font-size='13' font-weight='800' fill='white' text-anchor='middle'%3ECL%3C/text%3E%3C/svg%3E" type="image/svg+xml">
 <style>
-  /* The business plan's palette, with the beige and brown carrying the page: navy for the bar, type and buttons;
-     paper and sand for the ground; tan rules; brown for accents. System fonts only, so nothing loads from elsewhere. */
+  /* Palette: charcoal #2C2A2B, red #F83008, grey #929292, light #F5F5F5, orange #F0641B (tints of these for rules and
+     panels; a darker grey for small text, since #929292 is too faint to read at that size). System fonts only. */
   :root {
-    --navy: #14207F; --navy-d: #0f1866; --ink: #1d1f2b; --paper: #F3EEE6; --sand: #E8DFD0; --cream: #FAF8F4;
-    --tan: #CDBFA9; --brown: #8C7461; --brown-d: #6f5b4b; --grey: #6B6A72; --route: #0D00C4;
+    --navy: #2C2A2B; --navy-d: #1f1d1e; --ink: #2C2A2B; --paper: #F5F5F5; --sand: #EBEBEB; --cream: #FFFFFF;
+    --tan: #D9D9D9; --brown: #F83008; --brown-d: #5E5E5E; --grey: #6E6E6E; --route: #F0641B; --orange: #F0641B; --mid: #929292;
     --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
@@ -38,11 +38,11 @@
   .nav-logo svg { width: 26px; height: 26px; }
   .nav-links { display: flex; gap: 1.75rem; list-style: none; font-size: .85rem; font-weight: 600; }
   .nav-links a { position: relative; padding: .35rem 0; color: #fff; }
-  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--tan); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
+  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
   .nav-links a:hover::after { transform: scaleX(1); }
   .lang { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; overflow: hidden; }
-  .lang button { font: 600 .7rem/1 var(--mono); letter-spacing: .08em; padding: .42rem .6rem; border: 0; background: none; color: #d9dcf2; cursor: pointer; }
-  .lang button[aria-pressed="true"] { background: var(--tan); color: var(--navy); }
+  .lang button { font: 600 .7rem/1 var(--mono); letter-spacing: .08em; padding: .42rem .6rem; border: 0; background: none; color: #CFCFCF; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--orange); color: var(--navy); }
   @media (max-width: 680px) { nav { padding: 0 1.25rem; gap: 1rem; } .nav-links { display: none; } }
 
   /* hero: a long course ribbon, cropped by the right edge, drifts behind the copy (as the plane did) */
@@ -54,34 +54,34 @@
   @media (max-width: 680px) { .inner { padding: 0 22px; } }
   h1 { font-size: clamp(2.5rem, 6vw, 4.8rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.02; color: var(--navy); margin-bottom: 1.4rem; max-width: 880px; }
   h1 em { font-style: normal; color: var(--brown); }
-  .sub { font-size: 1.05rem; color: #4a4552; max-width: 640px; line-height: 1.7; margin-bottom: 2.5rem; }
+  .sub { font-size: 1.05rem; color: #4A4849; max-width: 640px; line-height: 1.7; margin-bottom: 2.5rem; }
 
   .moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-  .moment { display: flex; flex-direction: column; gap: .7rem; padding: 1.4rem 1.5rem; background: rgba(250,248,244,.9); border: 1px solid var(--tan); border-radius: 12px; transition: border-color .2s, transform .2s, background .2s; }
-  .moment:hover { border-color: var(--brown); background: var(--cream); transform: translateY(-1px); }
+  .moment { display: flex; flex-direction: column; gap: .7rem; padding: 1.4rem 1.5rem; background: rgba(255,255,255,.94); border: 1px solid var(--tan); border-radius: 12px; transition: border-color .2s, transform .2s, background .2s; }
+  .moment:hover { border-color: var(--orange); background: var(--cream); transform: translateY(-1px); }
   .moment b { font-size: 1.05rem; color: var(--navy); }
-  .moment p { font-size: .9rem; line-height: 1.6; color: #4a4552; }
-  .moment .go { margin-top: auto; font-size: .82rem; font-weight: 600; color: var(--brown); }
+  .moment p { font-size: .9rem; line-height: 1.6; color: #4A4849; }
+  .moment .go { margin-top: auto; align-self: flex-start; font-size: .82rem; font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--brown); padding-bottom: 1px; }
   @media (max-width: 900px) { .moments { grid-template-columns: 1fr; } }
 
   /* thread: one heading and paragraph, three numbered points */
   #thread { background: var(--sand); border-top: 1px solid var(--tan); padding: 6.5rem 0; }
   #thread .inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4rem; align-items: start; }
   #thread h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--navy); margin-bottom: 1.2rem; }
-  #thread .left p { color: #4a4552; line-height: 1.75; }
+  #thread .left p { color: #4A4849; line-height: 1.75; }
   .row { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; padding: 1.5rem 0; border-top: 1px solid var(--tan); }
   .row:first-child { border-top: 0; padding-top: 0; }
   .num { font: 500 .8rem/1.6 var(--mono); color: var(--brown); letter-spacing: .08em; }
   .row h3 { font-size: 1.05rem; color: var(--navy); margin-bottom: .45rem; }
-  .row p { font-size: .93rem; line-height: 1.7; color: #4a4552; }
+  .row p { font-size: .93rem; line-height: 1.7; color: #4A4849; }
   @media (max-width: 900px) { #thread { padding: 4.5rem 0; } #thread .inner { grid-template-columns: 1fr; gap: 2.5rem; } }
 
   #contact { background: var(--navy); color: #fff; padding: 5rem 0; }
   #contact .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
   #contact h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; margin-bottom: .6rem; }
-  #contact p { color: #cfd3ef; max-width: 560px; line-height: 1.7; font-size: .95rem; }
-  .btn { display: inline-block; background: var(--tan); color: var(--navy); font-weight: 700; padding: .95rem 1.4rem; border-radius: 26px; white-space: nowrap; }
-  .btn:hover { background: #ddd0bb; }
+  #contact p { color: #CFCFCF; max-width: 560px; line-height: 1.7; font-size: .95rem; }
+  .btn { display: inline-block; background: var(--orange); color: var(--navy-d); font-weight: 700; padding: .95rem 1.4rem; border-radius: 26px; white-space: nowrap; }
+  .btn:hover { background: var(--brown); color: #fff; }
 
   footer { background: var(--paper); border-top: 1px solid var(--tan); }
   .footer-slim { max-width: 1100px; margin: 0 auto; padding: 1.6rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; color: var(--grey); }
@@ -93,7 +93,7 @@
 <body>
 <nav>
   <a href="#hero" class="nav-logo">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#CDBFA9"/><path d="M6 22c4-1 5-9 10-9s5 6 10 5" fill="none" stroke="#14207F" stroke-width="2.8" stroke-linecap="round"/><circle cx="6" cy="22" r="2.7" fill="#14207F"/></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F83008"/><text x="16" y="21.5" font-family="Inter, -apple-system, Arial, sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-0.5">CL</text></svg>
     Ceven Labs
   </a>
   <ul class="nav-links">
@@ -109,16 +109,16 @@
   <section id="hero">
     <svg id="hero-route" viewBox="0 0 1000 700" aria-hidden="true">
       <defs>
-        <linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#14207F" stop-opacity=".32"/><stop offset=".55" stop-color="#8C7461" stop-opacity=".34"/><stop offset="1" stop-color="#CDBFA9" stop-opacity=".4"/></linearGradient>
+        <linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F83008" stop-opacity=".30"/><stop offset=".55" stop-color="#F0641B" stop-opacity=".30"/><stop offset="1" stop-color="#929292" stop-opacity=".35"/></linearGradient>
       </defs>
-      <g fill="none" stroke="#CDBFA9" stroke-width="1.2" opacity=".7">
+      <g fill="none" stroke="#C9C9C9" stroke-width="1.2" opacity=".7">
         <path d="M80 120 C240 60 420 110 560 80 S860 60 980 140"/><path d="M60 200 C220 150 400 200 560 160 S840 150 990 220"/>
         <path d="M90 280 C250 240 420 290 580 250 S830 240 980 300"/><path d="M640 120 c60 -30 140 -16 180 26 c-44 40 -132 48 -180 -26z"/>
       </g>
       <path d="M140 560 C200 470 260 430 360 410 S470 300 540 280 S680 250 730 300 S860 380 880 460 S800 570 720 550 S560 520 520 560 S380 600 300 590 S160 600 140 560" fill="none" stroke="url(#rg)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="140" cy="560" r="30" fill="#14207F" opacity=".3"/><circle cx="140" cy="560" r="15" fill="#FAF8F4" opacity=".8"/>
-      <g opacity=".45"><line x1="540" y1="280" x2="540" y2="200" stroke="#14207F" stroke-width="6"/><circle cx="540" cy="196" r="12" fill="#8C7461"/>
-        <line x1="880" y1="460" x2="880" y2="380" stroke="#14207F" stroke-width="6"/><circle cx="880" cy="376" r="12" fill="#8C7461"/></g>
+      <circle cx="140" cy="560" r="30" fill="#2C2A2B" opacity=".3"/><circle cx="140" cy="560" r="15" fill="#F5F5F5" opacity=".85"/>
+      <g opacity=".45"><line x1="540" y1="280" x2="540" y2="200" stroke="#2C2A2B" stroke-width="6"/><circle cx="540" cy="196" r="12" fill="#F0641B"/>
+        <line x1="880" y1="460" x2="880" y2="380" stroke="#2C2A2B" stroke-width="6"/><circle cx="880" cy="376" r="12" fill="#F0641B"/></g>
     </svg>
     <div class="inner">
       <h1><span class="en">Your run as a <em>3D story.</em></span><span class="da">Jeres løb som en <em>3D-historie.</em></span></h1>
