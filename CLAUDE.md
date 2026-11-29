@@ -7,15 +7,18 @@ The repo root is the working directory for all edits.
 ## Site structure
 Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
-- `index.html` — the homepage, in the shape of the earlier Ceven Labs page: navy bar, full-screen hero (kicker, headline,
+- `index.html` — the homepage, in the shape of the earlier Ceven Labs page: navy bar, full-screen hero (headline,
   paragraph, three cards for route approval / race week / results replay) over a cropped course ribbon, one "thread"
   section (heading + paragraph, three numbered points), a contact strip and a slim footer. About 350 words.
   English by default with a Danish switch (`.en` / `.da` spans, `html[data-l]`, `?lang=da`).
-  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow labels per section, no slogan
-  fragments, no em dashes; full sentences.
-- `pages/privacy/` — the website's privacy policy (EN + DA; no cookies, no analytics, no third-party requests).
+  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no status pills
+  (e.g. Before/During/After), no slogan fragments, no em dashes; full sentences. Headline (written by the owner):
+  "Your run as a 3D story." / "Jeres løb som en 3D-historie."
+- `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
+  website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
+  Never summarise or shorten it. `pages/privacy/` only forwards to it.
 - Unlisted (noindex, not in the menu or sitemap; linked only from the apps / App Store):
-  `pages/legal/privacy-policy.html`, `pages/legal/terms.html` (cover ALL apps and web tools), `pages/support/`.
+  `pages/legal/terms.html` (covers ALL apps and web tools), `pages/support/`.
 - Redirects only: `layovr/` and `ovrhead/` → www.cevendrell.com/layovr/ and /ovrhead/ (OvrHead keeps the #/view);
   `pages/solutions/` and `pages/about/` → home.
 - LayOvr and OvrHead now live in the personal-website repo (cevendrell.com). `radar.cevenlabs.com` (the live radar relay)
@@ -49,7 +52,8 @@ These pages are specifically required for App Store Connect:
 `--navy #14207F` (bar, type, buttons), `--paper #F3EEE6` (page), `--sand #E8DFD0` (thread section), `--cream #FAF8F4`,
 `--tan #CDBFA9` (rules, buttons), `--brown #8C7461` (accents), `--grey #6B6A72`. Fonts: system stack (Inter if installed, else
 SF / Segoe / Arial) and a system monospace for labels; nothing loads from other services.
-The unlisted app pages keep the old dark palette (Inter, JetBrains Mono).
+The privacy policy, terms and support pages use the same look (restyled 30 Nov 2026, content unchanged); no page loads
+Google Fonts or anything else from other services (the policy's section 5 says so).
 
 ## Workflow
 User pushes via GitHub Desktop → GitHub Pages auto-deploys.

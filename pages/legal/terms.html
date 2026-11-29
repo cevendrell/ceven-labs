@@ -1,113 +1,78 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="robots" content="noindex">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Terms of Use for Ceven Labs apps, web tools, and cevenlabs.com.">
-  <title>Terms of Use | Ceven Labs</title>
-  <link rel="icon" href="../../media/shared/cl-mark.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-  <style>
-    :root { --bg: #06080f; --bg-alt: #080d1a; --navy: #040609; --text: #ededea; --dim: #a8a9b0; --mute: #6b6d78; --accent: #3b82f6; --line: rgba(255,255,255,0.07); }
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
-    a { text-decoration: none; color: var(--accent); transition: color 0.3s; }
-    a:hover { color: #1d4ed8; }
-    ::selection { background: var(--accent); color: #111; }
-    nav#navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 1.25rem 2.5rem; display: flex; align-items: center; justify-content: space-between; background: #05164d; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .nav-logo { font-size: 1rem; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Use | Ceven Labs</title>
+<meta name="description" content="Terms of use for Ceven Labs apps, web tools and cevenlabs.com.">
+<link rel="canonical" href="https://cevenlabs.com/pages/legal/terms.html">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14207F">
+<link rel="icon" href="../../media/shared/cl-mark.svg" type="image/svg+xml">
+<style>
+  /* the same look as the homepage: navy bar, paper and sand, tan rules, brown accents, system fonts only */
+  :root {
+    --navy: #14207F; --ink: #1d1f2b; --paper: #F3EEE6; --sand: #E8DFD0; --cream: #FAF8F4;
+    --tan: #CDBFA9; --brown: #8C7461; --brown-d: #6f5b4b; --grey: #6B6A72;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--sans); background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: var(--navy); }
+  :focus-visible { outline: 3px solid var(--brown); outline-offset: 3px; border-radius: 4px; }
 
-    .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
-    .nav-links a { font-size: 0.85rem; font-weight: 500; transition: color 0.2s; }
-    .nav-links > li > a { position: relative; padding: 0.35rem 0; }
-    .nav-links > li:not(.nav-info) > a { color: var(--text); font-weight: 600; }
-    .nav-links > li.nav-info > a { color: var(--dim); }
-    .nav-links > li.nav-info:first-of-type::before {
-      content: ''; display: inline-block; width: 1px; height: 14px;
-      background: rgba(255,255,255,0.14); margin: 0 1rem 0 -.5rem;
-      vertical-align: middle;
-    }
-    .nav-links > li > a::after {
-      content: ''; position: absolute; left: 0; right: 0; bottom: -6px;
-      height: 1px; background: var(--amber, #d2955c); transform: scaleX(0);
-      transform-origin: left; transition: transform 0.18s ease;
-    }
-    .nav-links > li > a:hover::after { transform: scaleX(1); }
-    .hamburger { display: none; flex-direction: column; gap: 5px; padding: 6px; background: none; border: none; cursor: pointer; }
-    .hamburger span { width: 20px; height: 1.5px; background: var(--text); display: block; transition: all 0.3s; }
-    @media (max-width: 680px) { .nav-links { display: none; } .hamburger { display: flex; } }
-    body.nav-open { overflow: hidden; }
-    body.nav-open .nav-links { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 99; background: var(--bg); padding: 5rem 1.5rem 2rem; gap: 0; }
-    body.nav-open .nav-links li { border-bottom: 1px solid rgba(255,255,255,0.06); }
-    body.nav-open .nav-links a { display: block; padding: 1.1rem 0; font-size: 1.3rem; font-weight: 600; color: var(--text); }
-    body.nav-open .nav-links > li.nav-info:first-of-type::before,
-    body.nav-open .nav-links > li > a::after { display: none; }
-    body.nav-open .hamburger { position: relative; z-index: 100; }
-    body.nav-open .hamburger span:nth-child(1) { transform: rotate(45deg) translate(4.5px, 4.5px); }
-    body.nav-open .hamburger span:nth-child(2) { opacity: 0; }
-    body.nav-open .hamburger span:nth-child(3) { transform: rotate(-45deg) translate(4.5px, -4.5px); }
+  nav { position: sticky; top: 0; z-index: 100; height: 64px; padding: 0 2.5rem; display: flex; align-items: center; gap: 2rem; background: var(--navy); color: #fff; }
+  .nav-logo { display: flex; align-items: center; gap: .6rem; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; color: #fff; text-decoration: none; margin-right: auto; }
+  .nav-logo svg { width: 26px; height: 26px; }
+  .nav-links { display: flex; gap: 1.75rem; list-style: none; font-size: .85rem; font-weight: 600; }
+  .nav-links a { position: relative; padding: .35rem 0; color: #fff; text-decoration: none; }
+  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--tan); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  @media (max-width: 560px) { nav { padding: 0 1.25rem; gap: 1rem; } .nav-links { gap: 1rem; } }
 
-    .nav-logo-mark { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; flex-shrink: 0; }
-    .nav-logo-mark img { width: 100%; height: 100%; object-fit: cover; }
-    .nav-home { font-size: 0.82rem; color: var(--dim); transition: color 0.2s; }
-    .nav-home:hover { color: var(--accent); }
-    main { padding: 7rem 0 5rem; }
-    .legal-inner { max-width: 720px; margin: 0 auto; padding: 0 32px; }
-    .legal-header { margin-bottom: 3rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 2rem; }
-    .legal-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
-    .legal-header h1 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.04em; color: #fff; margin-bottom: 0.75rem; }
-    .legal-meta { font-size: 0.85rem; color: var(--mute); }
-    .legal-content h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 2.5rem 0 0.75rem; letter-spacing: -0.01em; }
-    .legal-content h3 { font-size: 0.97rem; font-weight: 600; color: var(--text); margin: 1.75rem 0 0.5rem; }
-    .legal-content p { font-size: 0.92rem; color: var(--dim); line-height: 1.85; margin-bottom: 1rem; }
-    .legal-content ul { margin: 0.5rem 0 1rem 1.5rem; display: flex; flex-direction: column; gap: 0.5rem; }
-    .legal-content ul li { font-size: 0.92rem; color: var(--dim); line-height: 1.75; }
-    .legal-content strong { color: var(--text); font-weight: 600; }
-    .legal-content .highlight-box { background: rgba(201,168,106,0.06); border: 1px solid rgba(201,168,106,0.2); border-radius: 12px; padding: 1.25rem 1.5rem; margin: 1.5rem 0; }
-    .legal-content .highlight-box p { margin: 0; color: var(--text); }
-    .legal-divider { height: 1px; background: var(--line); margin: 2.5rem 0; }
-    footer { background: var(--navy); border-top: 1px solid var(--line); }
-    .footer-slim { max-width: 720px; margin: 0 auto; padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-    .footer-copy { font-size: 0.82rem; color: rgba(255,255,255,0.25); }
-    .footer-links { display: flex; gap: 1.5rem; }
-    .footer-links a { font-size: 0.82rem; color: rgba(255,255,255,0.25); transition: color 0.2s; }
-    .footer-links a:hover { color: var(--dim); }
-    @media (max-width: 520px) { .footer-slim { flex-direction: column; text-align: center; } .footer-links { flex-wrap: wrap; justify-content: center; } nav#navbar { padding: 1rem 1.5rem; } }
-    /* Phones: the bar keeps the same side padding when it switches to its
-       scrolled state, and the logo stays visible above the open menu. */
-    @media (max-width: 768px) {
-      nav, nav.scrolled, nav#navbar, nav#navbar.scrolled { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
-    }
-    body.nav-open .nav-logo { position: relative; z-index: 100; }
-    .nav-mark { width: 26px; height: 26px; border-radius: 6px; background: #4d92ff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; letter-spacing: -0.03em; flex-shrink: 0; }
-  </style>
+  .legal-inner { max-width: 760px; margin: 0 auto; padding: 4.5rem 40px 5rem; }
+  .legal-header { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--tan); }
+  .legal-header h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.05; color: var(--navy); margin-bottom: 1rem; }
+  .legal-meta { font: .78rem/1.7 var(--mono); color: var(--brown-d); letter-spacing: .02em; }
+  .highlight-box { background: var(--sand); border-left: 4px solid var(--brown); border-radius: 0 12px 12px 0; padding: 1.2rem 1.4rem; margin-bottom: 2.5rem; }
+  .highlight-box p { margin: 0; }
+  .legal-content h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; color: var(--navy); margin: 2.6rem 0 .8rem; }
+  .legal-content h3 { font-size: 1rem; color: var(--navy); margin: 1.6rem 0 .5rem; }
+  .legal-content p, .legal-content li { font-size: .95rem; line-height: 1.75; color: #4a4552; }
+  .legal-content p { margin-bottom: .9rem; }
+  .legal-content ul { margin: 0 0 1rem 1.2rem; }
+  .legal-content li { margin-bottom: .45rem; }
+  .legal-content li::marker { color: var(--brown); }
+  .legal-content strong { color: var(--ink); }
+  .legal-divider { height: 1px; background: var(--tan); margin: 2.6rem 0 0; }
+  @media (max-width: 680px) { .legal-inner { padding: 3rem 22px 4rem; } }
+
+  footer { border-top: 1px solid var(--tan); }
+  .footer-slim { max-width: 1100px; margin: 0 auto; padding: 1.6rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; color: var(--grey); }
+  .footer-slim a { color: var(--brown-d); }
+  .footer-slim a:hover { color: var(--navy); }
+  .footer-links { display: flex; gap: 1.2rem; }
+  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 22px; } }
+</style>
 </head>
 <body>
-
-<nav id="navbar">
+<nav>
   <a href="../../index.html" class="nav-logo">
-    <div class="nav-mark">CL</div>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#CDBFA9"/><path d="M6 22c4-1 5-9 10-9s5 6 10 5" fill="none" stroke="#14207F" stroke-width="2.8" stroke-linecap="round"/><circle cx="6" cy="22" r="2.7" fill="#14207F"/></svg>
     Ceven Labs
   </a>
   <ul class="nav-links">
     <li><a href="https://www.cevendrell.com/layovr/">LayOvr</a></li>
     <li><a href="https://www.cevendrell.com/ovrhead/">OvrHead</a></li>
-    <li class="nav-info"><a href="../../index.html#about">Ceven Labs</a></li>
-    <li class="nav-info"><a href="../../pages/support/index.html">Support</a></li>
+    <li><a href="../support/index.html">Support</a></li>
   </ul>
-  <button class="hamburger" aria-label="Menu">
-    <span></span><span></span><span></span>
-  </button>
 </nav>
 
 <main>
   <div class="legal-inner">
     <div class="legal-header">
-      <div class="legal-label">Legal</div>
       <h1>Terms of Use</h1>
       <p class="legal-meta">Last updated: July 2026<br>Applies to: all Ceven Labs apps (including LayOvr), the OvrHead web observatory, and cevenlabs.com</p>
     </div>
@@ -206,20 +171,13 @@
 
 <footer>
   <div class="footer-slim">
-    <span class="footer-copy">© <span class="js-year">2025</span> Ceven Labs · CVR: 46571975 · Aarhus, Denmark · Built by <a href="https://cevendrell.com" target="_blank" rel="noopener">Carlos Ebrahim Vendrell</a></span>
+    <span>© <span class="yr">2026</span> Ceven Labs · CVR 46571975 · Aarhus, Denmark · Built by <a href="https://www.cevendrell.com" target="_blank" rel="noopener">Carlos Ebrahim Vendrell</a></span>
     <div class="footer-links">
       <a href="privacy-policy.html">Privacy Policy</a>
-      <a href="terms.html">Terms of Use</a>
       <a href="../support/index.html">Support</a>
     </div>
   </div>
 </footer>
-
-<script>document.querySelectorAll(".js-year").forEach(function(e){e.textContent=new Date().getFullYear();});</script>
-<script>
-  document.querySelector('.hamburger')?.addEventListener('click', () => {
-    document.body.classList.toggle('nav-open');
-  });
-</script>
+<script>document.querySelectorAll('.yr').forEach((e) => { e.textContent = new Date().getFullYear(); });</script>
 </body>
 </html>
