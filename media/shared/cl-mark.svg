@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#05164d"/>
-  <text x="16" y="22" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="white" text-anchor="middle" letter-spacing="-0.5">CL</text>
+  <rect width="32" height="32" rx="8" fill="#14207F"/>
+  <path d="M6 22c4-1 5-9 10-9s5 6 10 5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="6" cy="22" r="2.6" fill="#CDBFA9"/>
 </svg>
