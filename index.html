@@ -1,391 +1,203 @@
 <!doctype html>
-<html lang="da" data-l="da">
+<html lang="en" data-l="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ceven Labs · Race Visualizer: løberuter i 3D</title>
-<meta name="description" content="Interaktive 3D-historier om jeres løberute: til godkendelsen hos kommunen, til løberne i løbsugen og til resultaterne bagefter. Ceven Labs, Aarhus.">
+<title>Ceven Labs · Race courses in 3D</title>
+<meta name="description" content="Ceven Labs builds interactive 3D pages of race courses for organisers: for the approval with the municipality, for runners in race week and for the results afterwards. Aarhus, Denmark.">
 <link rel="canonical" href="https://cevenlabs.com/">
-<link rel="alternate" hreflang="da" href="https://cevenlabs.com/">
-<link rel="alternate" hreflang="en" href="https://cevenlabs.com/?lang=en">
+<link rel="alternate" hreflang="en" href="https://cevenlabs.com/">
+<link rel="alternate" hreflang="da" href="https://cevenlabs.com/?lang=da">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ceven Labs">
-<meta property="og:title" content="Ceven Labs · Race Visualizer">
-<meta property="og:description" content="Jeres løberute i 3D: fra godkendelse til målstreg.">
+<meta property="og:title" content="Ceven Labs · Race courses in 3D">
+<meta property="og:description" content="Show your race course in 3D, before race day.">
 <meta property="og:url" content="https://cevenlabs.com/">
 <meta name="theme-color" content="#14207F">
 <link rel="icon" href="media/shared/cl-mark.svg" type="image/svg+xml">
 <style>
-  /* Ceven Labs palette (the business plan's theme): navy, cream paper, light blue panels, tan rules, grey text, brown accents.
-     The route blue is the Race Visualizer's own ribbon colour. Arial throughout: no web fonts, no third-party requests. */
+  /* The business plan's palette, with the beige and brown carrying the page: navy for the bar, type and buttons;
+     paper and sand for the ground; tan rules; brown for accents. System fonts only, so nothing loads from elsewhere. */
   :root {
-    --navy: #14207F; --navy-d: #0d1659; --ink: #1d1f2b; --cream: #FAF8F4; --paper: #F3EEE6; --blue-l: #EEF0FB;
-    --tan: #CDBFA9; --grey: #6B6A72; --brown: #8C7461; --route: #0D00C4; --white: #fff;
-    --sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
-    --w: 1120px; --r: 14px;
+    --navy: #14207F; --navy-d: #0f1866; --ink: #1d1f2b; --paper: #F3EEE6; --sand: #E8DFD0; --cream: #FAF8F4;
+    --tan: #CDBFA9; --brown: #8C7461; --brown-d: #6f5b4b; --grey: #6B6A72; --route: #0D00C4;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } .ribbon { stroke-dashoffset: 0 !important; } }
-  body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.6 var(--sans); }
-  html[data-l="da"] .en, html[data-l="en"] .da { display: none !important; }
-  a { color: var(--navy); }
-  img, svg { display: block; max-width: 100%; }
-  .wrap { max-width: var(--w); margin: 0 auto; padding: 0 24px; }
-  .skip { position: absolute; left: -999px; top: 8px; background: var(--navy); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 99; }
-  .skip:focus { left: 12px; }
-  :focus-visible { outline: 3px solid var(--route); outline-offset: 2px; border-radius: 4px; }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  html[data-l="en"] .da, html[data-l="da"] .en { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--brown); outline-offset: 3px; border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 
-  /* nav */
-  header.top { position: sticky; top: 0; z-index: 20; background: rgba(250, 248, 244, .92); backdrop-filter: saturate(1.2) blur(8px); -webkit-backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid rgba(205, 191, 169, .55); }
-  .bar { display: flex; align-items: center; gap: 24px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); margin-right: auto; }
-  .brand svg { width: 30px; height: 30px; flex: none; }
-  .brand b { display: block; font-size: 11px; letter-spacing: .16em; color: var(--brown); line-height: 1.1; }
-  .brand span { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; }
-  nav.links { display: flex; gap: 22px; }
-  nav.links a { color: var(--ink); text-decoration: none; font-size: 15px; }
-  nav.links a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 4px; }
-  .lang { display: flex; border: 1.5px solid var(--navy); border-radius: 20px; overflow: hidden; flex: none; }
-  .lang button { font: 700 12px/1 var(--sans); letter-spacing: .06em; padding: 7px 10px; border: 0; background: transparent; color: var(--navy); cursor: pointer; }
-  .lang button[aria-pressed="true"] { background: var(--navy); color: #fff; }
-  .cta-s { background: var(--navy); color: #fff !important; text-decoration: none; padding: 9px 16px; border-radius: 22px; font-size: 14px; font-weight: 700; white-space: nowrap; }
-  .cta-s:hover { background: var(--navy-d); }
-  @media (max-width: 900px) { nav.links { display: none; } .bar { gap: 12px; } .cta-s { padding: 8px 12px; } }
-  @media (max-width: 400px) { .brand b { display: none; } .cta-s { display: none; } }
+  /* nav: the solid navy bar of the earlier Ceven Labs pages */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 64px; padding: 0 2.5rem; display: flex; align-items: center; gap: 2rem; background: var(--navy); color: #fff; }
+  .nav-logo { display: flex; align-items: center; gap: .6rem; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
+  .nav-logo svg { width: 26px; height: 26px; }
+  .nav-links { display: flex; gap: 1.75rem; list-style: none; font-size: .85rem; font-weight: 600; }
+  .nav-links a { position: relative; padding: .35rem 0; color: #fff; }
+  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--tan); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .lang { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; overflow: hidden; }
+  .lang button { font: 600 .7rem/1 var(--mono); letter-spacing: .08em; padding: .42rem .6rem; border: 0; background: none; color: #d9dcf2; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--tan); color: var(--navy); }
+  @media (max-width: 680px) { nav { padding: 0 1.25rem; gap: 1rem; } .nav-links { display: none; } }
 
-  /* hero */
-  .hero { padding: 72px 0 40px; }
-  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
-  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--brown); margin: 0 0 14px; }
-  h1 { font-size: clamp(36px, 5.6vw, 64px); line-height: 1.04; margin: 0 0 20px; color: var(--navy); letter-spacing: -.02em; }
-  h1 em { font-style: normal; color: var(--route); }
-  .lead { font-size: 19px; color: #3b3d4a; margin: 0 0 28px; max-width: 34em; }
-  .btns { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { display: inline-block; padding: 14px 22px; border-radius: 28px; font-weight: 700; font-size: 16px; text-decoration: none; }
-  .btn.p { background: var(--navy); color: #fff; }
-  .btn.p:hover { background: var(--navy-d); }
-  .btn.g { border: 1.5px solid var(--navy); color: var(--navy); }
-  .btn.g:hover { background: var(--blue-l); }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 26px 0 0; padding: 0; list-style: none; color: var(--grey); font-size: 14px; }
-  .facts li::before { content: "●"; color: var(--tan); margin-right: 8px; font-size: 10px; vertical-align: 2px; }
-  .art { margin: 0; background: var(--paper); border-radius: 22px; border: 1px solid rgba(205, 191, 169, .7); padding: 10px; box-shadow: 0 18px 40px -24px rgba(20, 32, 127, .35); }
-  .art svg { width: 100%; height: auto; }
-  .ribbon { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 6s cubic-bezier(.45, .05, .3, 1) .4s forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  .ping { transform-origin: center; transform-box: fill-box; animation: ping 2.4s ease-out infinite; }
-  @keyframes ping { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
-  .art-cap { font-size: 12px; color: var(--grey); text-align: center; margin: 8px 0 2px; }
-  @media (max-width: 900px) { .hero { padding-top: 40px; } .hero .wrap { grid-template-columns: 1fr; gap: 32px; } }
+  /* hero: a long course ribbon, cropped by the right edge, drifts behind the copy (as the plane did) */
+  #hero { min-height: 100vh; display: flex; align-items: center; padding: 7rem 0 3.5rem; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--paper) 0%, var(--paper) 62%, var(--sand) 100%); }
+  #hero-route { position: absolute; top: 50%; right: -18%; width: min(1300px, 110vw); transform: translate(0, -50%); pointer-events: none; z-index: 0; will-change: transform; }
+  @media (max-width: 900px) { #hero-route { width: 170vw; right: -70%; opacity: .55; } }
+  .inner { max-width: 1100px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
+  @media (max-width: 680px) { .inner { padding: 0 22px; } }
+  .kicker { display: flex; align-items: center; gap: .6rem; font: .72rem/1 var(--mono); color: var(--brown); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1.75rem; }
+  .kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--brown); }
+  h1 { font-size: clamp(2.5rem, 6vw, 4.8rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.02; color: var(--navy); margin-bottom: 1.4rem; max-width: 880px; }
+  h1 em { font-style: normal; color: var(--brown); }
+  .sub { font-size: 1.05rem; color: #4a4552; max-width: 640px; line-height: 1.7; margin-bottom: 2.5rem; }
 
-  /* sections */
-  section { padding: 72px 0; }
-  section.alt { background: var(--white); border-top: 1px solid rgba(205, 191, 169, .5); border-bottom: 1px solid rgba(205, 191, 169, .5); }
-  h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.12; margin: 0 0 14px; color: var(--navy); letter-spacing: -.01em; }
-  .intro { color: #444655; max-width: 44em; margin: 0 0 36px; font-size: 18px; }
-  .moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .moment { background: var(--cream); border: 1px solid rgba(205, 191, 169, .7); border-radius: var(--r); padding: 26px; display: flex; flex-direction: column; }
-  .moment .n { font-size: 13px; font-weight: 700; color: var(--brown); letter-spacing: .1em; }
-  .moment h3 { font-size: 22px; margin: 6px 0 4px; color: var(--navy); }
-  .moment .for { font-size: 14px; color: var(--grey); margin: 0 0 14px; }
-  .moment ul { margin: 0; padding-left: 18px; }
-  .moment li { margin: 4px 0; font-size: 15.5px; }
-  .moment li::marker { color: var(--route); }
-  .moment.first { background: var(--blue-l); border-color: #d8dcf3; }
-  .tag { display: inline-block; align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--navy); border-radius: 12px; padding: 4px 9px; margin-bottom: 10px; }
+  .moments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .moment { display: flex; flex-direction: column; gap: .7rem; padding: 1.4rem 1.5rem; background: rgba(250,248,244,.9); border: 1px solid var(--tan); border-radius: 12px; transition: border-color .2s, transform .2s, background .2s; }
+  .moment:hover { border-color: var(--brown); background: var(--cream); transform: translateY(-1px); }
+  .moment .top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .moment b { font-size: 1.05rem; color: var(--navy); }
+  .pill { font: 500 .65rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--brown-d); border: 1px solid var(--tan); background: var(--sand); border-radius: 10px; padding: .32rem .5rem; white-space: nowrap; }
+  .moment p { font-size: .9rem; line-height: 1.6; color: #4a4552; }
+  .moment .go { margin-top: auto; font-size: .82rem; font-weight: 600; color: var(--brown); }
   @media (max-width: 900px) { .moments { grid-template-columns: 1fr; } }
 
-  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 36px; }
-  .feat svg { width: 34px; height: 34px; margin-bottom: 10px; }
-  .feat h3 { font-size: 18px; margin: 0 0 6px; color: var(--navy); }
-  .feat p { margin: 0; color: #4a4c59; font-size: 15.5px; }
-  @media (max-width: 900px) { .feats { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .feats { grid-template-columns: 1fr; } }
+  /* thread: one heading and paragraph, three numbered points */
+  #thread { background: var(--sand); border-top: 1px solid var(--tan); padding: 6.5rem 0; }
+  #thread .inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4rem; align-items: start; }
+  #thread h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--navy); margin-bottom: 1.2rem; }
+  #thread .left p { color: #4a4552; line-height: 1.75; }
+  .row { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; padding: 1.5rem 0; border-top: 1px solid var(--tan); }
+  .row:first-child { border-top: 0; padding-top: 0; }
+  .num { font: 500 .8rem/1.6 var(--mono); color: var(--brown); letter-spacing: .08em; }
+  .row h3 { font-size: 1.05rem; color: var(--navy); margin-bottom: .45rem; }
+  .row p { font-size: .93rem; line-height: 1.7; color: #4a4552; }
+  @media (max-width: 900px) { #thread { padding: 4.5rem 0; } #thread .inner { grid-template-columns: 1fr; gap: 2.5rem; } }
 
-  .example { border: 2px dashed var(--tan); border-radius: 18px; padding: 48px 28px; text-align: center; background: repeating-linear-gradient(135deg, rgba(205, 191, 169, .12) 0 12px, transparent 12px 24px); }
-  .example h3 { margin: 0 0 8px; color: var(--navy); font-size: 22px; }
-  .example p { margin: 0 auto 18px; max-width: 36em; color: #4a4c59; }
+  #contact { background: var(--navy); color: #fff; padding: 5rem 0; }
+  #contact .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
+  #contact h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; margin-bottom: .6rem; }
+  #contact p { color: #cfd3ef; max-width: 560px; line-height: 1.7; font-size: .95rem; }
+  .btn { display: inline-block; background: var(--tan); color: var(--navy); font-weight: 700; padding: .95rem 1.4rem; border-radius: 26px; white-space: nowrap; }
+  .btn:hover { background: #ddd0bb; }
 
-  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .steps li { counter-increment: s; border-top: 3px solid var(--navy); padding-top: 14px; }
-  .steps li::before { content: counter(s, decimal-leading-zero); display: block; font-size: 13px; font-weight: 700; color: var(--brown); letter-spacing: .1em; margin-bottom: 6px; }
-  .steps h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
-  .steps p { margin: 0; font-size: 15px; color: #4a4c59; }
-  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
-
-  .trust { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
-  .checks { list-style: none; margin: 0; padding: 0; }
-  .checks li { position: relative; padding-left: 30px; margin: 0 0 12px; }
-  .checks li::before { content: ""; position: absolute; left: 0; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--navy); box-shadow: inset 0 0 0 4px var(--blue-l); }
-  .note { margin: 0; background: var(--paper); border-left: 5px solid var(--navy); border-radius: 0 var(--r) var(--r) 0; padding: 20px 22px; font-size: 15.5px; color: #3b3d4a; }
-  @media (max-width: 900px) { .trust { grid-template-columns: 1fr; } }
-
-  .faq { max-width: 820px; }
-  .faq details { border-bottom: 1px solid rgba(205, 191, 169, .8); padding: 4px 0; }
-  .faq summary { cursor: pointer; list-style: none; font-weight: 700; color: var(--navy); padding: 14px 32px 14px 0; position: relative; font-size: 18px; }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; position: absolute; right: 4px; top: 10px; font-size: 24px; color: var(--brown); }
-  .faq details[open] summary::after { content: "–"; }
-  .faq p { margin: 0 0 16px; color: #4a4c59; }
-
-  .about { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: start; }
-  .card { background: var(--white); border: 1px solid rgba(205, 191, 169, .7); border-radius: var(--r); padding: 24px; }
-  .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; font-size: 15.5px; }
-  .card dt { color: var(--grey); }
-  .card dd { margin: 0; }
-  @media (max-width: 900px) { .about { grid-template-columns: 1fr; } }
-
-  .contact { background: var(--navy); color: #fff; text-align: center; padding: 80px 0; }
-  .contact h2 { color: #fff; }
-  .contact p { color: #d7dbf5; max-width: 36em; margin: 0 auto 28px; font-size: 18px; }
-  .contact .btn.p { background: #fff; color: var(--navy); }
-  .contact .btn.p:hover { background: var(--blue-l); }
-  .contact .mail { display: block; margin-top: 18px; color: #fff; font-size: 15px; }
-
-  footer { padding: 28px 0 40px; color: var(--grey); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
-  footer a { color: var(--grey); }
+  footer { background: var(--paper); border-top: 1px solid var(--tan); }
+  .footer-slim { max-width: 1100px; margin: 0 auto; padding: 1.6rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; color: var(--grey); }
+  .footer-slim a { color: var(--brown-d); }
+  .footer-slim a:hover { color: var(--navy); }
+  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 22px; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#main"><span class="da">Spring til indhold</span><span class="en">Skip to content</span></a>
-
-<header class="top">
-  <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="Ceven Labs · Race Visualizer">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#14207F"/><path d="M6 22c4-1 5-9 10-9s5 6 10 5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="22" r="2.6" fill="#CDBFA9"/></svg>
-      <div><b>CEVEN LABS</b><span>Race Visualizer</span></div>
-    </a>
-    <nav class="links" aria-label="Sektioner">
-      <a href="#moments"><span class="da">Tre øjeblikke</span><span class="en">Three moments</span></a>
-      <a href="#how"><span class="da">Sådan foregår det</span><span class="en">How it works</span></a>
-      <a href="#faq"><span class="da">Spørgsmål</span><span class="en">Questions</span></a>
-      <a href="#about"><span class="da">Om os</span><span class="en">About</span></a>
-    </nav>
-    <div class="lang" role="group" aria-label="Sprog / Language">
-      <button type="button" data-set="da" aria-pressed="true">DA</button><button type="button" data-set="en" aria-pressed="false">EN</button>
-    </div>
-    <a class="cta-s" href="#contact"><span class="da">Kontakt</span><span class="en">Contact</span></a>
+<nav>
+  <a href="#hero" class="nav-logo">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#CDBFA9"/><path d="M6 22c4-1 5-9 10-9s5 6 10 5" fill="none" stroke="#14207F" stroke-width="2.8" stroke-linecap="round"/><circle cx="6" cy="22" r="2.7" fill="#14207F"/></svg>
+    Ceven Labs
+  </a>
+  <ul class="nav-links">
+    <li><a href="#thread"><span class="en">How it works</span><span class="da">Sådan virker det</span></a></li>
+    <li><a href="#contact"><span class="en">Contact</span><span class="da">Kontakt</span></a></li>
+  </ul>
+  <div class="lang" role="group" aria-label="Language / Sprog">
+    <button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="da" aria-pressed="false">DA</button>
   </div>
-</header>
+</nav>
 
-<main id="main">
-<section class="hero" id="top">
-  <div class="wrap">
-    <div>
-      <p class="eyebrow">Ceven Labs · Race Visualizer</p>
-      <h1><span class="da">Jeres løberute i 3D. <em>Fra godkendelse til målstreg.</em></span><span class="en">Your race course in 3D. <em>From approval to the finish line.</em></span></h1>
-      <p class="lead"><span class="da">Interaktive 3D-historier om jeres rute: den rigtige by, ruten der tegner sig selv, vartegn der lyser op undervejs, og vejlukninger og hensyn vist præcis der, hvor de sker.</span><span class="en">Interactive 3D stories of your course: the real city, the route drawing itself, landmarks lighting up along the way, and road closures and considerations shown exactly where they happen.</span></p>
-      <div class="btns">
-        <a class="btn p" href="#contact"><span class="da">Book en gennemgang</span><span class="en">Book a walkthrough</span></a>
-        <a class="btn g" href="#moments"><span class="da">Se hvad den kan</span><span class="en">See what it does</span></a>
+<main>
+  <section id="hero">
+    <svg id="hero-route" viewBox="0 0 1000 700" aria-hidden="true">
+      <defs>
+        <linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#14207F" stop-opacity=".32"/><stop offset=".55" stop-color="#8C7461" stop-opacity=".34"/><stop offset="1" stop-color="#CDBFA9" stop-opacity=".4"/></linearGradient>
+      </defs>
+      <g fill="none" stroke="#CDBFA9" stroke-width="1.2" opacity=".7">
+        <path d="M80 120 C240 60 420 110 560 80 S860 60 980 140"/><path d="M60 200 C220 150 400 200 560 160 S840 150 990 220"/>
+        <path d="M90 280 C250 240 420 290 580 250 S830 240 980 300"/><path d="M640 120 c60 -30 140 -16 180 26 c-44 40 -132 48 -180 -26z"/>
+      </g>
+      <path d="M140 560 C200 470 260 430 360 410 S470 300 540 280 S680 250 730 300 S860 380 880 460 S800 570 720 550 S560 520 520 560 S380 600 300 590 S160 600 140 560" fill="none" stroke="url(#rg)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="140" cy="560" r="30" fill="#14207F" opacity=".3"/><circle cx="140" cy="560" r="15" fill="#FAF8F4" opacity=".8"/>
+      <g opacity=".45"><line x1="540" y1="280" x2="540" y2="200" stroke="#14207F" stroke-width="6"/><circle cx="540" cy="196" r="12" fill="#8C7461"/>
+        <line x1="880" y1="460" x2="880" y2="380" stroke="#14207F" stroke-width="6"/><circle cx="880" cy="376" r="12" fill="#8C7461"/></g>
+    </svg>
+    <div class="inner">
+      <p class="kicker"><i></i>Ceven Labs · Aarhus, Denmark</p>
+      <h1><span class="en">Show your race course in 3D, <em>before race day.</em></span><span class="da">Vis jeres løberute i 3D, <em>før løbsdagen.</em></span></h1>
+      <p class="sub"><span class="en">Ceven Labs builds interactive 3D pages of race courses for organisers. The real city, the route drawing itself as you scroll, and every closure shown where it happens, so the municipality, the runners and everyone else can see the course long before the start.</span><span class="da">Ceven Labs laver interaktive 3D-sider af løberuter til arrangører. Den rigtige by, ruten der tegner sig selv, mens man scroller, og hver vejlukning vist der, hvor den sker, så kommunen, løberne og alle andre kan se ruten længe før starten.</span></p>
+      <div class="moments">
+        <a class="moment" href="#contact">
+          <div class="top"><b><span class="en">Route approval</span><span class="da">Godkendelse</span></b><span class="pill"><span class="en">Before</span><span class="da">Før</span></span></div>
+          <p><span class="en">For the meeting with the municipality, police and residents: the course in its real surroundings, with closures, access and crossing points in a chapter of their own.</span><span class="da">Til mødet med kommune, politi og beboere: ruten i dens rigtige omgivelser, med lukninger, adgang og krydsningspunkter i deres eget kapitel.</span></p>
+          <span class="go"><span class="en">Ask about it →</span><span class="da">Hør nærmere →</span></span>
+        </a>
+        <a class="moment" href="#contact">
+          <div class="top"><b><span class="en">Race week</span><span class="da">Løbsugen</span></b><span class="pill"><span class="en">During</span><span class="da">Under</span></span></div>
+          <p><span class="en">For runners, sponsors and media: a course page on your own website with the landmarks, aid stations and elevation profile, plus a short video for social media.</span><span class="da">Til løbere, sponsorer og presse: en ruteside på jeres egen hjemmeside med vartegn, væskedepoter og højdeprofil, plus en kort video til sociale medier.</span></p>
+          <span class="go"><span class="en">Ask about it →</span><span class="da">Hør nærmere →</span></span>
+        </a>
+        <a class="moment" href="#contact">
+          <div class="top"><b><span class="en">Results replay</span><span class="da">Resultater</span></b><span class="pill"><span class="en">After</span><span class="da">Efter</span></span></div>
+          <p><span class="en">For runners after the finish: the whole field replayed on the course, every runner findable by bib number, built on the data from your timing company.</span><span class="da">Til løberne efter målstregen: hele feltet genspillet på ruten, hvor hver løber kan findes på startnummer, bygget på data fra jeres tidtagning.</span></p>
+          <span class="go"><span class="en">Ask about it →</span><span class="da">Hør nærmere →</span></span>
+        </a>
       </div>
-      <ul class="facts">
-        <li><span class="da">Bygget på jeres egen rute</span><span class="en">Built on your own course</span></li>
-        <li><span class="da">I jeres farver</span><span class="en">In your colours</span></li>
-        <li><span class="da">Fortroligt, indtil I offentliggør</span><span class="en">Confidential until you publish</span></li>
-      </ul>
     </div>
-    <figure class="art">
-      <svg viewBox="0 0 560 420" role="img" aria-label="Illustration: a course drawn over a map with contour lines, km markers and a road closure">
-        <defs><linearGradient id="sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#cfdbe6"/><stop offset="1" stop-color="#b9cbdb"/></linearGradient></defs>
-        <rect width="560" height="420" rx="14" fill="#efe9de"/>
-        <path d="M0 300 C90 280 150 330 240 312 S410 250 560 282 V420 H0 Z" fill="url(#sea)"/>
-        <g fill="none" stroke="#cdbfa9" stroke-width="1.2" opacity=".9">
-          <path d="M40 80 C120 40 220 70 300 50 S470 40 520 90"/><path d="M60 120 C140 90 230 120 310 96 S460 90 510 132"/>
-          <path d="M90 162 C160 140 240 164 320 144 S440 140 500 172"/><path d="M130 204 C190 190 250 208 330 192 S430 190 480 214"/>
-          <path d="M360 70 c30 -12 70 -6 90 14 c-20 22 -66 26 -90 -14z"/>
-        </g>
-        <g fill="#d9d0c1">
-          <rect x="128" y="226" width="26" height="18" rx="2"/><rect x="160" y="218" width="20" height="26" rx="2"/><rect x="186" y="230" width="30" height="16" rx="2"/>
-          <rect x="300" y="210" width="22" height="22" rx="2"/><rect x="328" y="204" width="16" height="30" rx="2"/><rect x="350" y="214" width="28" height="18" rx="2"/>
-          <rect x="420" y="196" width="24" height="20" rx="2"/><rect x="450" y="190" width="18" height="28" rx="2"/>
-        </g>
-        <g fill="#b4c99a"><circle cx="246" cy="118" r="9"/><circle cx="262" cy="110" r="7"/><circle cx="234" cy="106" r="6"/><circle cx="470" cy="150" r="8"/><circle cx="484" cy="160" r="6"/></g>
-        <path d="M262 304 L280 268 L290 268 L272 304 Z" fill="#8a8d92" opacity=".75"/>
-        <path class="ribbon" pathLength="1" d="M96 270 C120 230 150 214 196 206 S250 160 286 150 S350 136 380 160 S452 196 470 236 S430 290 380 280 S300 262 276 286 S196 300 150 292 S100 290 96 270" fill="none" stroke="#0D00C4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-        <g><circle cx="96" cy="270" r="13" fill="#14207F"/><circle cx="96" cy="270" r="8" fill="#fff"/><circle cx="96" cy="270" r="4" fill="#14207F"/></g>
-        <circle class="ping" cx="380" cy="160" r="10" fill="none" stroke="#0D00C4" stroke-width="3"/>
-        <g font-family="Arial, sans-serif" font-size="12" font-weight="700">
-          <g transform="translate(286 150)"><line y2="-38" stroke="#14207F" stroke-width="3"/><circle cy="-40" r="6" fill="#e2a43a"/><rect x="8" y="-50" width="40" height="18" rx="9" fill="#14207F"/><text x="28" y="-37" fill="#fff" text-anchor="middle">5 km</text></g>
-          <g transform="translate(470 236)"><line y2="-38" stroke="#14207F" stroke-width="3"/><circle cy="-40" r="6" fill="#e2a43a"/><rect x="-54" y="-50" width="46" height="18" rx="9" fill="#14207F"/><text x="-31" y="-37" fill="#fff" text-anchor="middle">10 km</text></g>
-        </g>
-        <g font-family="Arial, sans-serif" font-size="11" font-weight="700">
-          <rect x="196" y="318" width="132" height="22" rx="4" fill="#fff" stroke="#c0392b" stroke-dasharray="6 4"/>
-          <text x="262" y="333" text-anchor="middle" fill="#c0392b" class="da">Vejlukning 09–13</text><text x="262" y="333" text-anchor="middle" fill="#c0392b" class="en">Road closed 09–13</text>
-        </g>
-      </svg>
-      <figcaption class="art-cap"><span class="da">Illustration. Siden bygges på jeres rute og jeres by.</span><span class="en">Illustration. Your page is built on your course and your city.</span></figcaption>
-    </figure>
-  </div>
-</section>
+  </section>
 
-<section class="alt" id="moments">
-  <div class="wrap">
-    <p class="eyebrow"><span class="da">Tre øjeblikke i et løb</span><span class="en">Three moments in a race</span></p>
-    <h2><span class="da">Én rute. Tre publikummer.</span><span class="en">One course. Three audiences.</span></h2>
-    <p class="intro"><span class="da">Hvert løb går gennem de samme tre øjeblikke, hver med sit eget publikum. Start med det, der haster mest for jer, og byg videre derfra.</span><span class="en">Every race goes through the same three moments, each with its own audience. Start with what matters most to you right now, and build from there.</span></p>
-    <div class="moments">
-      <article class="moment first">
-        <span class="tag"><span class="da">Det skarpeste behov</span><span class="en">The sharpest need</span></span>
-        <span class="n">01</span>
-        <h3><span class="da">Godkendelse af ruten</span><span class="en">Route approval</span></h3>
-        <p class="for"><span class="da">Til kommune, politi, beredskab og beboere</span><span class="en">For the municipality, police, emergency services and residents</span></p>
-        <ul>
-          <li><span class="da">Ruten i dens rigtige omgivelser, i jeres farver</span><span class="en">The course in its real surroundings, in your colours</span></li>
-          <li><span class="da">Vartegn med 3D-modeller og korte kamerapauser</span><span class="en">Landmarks with 3D models and short camera pauses</span></li>
-          <li><span class="da">Eget kapitel om beboere og trafik: lukninger, adgang og krydsningspunkter</span><span class="en">A chapter for residents and traffic: closures, access and crossing points</span></li>
-          <li><span class="da">Udforsk hele ruten oppefra</span><span class="en">Explore the whole course from above</span></li>
-          <li><span class="da">Privat link og en fil, der virker uden internet</span><span class="en">A private link and a file that works offline</span></li>
-        </ul>
-      </article>
-      <article class="moment">
-        <span class="n">02</span>
-        <h3><span class="da">Løbsugen</span><span class="en">Race week</span></h3>
-        <p class="for"><span class="da">Til løbere, sponsorer og presse</span><span class="en">For runners, sponsors and media</span></p>
-        <ul>
-          <li><span class="da">En ruteside til løberne, også på mobilen</span><span class="en">A course page for runners, on phones too</span></li>
-          <li><span class="da">Væskedepoter, toiletter og gode heppesteder</span><span class="en">Aid stations, toilets and good spectator spots</span></li>
-          <li><span class="da">Højdeprofil, der følger ruten</span><span class="en">An elevation profile that follows the course</span></li>
-          <li><span class="da">Plads til logo og sponsorer</span><span class="en">Room for your logo and sponsors</span></li>
-          <li><span class="da">Indlejret på jeres hjemmeside, plus video og billeder til sociale medier</span><span class="en">Embedded on your website, plus video and stills for social media</span></li>
-        </ul>
-      </article>
-      <article class="moment">
-        <span class="n">03</span>
-        <h3><span class="da">Efter løbet</span><span class="en">After the race</span></h3>
-        <p class="for"><span class="da">Til løbere, familie og venner</span><span class="en">For runners, family and friends</span></p>
-        <ul>
-          <li><span class="da">Hele feltet genspillet på ruten</span><span class="en">The whole field replayed on the course</span></li>
-          <li><span class="da">Find en løber på startnummer: placering og overhalinger</span><span class="en">Find a runner by bib: position and overtakes</span></li>
-          <li><span class="da">Fordelingen af sluttider og tendenser i feltet</span><span class="en">Finish-time distribution and trends in the field</span></li>
-          <li><span class="da">Et delekort til sociale medier</span><span class="en">A share card for social media</span></li>
-          <li><span class="da">Bygges på data fra jeres tidtagning</span><span class="en">Built on data from your timing company</span></li>
-        </ul>
-      </article>
+  <section id="thread">
+    <div class="inner">
+      <div class="left">
+        <h2><span class="en">Built from your course, in your colours.</span><span class="da">Bygget på jeres rute, i jeres farver.</span></h2>
+        <p><span class="en">Send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through it with you on a private link until it is right, usually within two to three weeks. Every page rests on the same three things.</span><span class="da">Send os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår den med jer på et privat link, til den sidder, typisk inden for to til tre uger. Hver side hviler på de samme tre ting.</span></p>
+      </div>
+      <div class="right">
+        <div class="row"><span class="num">01</span><div>
+          <h3><span class="en">The course in its real city.</span><span class="da">Ruten i dens rigtige by.</span></h3>
+          <p><span class="en">Buildings, parks, water and terrain come from open map data, so people who have never been there can still follow every turn, and the camera pauses to circle your landmarks as the runners pass them.</span><span class="da">Bygninger, parker, vand og terræn kommer fra åbne kortdata, så også dem, der aldrig har været der, kan følge hvert sving, og kameraet stopper op og kredser om jeres vartegn, når løberne passerer dem.</span></p>
+        </div></div>
+        <div class="row"><span class="num">02</span><div>
+          <h3><span class="en">Confidential until you say so.</span><span class="da">Fortroligt, til I siger til.</span></h3>
+          <p><span class="en">A course that has not been approved is a secret. Your data stays in private folders, reviews happen on private links, and nothing goes public before you decide it should. We are happy to sign a confidentiality agreement.</span><span class="da">En rute, der ikke er godkendt, er en hemmelighed. Jeres data ligger i private mapper, gennemsyn sker på private links, og intet bliver offentligt, før I beslutter det. Vi skriver gerne under på en fortrolighedsaftale.</span></p>
+        </div></div>
+        <div class="row"><span class="num">03</span><div>
+          <h3><span class="en">Works wherever you need it.</span><span class="da">Virker, hvor I har brug for den.</span></h3>
+          <p><span class="en">You get a link, an embed code that works on any website, a QR code for the race pack and a file that opens without internet, in English and Danish. The page illustrates the course; the official course is always the one you define and mark.</span><span class="da">I får et link, en indlejringskode, der virker på enhver hjemmeside, en QR-kode til startposen og en fil, der åbner uden internet, på dansk og engelsk. Siden illustrerer ruten; den officielle rute er altid den, I fastlægger og afmærker.</span></p>
+        </div></div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="features">
-  <div class="wrap">
-    <p class="eyebrow"><span class="da">Det får I</span><span class="en">What you get</span></p>
-    <h2><span class="da">En side, der fortæller ruten.</span><span class="en">A page that tells the course.</span></h2>
-    <p class="intro"><span class="da">Ikke endnu et kort, men en historie, man scroller igennem eller afspiller, og som alle forstår, også dem der ikke kender byen.</span><span class="en">Not another map, but a story you scroll through or play, that everyone understands, including people who don't know the city.</span></p>
-    <div class="feats">
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="15" width="8" height="15" rx="1.5" fill="#14207F"/><rect x="13" y="8" width="8" height="22" rx="1.5" fill="#0D00C4"/><rect x="23" y="12" width="8" height="18" rx="1.5" fill="#CDBFA9"/></svg><h3><span class="da">Den rigtige by i 3D</span><span class="en">The real city in 3D</span></h3><p><span class="da">Bygninger, parker, vand og terræn fra åbne kortdata, med håndbyggede modeller af jeres vartegn.</span><span class="en">Buildings, parks, water and terrain from open map data, with hand-built models of your landmarks.</span></p></div>
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 26c6-2 6-14 13-14s7 10 13 8" fill="none" stroke="#0D00C4" stroke-width="4" stroke-linecap="round"/><circle cx="4" cy="26" r="3.5" fill="#14207F"/></svg><h3><span class="da">Ruten tegner sig selv</span><span class="en">The course draws itself</span></h3><p><span class="da">Scroll eller tryk afspil, og følg ruten fra start til mål med km-skilte undervejs.</span><span class="en">Scroll or press play, and follow the course from start to finish with km markers along the way.</span></p></div>
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12" fill="none" stroke="#CDBFA9" stroke-width="3"/><circle cx="17" cy="17" r="5" fill="#0D00C4"/><path d="M17 3v6M17 25v6M3 17h6M25 17h6" stroke="#14207F" stroke-width="2.5"/></svg><h3><span class="da">Pauser ved vartegnene</span><span class="en">Pauses at the landmarks</span></h3><p><span class="da">Kameraet stopper op og kredser om de steder, der gør jeres løb til jeres.</span><span class="en">The camera stops and circles the places that make your race yours.</span></p></div>
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="4" y="11" width="26" height="12" rx="2" fill="#fff" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="5 3"/><path d="M10 17h14" stroke="#c0392b" stroke-width="2.5"/></svg><h3><span class="da">Hensyn, hvor de sker</span><span class="en">Considerations where they happen</span></h3><p><span class="da">Lukninger, adgang og krydsningspunkter, hver vist fra en vinkel, der rammer det berørte område ind.</span><span class="en">Closures, access and crossing points, each shown from an angle that frames the area affected.</span></p></div>
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 28l8-11 6 6 6-12 8 17z" fill="#EEF0FB" stroke="#14207F" stroke-width="2.2" stroke-linejoin="round"/></svg><h3><span class="da">Terræn og højdeprofil</span><span class="en">Terrain and elevation</span></h3><p><span class="da">Bakkerne vises i landskabet, og højdeprofilen følger løberne hele vejen.</span><span class="en">Hills show in the landscape, and the elevation profile follows the runners all the way.</span></p></div>
-      <div class="feat"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="6" width="28" height="20" rx="3" fill="none" stroke="#14207F" stroke-width="2.5"/><path d="M13 30h8" stroke="#14207F" stroke-width="2.5" stroke-linecap="round"/><path d="M14 12l-3 4 3 4M20 12l3 4-3 4" stroke="#0D00C4" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><h3><span class="da">Virker på enhver hjemmeside</span><span class="en">Works on any website</span></h3><p><span class="da">Et link, en indlejringskode til jeres side, en QR-kode til startposen og en fil, der virker uden internet.</span><span class="en">A link, an embed code for your site, a QR code for the race pack, and a file that works offline.</span></p></div>
+  <section id="contact">
+    <div class="inner">
+      <div>
+        <h2><span class="en">Tell us about your race.</span><span class="da">Fortæl os om jeres løb.</span></h2>
+        <!-- PLACEHOLDER: live example. link or embed a public course here once its organiser has agreed to it being shown. -->
+        <p><span class="en">Write a few lines about the course, the date and what you need it for, and you will hear back within a working day. Examples are shown on a short call, since the courses we work on stay confidential until their organisers publish them.</span><span class="da">Skriv et par linjer om ruten, datoen og hvad I skal bruge den til, så får I svar inden for en arbejdsdag. Eksempler viser vi på et kort opkald, fordi de ruter, vi arbejder på, er fortrolige, indtil arrangørerne offentliggør dem.</span></p>
+      </div>
+      <a class="btn" href="mailto:hello@cevenlabs.com?subject=Race%20course%20in%203D">hello@cevenlabs.com</a>
     </div>
-  </div>
-</section>
-
-<section class="alt" id="example">
-  <div class="wrap">
-    <p class="eyebrow"><span class="da">Eksempel</span><span class="en">Example</span></p>
-    <h2><span class="da">Se den i brug.</span><span class="en">See it in use.</span></h2>
-    <!-- PLACEHOLDER — live example: an embed or video of a public course goes here, once its organiser has agreed to it being shown. -->
-    <div class="example">
-      <h3><span class="da">Et eksempel er på vej</span><span class="en">An example is on its way</span></h3>
-      <p><span class="da">De ruter, vi arbejder på nu, er fortrolige, indtil arrangørerne offentliggør dem. Vi viser gerne en demo på et kort opkald.</span><span class="en">The courses we are working on are confidential until their organisers publish them. We are happy to show a demo on a short call.</span></p>
-      <a class="btn g" href="#contact"><span class="da">Se en demo</span><span class="en">See a demo</span></a>
-    </div>
-  </div>
-</section>
-
-<section id="how">
-  <div class="wrap">
-    <p class="eyebrow"><span class="da">Sådan foregår det</span><span class="en">How it works</span></p>
-    <h2><span class="da">Fra GPX-fil til færdig side.</span><span class="en">From GPX file to finished page.</span></h2>
-    <p class="intro"><span class="da">I kender ruten. Vi gør den levende. Typisk to til tre uger fra første fil til levering, med en første version allerede efter få dage.</span><span class="en">You know the course. We bring it to life. Typically two to three weeks from first file to delivery, with a first version after just a few days.</span></p>
-    <ol class="steps">
-      <li><h3><span class="da">I sender ruten</span><span class="en">You send the course</span></h3><p><span class="da">GPX-filen, steder langs ruten med km, de vartegn der skal lyse op, og jeres farver.</span><span class="en">The GPX file, points along the course with km, the landmarks to light up, and your colours.</span></p></li>
-      <li><h3><span class="da">Vi bygger</span><span class="en">We build</span></h3><p><span class="da">Byen, terrænet, ruten og 3D-modeller af vartegnene, i jeres stil.</span><span class="en">The city, the terrain, the course and 3D models of the landmarks, in your style.</span></p></li>
-      <li><h3><span class="da">I giver feedback</span><span class="en">You give feedback</span></h3><p><span class="da">I ser den på et privat link. To runder med ændringer er med.</span><span class="en">You review it on a private link. Two rounds of changes are included.</span></p></li>
-      <li><h3><span class="da">Levering</span><span class="en">Delivery</span></h3><p><span class="da">Link, indlejring på jeres hjemmeside, QR-kode og en fil, der virker uden internet.</span><span class="en">A link, an embed for your website, a QR code and a file that works offline.</span></p></li>
-      <li><h3><span class="da">Næste år</span><span class="en">Next year</span></h3><p><span class="da">Ny rute eller nye vartegn? Siden bliver opdateret, så I ikke starter forfra.</span><span class="en">New course or new landmarks? The page is updated, so you never start from scratch.</span></p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="alt" id="trust">
-  <div class="wrap trust">
-    <div>
-      <p class="eyebrow"><span class="da">Fortroligt fra første dag</span><span class="en">Confidential from day one</span></p>
-      <h2><span class="da">En rute, der ikke er godkendt, er en hemmelighed.</span><span class="en">An unapproved course is a secret.</span></h2>
-      <ul class="checks">
-        <li><span class="da">Jeres rutedata ligger kun i private mapper og deles aldrig offentligt.</span><span class="en">Your course data stays in private folders and is never shared publicly.</span></li>
-        <li><span class="da">Gennemsyn foregår på private links, kun for dem I vælger.</span><span class="en">Reviews happen on private links, only for the people you choose.</span></li>
-        <li><span class="da">Vi skriver gerne under på en fortrolighedsaftale.</span><span class="en">We are happy to sign a confidentiality agreement.</span></li>
-        <li><span class="da">Siden bliver først offentlig, når I siger til.</span><span class="en">The page only goes public when you say so.</span></li>
-      </ul>
-    </div>
-    <p class="note"><span class="da">Siden er en illustration af ruten. Den officielle rute er altid den, arrangøren fastlægger og afmærker, og siden er ikke beregnet til navigation.</span><span class="en">The page is an illustration of the course. The official course is always the one the organiser defines and marks, and the page is not meant for navigation.</span></p>
-  </div>
-</section>
-
-<section id="faq">
-  <div class="wrap faq">
-    <p class="eyebrow"><span class="da">Spørgsmål</span><span class="en">Questions</span></p>
-    <h2><span class="da">Godt at vide.</span><span class="en">Good to know.</span></h2>
-    <details><summary><span class="da">Hvad koster det?</span><span class="en">What does it cost?</span></summary><p><span class="da">Det afhænger af ruten, og af hvad I vil vise. Efter en kort snak får I en fast pris, før vi går i gang, aldrig en timepris.</span><span class="en">It depends on the course and what you want to show. After a short chat you get a fixed price before we start, never an hourly rate.</span></p></details>
-    <details><summary><span class="da">Skal vi have en GPX-fil?</span><span class="en">Do we need a GPX file?</span></summary><p><span class="da">En GPX- eller KML-fil er bedst. Har I kun et rutekort, kan vi tegne ruten efter det og gennemgå den med jer.</span><span class="en">A GPX or KML file is best. If you only have a route map, we can draw the course from it and go through it with you.</span></p></details>
-    <details><summary><span class="da">Kan den ligge på vores egen hjemmeside?</span><span class="en">Can it live on our own website?</span></summary><p><span class="da">Ja. I får en indlejringskode, der virker, uanset hvad jeres side er bygget med, et direkte link og en QR-kode. Den åbner i browseren, uden app.</span><span class="en">Yes. You get an embed code that works whatever your site is built with, a direct link and a QR code. It opens in the browser, with no app.</span></p></details>
-    <details><summary><span class="da">Hvor lang tid tager det?</span><span class="en">How long does it take?</span></summary><p><span class="da">Typisk to til tre uger, med en første version efter få dage. Har I et møde med kommunen, planlægger vi efter det.</span><span class="en">Typically two to three weeks, with a first version after a few days. If you have a meeting with the municipality, we plan around it.</span></p></details>
-    <details><summary><span class="da">Holder I ruten hemmelig?</span><span class="en">Do you keep the course secret?</span></summary><p><span class="da">Ja. Rutedata ligger privat, gennemsyn sker på private links, og intet bliver offentligt, før I siger til.</span><span class="en">Yes. Course data is kept private, reviews happen on private links, and nothing goes public until you say so.</span></p></details>
-    <details><summary><span class="da">Hvilke sprog?</span><span class="en">Which languages?</span></summary><p><span class="da">Dansk og engelsk som standard. Andre sprog efter aftale.</span><span class="en">Danish and English as standard. Other languages by agreement.</span></p></details>
-    <details><summary><span class="da">Kun løb, eller også cykling og triatlon?</span><span class="en">Running only, or cycling and triathlon too?</span></summary><p><span class="da">Løb er udgangspunktet, fra 5 km til maraton. Cykelløb og triatlon kan også vises, så spørg os gerne.</span><span class="en">Running is where we started, from 5 km to the marathon. Cycling events and triathlons can be shown too, so just ask.</span></p></details>
-  </div>
-</section>
-
-<section class="alt" id="about">
-  <div class="wrap about">
-    <div>
-      <p class="eyebrow"><span class="da">Om Ceven Labs</span><span class="en">About Ceven Labs</span></p>
-      <h2><span class="da">Lavet af en løber, til løb.</span><span class="en">Made by a runner, for races.</span></h2>
-      <p><span class="da">Ceven Labs er en lille virksomhed i Aarhus. Bag den står Carlos Ebrahim Vendrell, løber og glad for ny teknologi, som laver Race Visualizer til arrangører, der vil vise deres rute frem.</span><span class="en">Ceven Labs is a small company in Aarhus, Denmark. Behind it is Carlos Ebrahim Vendrell, a runner with a love of new technology, who makes the Race Visualizer for organisers who want to show their course.</span></p>
-      <p><span class="da">Vi arbejder hurtigt og personligt: én kontaktperson, korte svartider og en side, der føles som jeres løb.</span><span class="en">We work fast and personally: one contact, short replies and a page that feels like your race.</span></p>
-    </div>
-    <div class="card">
-      <dl>
-        <dt><span class="da">Virksomhed</span><span class="en">Company</span></dt><dd>Ceven Labs</dd>
-        <dt>CVR</dt><dd>46571975</dd>
-        <dt><span class="da">Sted</span><span class="en">Location</span></dt><dd><span class="da">Aarhus, Danmark</span><span class="en">Aarhus, Denmark</span></dd>
-        <dt><span class="da">Kontakt</span><span class="en">Contact</span></dt><dd><a href="mailto:hello@cevenlabs.com">hello@cevenlabs.com</a></dd>
-      </dl>
-    </div>
-  </div>
-</section>
-
-<section class="contact" id="contact">
-  <div class="wrap">
-    <h2><span class="da">Fortæl os om jeres løb.</span><span class="en">Tell us about your race.</span></h2>
-    <p><span class="da">Skriv et par linjer om ruten, datoen, og hvad der haster mest for jer. I får svar inden for en arbejdsdag.</span><span class="en">Write a few lines about the course, the date and what matters most to you right now. You will hear back within a working day.</span></p>
-    <a class="btn p" href="mailto:hello@cevenlabs.com?subject=Race%20Visualizer"><span class="da">Skriv til os</span><span class="en">Write to us</span></a>
-    <a class="mail" href="mailto:hello@cevenlabs.com">hello@cevenlabs.com</a>
-  </div>
-</section>
+  </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <span>© <span class="yr">2026</span> Ceven Labs · CVR 46571975 · <span class="da">Aarhus, Danmark</span><span class="en">Aarhus, Denmark</span></span>
-    <span><a href="pages/privacy/"><span class="da">Privatlivspolitik</span><span class="en">Privacy policy</span></a></span>
+  <div class="footer-slim">
+    <span>© <span class="yr">2026</span> Ceven Labs · CVR 46571975 · <span class="en">Aarhus, Denmark</span><span class="da">Aarhus, Danmark</span> · <span class="en">Built by</span><span class="da">Bygget af</span> <a href="https://www.cevendrell.com" target="_blank" rel="noopener">Carlos Ebrahim Vendrell</a></span>
+    <a href="pages/privacy/"><span class="en">Privacy policy</span><span class="da">Privatlivspolitik</span></a>
   </div>
 </footer>
 
 <script>
-  // Danish by default; ?lang=en or the switch picks English, and the choice is remembered on this device
+  // English by default; the switch (or ?lang=da) picks Danish, remembered on this device
   const T = {
-    da: { title: 'Ceven Labs · Race Visualizer: løberuter i 3D', desc: 'Interaktive 3D-historier om jeres løberute: til godkendelsen hos kommunen, til løberne i løbsugen og til resultaterne bagefter. Ceven Labs, Aarhus.' },
-    en: { title: 'Ceven Labs · Race Visualizer: race courses in 3D', desc: 'Interactive 3D stories of your race course: for the approval with the municipality, for runners in race week, and for the results afterwards. Ceven Labs, Aarhus, Denmark.' },
+    en: { title: 'Ceven Labs · Race courses in 3D', desc: 'Ceven Labs builds interactive 3D pages of race courses for organisers: for the approval with the municipality, for runners in race week and for the results afterwards. Aarhus, Denmark.' },
+    da: { title: 'Ceven Labs · Løberuter i 3D', desc: 'Ceven Labs laver interaktive 3D-sider af løberuter til arrangører: til godkendelsen hos kommunen, til løberne i løbsugen og til resultaterne bagefter. Aarhus.' },
   };
   function setLang(l) {
-    if (!T[l]) l = 'da';
+    if (!T[l]) l = 'en';
     document.documentElement.lang = l; document.documentElement.dataset.l = l;
     document.title = T[l].title; document.querySelector('meta[name="description"]').content = T[l].desc;
     document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
@@ -393,9 +205,18 @@
   }
   let start = new URLSearchParams(location.search).get('lang');
   if (!start) { try { start = localStorage.getItem('cl-lang'); } catch (e) { start = null; } }
-  setLang(start || 'da');
+  setLang(start || 'en');
   document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.set)));
   document.querySelectorAll('.yr').forEach((e) => { e.textContent = new Date().getFullYear(); });
+  // the ribbon drifts slower than the page, as the plane did on the earlier site
+  const route = document.getElementById('hero-route');
+  if (route && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let ticking = false;
+    addEventListener('scroll', () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => { route.style.transform = `translate(0, calc(-50% + ${scrollY * 0.35}px))`; ticking = false; });
+    }, { passive: true });
+  }
 </script>
 </body>
 </html>
