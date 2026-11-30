@@ -48,12 +48,14 @@ These pages are specifically required for App Store Connect:
 - **Support URL**: `pages/support/index.html`
 - **Marketing URL**: `layovr/index.html`
 
-## Design tokens (public pages; the business plan's theme)
-`--navy #14207F` (bar, type, buttons), `--paper #F3EEE6` (page), `--sand #E8DFD0` (thread section), `--cream #FAF8F4`,
-`--tan #CDBFA9` (rules, buttons), `--brown #8C7461` (accents), `--grey #6B6A72`. Fonts: system stack (Inter if installed, else
-SF / Segoe / Arial) and a system monospace for labels; nothing loads from other services.
-The privacy policy, terms and support pages use the same look (restyled 30 Nov 2026, content unchanged); no page loads
-Google Fonts or anything else from other services (the policy's section 5 says so).
+## Design tokens (all public pages, since 30 Nov 2026)
+Palette: charcoal `#2C2A2B` (bar, headings, text, contact strip), red `#F83008` (accents, links' underline, numbers, the CL
+tile), grey `#929292` (ribbon fade; tints `#D9D9D9` for rules, `#EBEBEB` for the thread section), light `#F5F5F5` (page),
+orange `#F0641B` (buttons, active language, menu underline, ribbon). CSS keeps the old token names (`--navy` = charcoal,
+`--brown` = red, `--tan` = rule grey, `--orange`). Red is 3.6:1 on light grey: large text only; small text stays charcoal
+or dark grey (`#5E5E5E` / `#6E6E6E`). Logo: `media/shared/cl-mark.svg`, red tile with white "CL".
+Fonts: system stack (Inter if installed, else SF / Segoe / Arial) and a system monospace; nothing loads from other services.
+The privacy policy, terms and support pages share this look (content unchanged by the restyle).
 
 ## Workflow
 User pushes via GitHub Desktop → GitHub Pages auto-deploys.
