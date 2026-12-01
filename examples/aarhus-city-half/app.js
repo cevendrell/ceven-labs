@@ -18,7 +18,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE = matchMedia('(max-width: 860px)').matches;
 const QS = new URLSearchParams(location.search);
 const EMBED = QS.has('embed');          // drawn behind cevenlabs.com: the homepage says which scene to show
-const EXT = { id: 'hero', p: 0, side: 0 };
+const EXT = { id: 'hero', p: 0, side: 0, at: -1e9 };
 if (EMBED) document.documentElement.classList.add('embed');
 const MARATHON = 21.0975;          // the race distance (km)
 // the first six highlights get a short pause: the course stops, the camera circles the place, everything around it dims
@@ -1870,7 +1870,8 @@ function loop(now) {
   _off.subVectors(wantPos, wantTgt); _sph.setFromVector3(_off);
   _sph.theta += userYaw; _sph.phi = clamp(_sph.phi + userPitch, 0.1, 1.42); const baseR = _sph.radius; _sph.radius = clamp(_sph.radius * userZoom, 80, Math.max(baseR, fitDist()) * 1.15);
   _off.setFromSpherical(_sph).add(wantTgt);
-  const k = 1 - Math.exp(-dt * (ch.id === 'course' || (ch.id === 'find' && rp.list.length > 0) || dragging ? 6 : 2.4));
+  const glide = EMBED ? clamp((performance.now() - EXT.at) / 2600, 0, 1) : 1;
+  const k = 1 - Math.exp(-dt * (glide < 1 ? 1.2 + glide * 3 : ch.id === 'course' || (ch.id === 'find' && rp.list.length > 0) || dragging ? 6 : 2.4));
   camPos.lerp(_off, k); camTgt.lerp(wantTgt, k);
   camera.position.copy(camPos); camera.lookAt(camTgt);
   const kf = 1 - Math.exp(-dt * 5);
@@ -2057,13 +2058,13 @@ $('#rpClose').addEventListener('click', () => { rp.list = []; $('#bib').value = 
 $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.layer; LAYERS[k] = !LAYERS[k]; b.setAttribute('aria-pressed', String(LAYERS[k])); }));
 
 /* ── embed mode: the homepage's scenes ───────────────────────────────── */
-let HL = [0, 1], CHASE = null;
+let HL = [0, 1], HL_KEYS = [], CHASE = null;
 function setupEmbed() {
-  // three neighbouring highlight pauses (the finish excluded): the tightest run of three along the course
-  const D = DW.filter((o) => o.key !== 'finish'); let bi = 0, bs = Infinity;
-  for (let i = 0; i + 2 < D.length; i++) { const span = D[i + 2].d - D[i].d; if (span < bs) { bs = span; bi = i; } }
-  const a = D[bi], c = D[bi + 2], uOfD = (d) => uOfMove(invSmooth(clamp(d, 0, R.len) / R.len));
-  HL = [uOfD(a.d - 350), uOfDwell(DW.indexOf(c), 1) + (uOfD(c.d + 300) - uOfD(c.d))];
+  // the Dokk1 and cathedral pauses, from a run-in before the first to a little past the second
+  const D = DW.filter((o) => o.key === 'dokk1' || o.key === 'domkirke').sort((x, y) => x.d - y.d);
+  const a = D[0], c = D[D.length - 1], uOfD = (d) => uOfMove(invSmooth(clamp(d, 0, R.len) / R.len));
+  HL = [uOfD(a.d - 600), uOfDwell(DW.indexOf(c), 1) + (uOfD(c.d + 300) - uOfD(c.d))];
+  HL_KEYS = DW.filter((o) => o.d >= a.d - 600 && o.d <= c.d + 300).map((o) => o.key);
   const ids = [12996, 5221, 14552].map((b) => F.raw.bib.indexOf(b)).filter((i) => i >= 0);
   if (ids.length) {
     const fin = ids.map((i) => F.S[i] + F.T[i]);
@@ -2085,7 +2086,7 @@ function embedChapter() {
 if (EMBED) addEventListener('message', (e) => {
   if (e.origin !== location.origin) return;
   const d = e.data || {};
-  if (d.type === 'cl-scene') { EXT.id = String(d.id); EXT.p = clamp(+d.p || 0, 0, 1); EXT.side = clamp(+d.side || 0, -1, 1); }
+  if (d.type === 'cl-scene') { if (String(d.id) !== EXT.id) EXT.at = performance.now(); EXT.id = String(d.id); EXT.p = clamp(+d.p || 0, 0, 1); EXT.side = clamp(+d.side || 0, -1, 1); }
   else if (d.type === 'cl-lang' && (d.lang === 'en' || d.lang === 'da') && d.lang !== LANG) { LANG = d.lang; applyLang(); }
 });
 

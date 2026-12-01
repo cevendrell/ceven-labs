@@ -13,126 +13,140 @@
 <meta property="og:title" content="Ceven Labs · Race courses in 3D">
 <meta property="og:description" content="Your run as a 3D story: interactive 3D pages of race courses for organisers.">
 <meta property="og:url" content="https://cevenlabs.com/">
-<meta name="theme-color" content="#2C2A2B">
+<meta name="theme-color" content="#142950">
 <link rel="icon" href="media/shared/cl-mark.svg" type="image/svg+xml">
 <style>
-  /* Palette: charcoal #2C2A2B, red #F83008, grey #929292, light #F5F5F5, orange #F0641B (tints of these for rules and
-     panels; a darker grey for small text, since #929292 is too faint to read at that size). System fonts only. */
+  /* Palette: navy #142950, red-orange #E93D0D, mist #B8BECB, plus tints of the mist for backgrounds and a navy grey
+     for small text (#4A5672, readable on white). A plain product page; only the panels drawn over the 3D view borrow
+     the race pages' overlay style (navy header band, condensed caps, square corners). System fonts only:
+     cevenlabs.com loads nothing from other services. */
   :root {
-    --navy: #2C2A2B; --navy-d: #1f1d1e; --ink: #2C2A2B; --paper: #F5F5F5; --sand: #EBEBEB; --cream: #FFFFFF;
-    --tan: #D9D9D9; --brown: #F83008; --brown-d: #5E5E5E; --grey: #6E6E6E; --orange: #F0641B; --mid: #929292;
-    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --navy: #142950; --navy-d: #0c1a36; --red: #E93D0D; --red-d: #c23008; --mist: #B8BECB; --mist-l: #E1E4EA;
+    --paper: #F1F2F5; --white: #fff; --text: #1d2a44; --muted: #4A5672;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --cond: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    --ease: cubic-bezier(.22, .61, .36, 1);
   }
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { font-family: var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  body { font-family: var(--sans); background: var(--paper); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
   html[data-l="en"] .da, html[data-l="da"] .en { display: none !important; }
   a { color: inherit; text-decoration: none; }
-  :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 
-  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 64px; padding: 0 2.5rem; display: flex; align-items: center; gap: 2rem; background: var(--navy); color: #fff; }
-  .nav-logo { display: flex; align-items: center; gap: .6rem; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
-  .nav-logo svg { width: 26px; height: 26px; }
-  .nav-links { display: flex; gap: 1.75rem; list-style: none; font-size: .85rem; font-weight: 600; }
-  .nav-links a { position: relative; padding: .35rem 0; color: #fff; }
-  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
-  .nav-links a:hover::after { transform: scaleX(1); }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; overflow: hidden; }
-  .lang button { font: 600 .7rem/1 var(--mono); letter-spacing: .08em; padding: .42rem .6rem; border: 0; background: none; color: #CFCFCF; cursor: pointer; }
-  .lang button[aria-pressed="true"] { background: var(--orange); color: var(--navy); }
-  @media (max-width: 680px) { nav { padding: 0 1.25rem; gap: 1rem; } .nav-links { gap: 1rem; } .nav-links .opt { display: none; } }
+  /* top bar: transparent over the hero, solid once the page scrolls */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 68px; padding: 0 40px; display: flex; align-items: center; gap: 2rem; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
+  nav.solid { background: var(--paper); box-shadow: 0 1px 0 var(--mist-l); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; color: var(--navy); margin-right: auto; }
+  .nav-logo svg { width: 30px; height: 30px; }
+  .nav-links { display: flex; gap: 1.8rem; list-style: none; font-size: .9rem; font-weight: 600; }
+  .nav-links a { color: var(--navy); padding: .3rem 0; border-bottom: 2px solid transparent; transition: border-color .15s var(--ease); }
+  .nav-links a:hover { border-bottom-color: var(--red); }
+  .lang { display: flex; border: 1px solid var(--mist); border-radius: 6px; overflow: hidden; background: var(--white); }
+  .lang button { font: 600 .75rem/1 var(--sans); letter-spacing: .04em; padding: .5rem .65rem; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--navy); color: var(--white); }
+  @media (max-width: 680px) { nav { padding: 0 18px; gap: 1rem; height: 60px; } .nav-links .opt { display: none; } }
 
   /* the 3D view: the Aarhus City Half example in embed mode, fixed behind the hero and the three features */
-  #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; background: var(--paper); }
+  #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); background: var(--paper); }
   #stage3d.on { opacity: 1; }
   #stage3d.off { visibility: hidden; }
-  .inner { max-width: 1180px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
-  @media (max-width: 680px) { .inner { padding: 0 20px; } }
+  /* the hero's wash over the map: fixed, so it thins out as you scroll instead of leaving with the hero */
+  #wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--wash, 1);
+    background: linear-gradient(90deg, rgba(241,242,245,.97) 0%, rgba(241,242,245,.88) 36%, rgba(241,242,245,.45) 62%, rgba(241,242,245,.12) 100%),
+                linear-gradient(0deg, rgba(241,242,245,.85) 0%, rgba(241,242,245,0) 32%); }
+  .inner { max-width: 1200px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
+  @media (max-width: 680px) { .inner { padding: 0 18px; } }
 
-  #hero { position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center; padding: 7rem 0 4rem; }
-  #hero::before { content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(90deg, rgba(245,245,245,.97) 0%, rgba(245,245,245,.9) 34%, rgba(245,245,245,.55) 58%, rgba(245,245,245,.25) 100%),
-                linear-gradient(0deg, rgba(245,245,245,.9) 0%, rgba(245,245,245,0) 30%); }
-  h1 { font-size: clamp(2.6rem, 6.2vw, 5rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.02; color: var(--navy); margin-bottom: 1.4rem; max-width: 760px; }
-  h1 em { font-style: normal; color: var(--brown); }
-  .sub { font-size: 1.08rem; color: #4A4849; max-width: 600px; line-height: 1.7; margin-bottom: 2.2rem; }
-  .btns { display: flex; flex-wrap: wrap; gap: .8rem; }
-  .btn { display: inline-block; background: var(--orange); color: var(--navy-d); font-weight: 700; padding: .95rem 1.4rem; border-radius: 26px; white-space: nowrap; }
-  .btn:hover { background: var(--brown); color: #fff; }
-  .btn.ghost { background: rgba(255,255,255,.85); border: 1.5px solid var(--navy); color: var(--navy); }
-  .btn.ghost:hover { background: var(--navy); color: #fff; }
-  .scroll-hint { margin-top: 3rem; font: .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brown-d); }
+  #hero { position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center; padding: 6.5rem 0 4rem; }
+  #hero .inner { opacity: var(--heroIn, 1); transform: translateY(calc((1 - var(--heroIn, 1)) * -40px)); }
+  h1 { font-size: clamp(2.6rem, 6vw, 4.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; color: var(--navy); max-width: 12ch; margin-bottom: 1.4rem; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--red); }
+  .sub { font-size: 1.08rem; color: var(--muted); max-width: 560px; line-height: 1.7; margin-bottom: 2rem; }
+  .btns { display: flex; flex-wrap: wrap; gap: .7rem; }
+  .btn { display: inline-flex; align-items: center; gap: .5rem; background: var(--navy); color: var(--white); font-size: .95rem; font-weight: 600; padding: .9rem 1.3rem; border-radius: 8px; white-space: nowrap; transition: background .15s var(--ease), color .15s var(--ease); }
+  .btn:hover { background: var(--red-d); }
+  .btn.ghost { background: var(--white); color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--mist); }
+  .btn.ghost:hover { background: var(--navy); color: var(--white); }
+  .hint { margin-top: 2.6rem; display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+  .hint::before { content: ''; width: 2px; height: 34px; background: linear-gradient(var(--red), rgba(233,61,13,0)); }
+  @media (max-width: 680px) { #hero { min-height: 88vh; align-items: flex-end; padding-bottom: 2.5rem; } .sub { font-size: 1rem; } }
 
-  /* the three features: a tall section each, the card pinned while the 3D view plays two scenes beside it */
+  /* the three features: a tall section each, the panel pinned while the 3D view plays its scenes beside it */
   .feat { position: relative; z-index: 1; height: 320vh; }
+  #approval { margin-top: -20vh; }
   .pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; }
   .pin .inner { display: flex; }
   .feat[data-side="-1"] .pin .inner { justify-content: flex-end; }
-  .card { width: min(440px, 100%); background: rgba(255,255,255,.95); border: 1px solid var(--tan); border-radius: 14px; padding: 1.8rem 1.9rem; box-shadow: 0 18px 40px -26px rgba(44,42,43,.45); }
-  .card .num { font: 500 .8rem/1 var(--mono); color: var(--brown); letter-spacing: .08em; }
-  .card h2 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--navy); margin: .6rem 0 .8rem; }
-  .card p { font-size: .96rem; line-height: 1.7; color: #4A4849; }
-  .beats { list-style: none; margin-top: 1.3rem; display: flex; flex-direction: column; gap: .5rem; }
-  .beats li { display: flex; align-items: center; gap: .7rem; font-size: .9rem; font-weight: 600; color: var(--grey); transition: color .3s; }
-  .beats li::before { content: ''; flex: none; width: 26px; height: 3px; border-radius: 2px; background: var(--tan); transition: background .3s, width .3s; }
-  .beats li.on { color: var(--ink); }
-  .beats li.on::before { background: var(--brown); width: 40px; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--tan); }
-  .stats b { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; color: var(--navy); }
-  .stats span { font-size: .8rem; color: var(--grey); }
-  .fine { margin-top: 1rem; font-size: .75rem; color: var(--grey); }
+  .panel { width: min(400px, 100%); background: var(--white); border-radius: 4px; box-shadow: 0 18px 46px rgba(20,41,80,.18); overflow: hidden;
+    opacity: var(--in, 1); transform: translateY(calc((1 - var(--in, 1)) * 36px)); }
+  .panel h2 { font: 700 21px/1.15 var(--cond); text-transform: uppercase; letter-spacing: .03em; color: var(--white); background: var(--navy); padding: 13px 20px 12px; }
+  .panel .body { padding: 18px 20px 20px; }
+  .panel p { font-size: .95rem; line-height: 1.65; color: var(--text); }
+  .stops { list-style: none; margin-top: 16px; border-top: 1px solid var(--mist-l); }
+  .stops li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--mist-l); font: 700 14px/1.2 var(--cond); text-transform: uppercase; letter-spacing: .04em; color: #8890a3; transition: color .25s var(--ease); }
+  .stops li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mist); transition: background .25s var(--ease), border-color .25s var(--ease); }
+  .stops li.on { color: var(--navy); }
+  .stops li.on::before { background: var(--red); border-color: var(--red); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mist-l); }
+  .stats b { display: block; font-size: 23px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .stats span { font-size: .8rem; color: var(--muted); }
+  .fine { margin-top: 12px; font-size: .75rem !important; color: var(--muted) !important; }
   @media (max-width: 860px) {
-    .pin { align-items: flex-end; padding-bottom: 1rem; }
+    .pin { align-items: flex-end; padding-bottom: 14px; }
     .feat[data-side="-1"] .pin .inner { justify-content: flex-start; }
-    .card { padding: 1.2rem 1.3rem; }
-    .card p { font-size: .9rem; }
-    .stats { margin-top: .9rem; padding-top: .8rem; gap: .5rem 1rem; }
-    .stats b { font-size: 1.15rem; }
-    .card .fine { display: none; }
+    .panel h2 { font-size: 18px; padding: 11px 16px 10px; }
+    .panel .body { padding: 13px 16px 15px; }
+    .panel p { font-size: .88rem; line-height: 1.55; }
+    .stops { margin-top: 10px; } .stops li { padding: 7px 0; font-size: 13px; }
+    .stats { margin-top: 10px; padding-top: 10px; gap: 6px 14px; } .stats b { font-size: 18px; }
+    .panel .fine { display: none; }
   }
 
   /* everything below the features covers the 3D view */
   .solid { position: relative; z-index: 2; }
-  #examples { background: var(--paper); border-top: 1px solid var(--tan); padding: 6rem 0; }
-  #examples h2, #how h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; color: var(--navy); margin-bottom: 1rem; }
-  #examples .lead { color: #4A4849; line-height: 1.7; max-width: 620px; margin-bottom: 2.2rem; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
-  .tile { display: flex; flex-direction: column; background: var(--cream); border: 1px solid var(--tan); border-radius: 14px; overflow: hidden; transition: border-color .2s, transform .2s; }
-  .tile:hover { border-color: var(--orange); transform: translateY(-2px); }
-  .tile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--sand); }
-  .tile .tx { padding: 1.2rem 1.3rem 1.4rem; display: flex; flex-direction: column; gap: .5rem; }
+  .band-h { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; color: var(--navy); margin-bottom: 1rem; }
+  #examples { background: var(--paper); padding: 6.5rem 0 6rem; }
+  #examples::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 34vh; pointer-events: none; background: linear-gradient(rgba(241,242,245,0), var(--paper)); }   /* the map fades into the page instead of ending at an edge */
+  #examples .lead { color: var(--muted); line-height: 1.7; max-width: 600px; margin-bottom: 2.4rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
+  .tile { display: flex; flex-direction: column; background: var(--white); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(20,41,80,.12); transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(20,41,80,.2); }
+  .tile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--mist-l); }
+  .tile .tx { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
   .tile b { font-size: 1.05rem; color: var(--navy); }
-  .tile p { font-size: .9rem; line-height: 1.6; color: #4A4849; }
-  .tile .go { margin-top: .3rem; align-self: flex-start; font-size: .82rem; font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--brown); padding-bottom: 1px; }
+  .tile p { font-size: .92rem; line-height: 1.6; color: var(--text); }
+  .tile .go { align-self: flex-start; font-size: .88rem; font-weight: 600; color: var(--red-d); }
 
-  #how { background: var(--sand); border-top: 1px solid var(--tan); padding: 6.5rem 0; }
-  #how .inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4rem; align-items: start; }
-  #how .left p { color: #4A4849; line-height: 1.75; }
-  .row { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; padding: 1.5rem 0; border-top: 1px solid var(--tan); }
-  .row:first-child { border-top: 0; padding-top: 0; }
-  .row .num { font: 500 .8rem/1.6 var(--mono); color: var(--brown); letter-spacing: .08em; }
+  #how { background: var(--mist-l); padding: 6.5rem 0; }
+  #how .inner { display: grid; grid-template-columns: 5fr 6fr; gap: 4.5rem; align-items: start; }
+  #how .left p { color: var(--muted); line-height: 1.75; }
+  .row { padding: 22px 0 22px 22px; border-left: 3px solid var(--mist); }
+  .row + .row { margin-top: 6px; }
+  .row:hover { border-left-color: var(--red); }
   .row h3 { font-size: 1.05rem; color: var(--navy); margin-bottom: .45rem; }
-  .row p { font-size: .93rem; line-height: 1.7; color: #4A4849; }
-  @media (max-width: 900px) { #how { padding: 4.5rem 0; } #how .inner { grid-template-columns: 1fr; gap: 2.5rem; } }
+  .row p { font-size: .93rem; line-height: 1.7; color: var(--text); }
+  @media (max-width: 900px) { #how { padding: 4.5rem 0; } #how .inner { grid-template-columns: 1fr; gap: 2rem; } #examples { padding: 4.5rem 0; } }
 
-  #contact { background: var(--navy); color: #fff; padding: 5rem 0; }
+  #contact { background: var(--navy); color: var(--white); padding: 5.5rem 0; overflow: hidden; }
   #contact .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
-  #contact h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; margin-bottom: .6rem; }
-  #contact p { color: #CFCFCF; max-width: 560px; line-height: 1.7; font-size: .95rem; }
+  #contact .band-h { color: var(--white); }
+  #contact p { color: var(--mist); max-width: 540px; line-height: 1.7; }
+  #contact .btn { background: var(--red-d); font-size: 1rem; padding: 1rem 1.4rem; }
+  #contact .btn:hover { background: var(--white); color: var(--navy); }
 
-  footer { background: var(--paper); border-top: 1px solid var(--tan); }
-  .footer-slim { max-width: 1180px; margin: 0 auto; padding: 1.6rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; color: var(--grey); }
-  .footer-slim a { color: var(--brown-d); }
-  .footer-slim a:hover { color: var(--navy); }
-  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 20px; } }
+  footer { background: var(--navy-d); color: var(--mist); }
+  .footer-slim { max-width: 1200px; margin: 0 auto; padding: 1.5rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; }
+  .footer-slim a { color: var(--white); }
+  .footer-slim a:hover { color: var(--red); }
+  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 18px; } }
 </style>
 </head>
 <body>
-<nav>
+<nav id="topbar">
   <a href="#hero" class="nav-logo">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F83008"/><text x="16" y="21.5" font-family="Inter, -apple-system, Arial, sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-0.5">CL</text></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#E93D0D"/><text x="16" y="21.5" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-0.5">CL</text></svg>
     Ceven Labs
   </a>
   <ul class="nav-links">
@@ -147,69 +161,73 @@
 
 <!-- the Aarhus City Half example, drawn behind the page; the script below tells it which scene to show -->
 <iframe id="stage3d" title="Aarhus City Half in 3D" aria-hidden="true" tabindex="-1" loading="eager"></iframe>
+<div id="wash" aria-hidden="true"></div>
 
 <main>
   <section id="hero">
     <div class="inner">
       <h1><span class="en">Your run as a <em>3D story.</em></span><span class="da">Jeres løb som en <em>3D-historie.</em></span></h1>
-      <p class="sub"><span class="en">We build interactive 3D pages of race courses for organisers. The real city, the route drawing itself as you scroll, and every closure shown where it happens, so the municipality, the runners and everyone else can see the course long before the start. Every page is made in your event's own colours and style.</span><span class="da">Vi laver interaktive 3D-sider af løberuter til arrangører. Den rigtige by, ruten der tegner sig selv, mens man scroller, og hver vejlukning vist der, hvor den sker, så kommunen, løberne og alle andre kan se ruten længe før starten. Hver side laves i jeres løbs egne farver og stil.</span></p>
+      <p class="sub"><span class="en">We build interactive 3D pages of race courses for organisers. The course draws itself through the real city as you scroll, with every road closure shown where it happens, so the municipality, the runners and their families can see it long before the start. Each page is made in your event's own colours and style.</span><span class="da">Vi laver interaktive 3D-sider af løberuter til arrangører. Ruten tegner sig selv gennem den rigtige by, mens man scroller, med hver vejlukning vist der, hvor den sker, så kommunen, løberne og deres familier kan se den længe før starten. Hver side laves i jeres løbs egne farver og stil.</span></p>
       <div class="btns">
         <a class="btn" href="#examples"><span class="en">See an example</span><span class="da">Se et eksempel</span></a>
         <a class="btn ghost" href="#contact"><span class="en">Get in touch</span><span class="da">Kontakt os</span></a>
       </div>
-      <p class="scroll-hint"><span class="en">Scroll to see what a page can do</span><span class="da">Scroll for at se, hvad en side kan</span></p>
+      <p class="hint"><span class="en">Scroll through the Aarhus City Half</span><span class="da">Scroll gennem Aarhus City Half</span></p>
     </div>
   </section>
 
   <section class="feat" id="approval" data-side="1" data-scenes="highlights notes2">
     <div class="pin"><div class="inner">
-      <div class="card">
-        <span class="num">01</span>
+      <div class="panel">
         <h2><span class="en">Route approval</span><span class="da">Godkendelse af ruten</span></h2>
-        <p><span class="en">For the meeting with the municipality, police and residents. The camera pauses at the landmarks along the course, and a chapter of its own shows which streets the race uses, when, and how residents get in and out.</span><span class="da">Til mødet med kommune, politi og beboere. Kameraet stopper ved vartegnene langs ruten, og et kapitel for sig viser, hvilke gader løbet bruger, hvornår, og hvordan beboerne kommer ind og ud.</span></p>
-        <ul class="beats"><li><span class="en">Landmarks in 3D</span><span class="da">Vartegn i 3D</span></li><li><span class="en">Residents and traffic</span><span class="da">Beboere og trafik</span></li></ul>
+        <div class="body">
+          <p><span class="en">Show the course to the municipality, the police and the residents before they approve it. The camera stops at the landmarks along the way, here Dokk1 and Aarhus Cathedral, and a chapter of its own shows which streets the race uses, at what time, and how residents get in and out.</span><span class="da">Vis ruten for kommunen, politiet og beboerne, før de godkender den. Kameraet stopper ved vartegnene undervejs, her Dokk1 og Aarhus Domkirke, og et kapitel for sig viser, hvilke gader løbet bruger, på hvilket tidspunkt, og hvordan beboerne kommer ind og ud.</span></p>
+          <ul class="stops"><li><span class="en">Landmarks in 3D</span><span class="da">Vartegn i 3D</span></li><li><span class="en">Residents and traffic</span><span class="da">Beboere og trafik</span></li></ul>
+        </div>
       </div>
     </div></div>
   </section>
 
   <section class="feat" id="raceday" data-side="-1" data-scenes="heat cheer">
     <div class="pin"><div class="inner">
-      <div class="card">
-        <span class="num">02</span>
+      <div class="panel">
         <h2><span class="en">Race week and race day</span><span class="da">Løbsugen og løbsdagen</span></h2>
-        <p><span class="en">For runners, spectators and sponsors. The morning plays back on the course, turning red where the field is densest, and the best places to cheer light up as the runners pass them.</span><span class="da">Til løbere, tilskuere og sponsorer. Formiddagen spilles af på ruten og bliver rød der, hvor feltet er tættest, og de bedste heppesteder lyser op, når løberne kommer forbi.</span></p>
-        <ul class="beats"><li><span class="en">When it gets busy where</span><span class="da">Hvornår der er travlt hvor</span></li><li><span class="en">Where to cheer</span><span class="da">Hvor man kan heppe</span></li></ul>
+        <div class="body">
+          <p><span class="en">In race week the same page helps runners, spectators and sponsors plan their morning. The course turns red where the field is densest, minute by minute, and the best places to cheer light up as the runners reach them.</span><span class="da">I løbsugen hjælper den samme side løbere, tilskuere og sponsorer med at planlægge formiddagen. Ruten bliver rød der, hvor feltet er tættest, minut for minut, og de bedste heppesteder lyser op, når løberne når dem.</span></p>
+          <ul class="stops"><li><span class="en">Where the field is</span><span class="da">Hvor feltet er</span></li><li><span class="en">Where to cheer</span><span class="da">Hvor man kan heppe</span></li></ul>
+        </div>
       </div>
     </div></div>
   </section>
 
   <section class="feat" id="results" data-side="1" data-scenes="chase">
     <div class="pin"><div class="inner">
-      <div class="card">
-        <span class="num">03</span>
+      <div class="panel">
         <h2><span class="en">Results replay</span><span class="da">Resultaterne genspillet</span></h2>
-        <p><span class="en">For runners after the finish. Every finisher is replayed on the course from the public results. Here, three runners who started minutes apart chase each other to the line and finish within two seconds on the clock.</span><span class="da">Til løberne efter målstregen. Hver løber genspilles på ruten ud fra de offentlige resultater. Her jagter tre løbere, der startede med minutters mellemrum, hinanden mod mål og kommer ind inden for to sekunder på uret.</span></p>
-        <div class="stats">
-          <div><b><span class="en">13,373</span><span class="da">13.373</span></b><span><span class="en">finishers</span><span class="da">gennemførte</span></span></div>
-          <div><b>1:57:50</b><span><span class="en">average finish time</span><span class="da">gennemsnitlig sluttid</span></span></div>
-          <div><b>1:56:47</b><span><span class="en">median finish time</span><span class="da">mediansluttid</span></span></div>
-          <div><b><span class="en">7,830</span><span class="da">7.830</span></b><span><span class="en">under two hours</span><span class="da">under to timer</span></span></div>
+        <div class="body">
+          <p><span class="en">After the finish, every runner can be replayed on the course from the public results. These three started minutes apart, closed the gap over the last kilometres and crossed the line within two seconds of each other.</span><span class="da">Efter målstregen kan hver løber genspilles på ruten ud fra de offentlige resultater. De tre her startede med minutters mellemrum, indhentede hinanden på de sidste kilometer og kom over stregen inden for to sekunder.</span></p>
+          <div class="stats">
+            <div><b><span class="en">13,373</span><span class="da">13.373</span></b><span><span class="en">finishers</span><span class="da">gennemførte</span></span></div>
+            <div><b>1:57:50</b><span><span class="en">average finish time</span><span class="da">gennemsnitlig sluttid</span></span></div>
+            <div><b>1:56:47</b><span><span class="en">median finish time</span><span class="da">mediansluttid</span></span></div>
+            <div><b><span class="en">7,830</span><span class="da">7.830</span></b><span><span class="en">under two hours</span><span class="da">under to timer</span></span></div>
+          </div>
+          <p class="fine"><span class="en">Aarhus City Half 2026, from the public results. Runners are shown without names.</span><span class="da">Aarhus City Half 2026, ud fra de offentlige resultater. Løberne vises uden navne.</span></p>
         </div>
-        <p class="fine"><span class="en">Aarhus City Half 2026, from the public results. Runners are shown without names.</span><span class="da">Aarhus City Half 2026, ud fra de offentlige resultater. Løberne vises uden navne.</span></p>
       </div>
     </div></div>
   </section>
 
   <section id="examples" class="solid">
     <div class="inner">
-      <h2><span class="en">Examples</span><span class="da">Eksempler</span></h2>
-      <p class="lead"><span class="en">Courses we have built and can show. Courses still waiting for approval stay private until their organisers publish them.</span><span class="da">Ruter, vi har bygget og kan vise. Ruter, der venter på godkendelse, forbliver private, indtil arrangørerne offentliggør dem.</span></p>
+      <h2 class="band-h"><span class="en">Examples</span><span class="da">Eksempler</span></h2>
+      <p class="lead"><span class="en">These are the courses we can show. Courses that are still waiting for approval stay private until their organisers publish them.</span><span class="da">Det her er de ruter, vi kan vise. Ruter, der stadig venter på godkendelse, forbliver private, indtil arrangørerne offentliggør dem.</span></p>
       <div class="tiles">
         <a class="tile" id="tileAch" href="examples/aarhus-city-half/?lang=en">
           <img src="media/examples/aarhus-city-half.jpg" alt="The Aarhus City Half course in 3D over the city and the harbour" loading="lazy">
           <div class="tx">
             <b>BESTSELLER Aarhus City Half 2026</b>
-            <p><span class="en">The 21.1 km course through Aarhus, with landmarks, residents' notes and the whole morning rebuilt from 13,373 finishers' public results.</span><span class="da">Den 21,1 km lange rute gennem Aarhus, med vartegn, hensyn til beboerne og hele formiddagen genskabt ud fra 13.373 løberes offentlige resultater.</span></p>
+            <p><span class="en">The 21.1 km course through Aarhus, with its landmarks, the notes for residents and the whole morning rebuilt from 13,373 finishers' public results.</span><span class="da">Den 21,1 km lange rute gennem Aarhus, med vartegnene, hensynene til beboerne og hele formiddagen genskabt ud fra 13.373 løberes offentlige resultater.</span></p>
             <span class="go"><span class="en">Open the example →</span><span class="da">Åbn eksemplet →</span></span>
           </div>
         </a>
@@ -220,22 +238,22 @@
   <section id="how" class="solid">
     <div class="inner">
       <div class="left">
-        <h2><span class="en">Built from your course, in your colours.</span><span class="da">Bygget på jeres rute, i jeres farver.</span></h2>
-        <p><span class="en">Send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through it with you on a private link until it is right, usually within two to three weeks. Every page rests on the same three things.</span><span class="da">Send os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår den med jer på et privat link, til den sidder, typisk inden for to til tre uger. Hver side hviler på de samme tre ting.</span></p>
+        <h2 class="band-h"><span class="en">How it works</span><span class="da">Sådan virker det</span></h2>
+        <p><span class="en">You send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through the page with you on a private link until it is right. That usually takes two to three weeks.</span><span class="da">I sender os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår siden med jer på et privat link, til den sidder. Det tager typisk to til tre uger.</span></p>
       </div>
       <div class="right">
-        <div class="row"><span class="num">01</span><div>
-          <h3><span class="en">The course in its real city.</span><span class="da">Ruten i dens rigtige by.</span></h3>
-          <p><span class="en">Buildings, parks, water and terrain come from open map data, so people who have never been there can still follow every turn, and the camera pauses to circle your landmarks as the runners pass them.</span><span class="da">Bygninger, parker, vand og terræn kommer fra åbne kortdata, så også dem, der aldrig har været der, kan følge hvert sving, og kameraet stopper op og kredser om jeres vartegn, når løberne passerer dem.</span></p>
-        </div></div>
-        <div class="row"><span class="num">02</span><div>
-          <h3><span class="en">Confidential until you say so.</span><span class="da">Fortroligt, til I siger til.</span></h3>
-          <p><span class="en">A course that has not been approved is a secret. Your data stays in private folders, reviews happen on private links, and nothing goes public before you decide it should. We are happy to sign a confidentiality agreement.</span><span class="da">En rute, der ikke er godkendt, er en hemmelighed. Jeres data ligger i private mapper, gennemsyn sker på private links, og intet bliver offentligt, før I beslutter det. Vi skriver gerne under på en fortrolighedsaftale.</span></p>
-        </div></div>
-        <div class="row"><span class="num">03</span><div>
-          <h3><span class="en">Works wherever you need it.</span><span class="da">Virker, hvor I har brug for den.</span></h3>
-          <p><span class="en">You get a link, an embed code that works on any website, a QR code for the race pack and a file that opens without internet, in English and Danish. The page illustrates the course; the official course is always the one you define and mark.</span><span class="da">I får et link, en indlejringskode, der virker på enhver hjemmeside, en QR-kode til startposen og en fil, der åbner uden internet, på dansk og engelsk. Siden illustrerer ruten; den officielle rute er altid den, I fastlægger og afmærker.</span></p>
-        </div></div>
+        <div class="row">
+          <h3><span class="en">The city and its landmarks</span><span class="da">Byen og dens vartegn</span></h3>
+          <p><span class="en">Buildings, parks, water and terrain come from open map data, so people who have never been there can still follow every turn. The landmarks you choose are modelled by hand, and the camera circles them as the runners pass.</span><span class="da">Bygninger, parker, vand og terræn kommer fra åbne kortdata, så også dem, der aldrig har været der, kan følge hvert sving. De vartegn, I vælger, modelleres i hånden, og kameraet kredser om dem, når løberne passerer.</span></p>
+        </div>
+        <div class="row">
+          <h3><span class="en">Confidential until you publish</span><span class="da">Fortroligt, til I offentliggør</span></h3>
+          <p><span class="en">A course that has not been approved stays secret. Your data is kept in private folders, reviews happen on private links, and nothing goes public before you decide it should. We are happy to sign a confidentiality agreement.</span><span class="da">En rute, der ikke er godkendt, forbliver hemmelig. Jeres data ligger i private mapper, gennemsyn sker på private links, og intet bliver offentligt, før I beslutter det. Vi skriver gerne under på en fortrolighedsaftale.</span></p>
+        </div>
+        <div class="row">
+          <h3><span class="en">What you receive</span><span class="da">Det får I</span></h3>
+          <p><span class="en">A link, an embed code that works on any website, a QR code for the race pack and a file that opens without internet, in English and Danish. The page illustrates the course; the official course is always the one you define and mark.</span><span class="da">Et link, en indlejringskode, der virker på enhver hjemmeside, en QR-kode til startposen og en fil, der åbner uden internet, på dansk og engelsk. Siden illustrerer ruten; den officielle rute er altid den, I fastlægger og afmærker.</span></p>
+        </div>
       </div>
     </div>
   </section>
@@ -243,8 +261,8 @@
   <section id="contact" class="solid">
     <div class="inner">
       <div>
-        <h2><span class="en">Tell us about your race.</span><span class="da">Fortæl os om jeres løb.</span></h2>
-        <p><span class="en">Write a few lines about the course, the date and what you need it for, and you will hear back within a working day.</span><span class="da">Skriv et par linjer om ruten, datoen og hvad I skal bruge den til, så får I svar inden for en arbejdsdag.</span></p>
+        <h2 class="band-h"><span class="en">Tell us about your race</span><span class="da">Fortæl os om jeres løb</span></h2>
+        <p><span class="en">Write a few lines about the course, the date and what you need the page for, and you will hear back within a working day.</span><span class="da">Skriv et par linjer om ruten, datoen og hvad I skal bruge siden til, så får I svar inden for en arbejdsdag.</span></p>
       </div>
       <a class="btn" href="mailto:hello@cevenlabs.com?subject=Race%20course%20in%203D">hello@cevenlabs.com</a>
     </div>
@@ -270,7 +288,7 @@
     LANG = l;
     document.documentElement.lang = l; document.documentElement.dataset.l = l;
     document.title = T[l].title; document.querySelector('meta[name="description"]').content = T[l].desc;
-    document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
+    document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
     document.getElementById('tileAch').href = `examples/aarhus-city-half/?lang=${l}`;
     try { localStorage.setItem('cl-lang', l); } catch (e) { /* storage blocked */ }
     if (ready) stage.contentWindow.postMessage({ type: 'cl-lang', lang: l }, location.origin);
@@ -278,25 +296,34 @@
   let start = new URLSearchParams(location.search).get('lang');
   if (!start) { try { start = localStorage.getItem('cl-lang'); } catch (e) { start = null; } }
   setLang(start || 'en');
-  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.set)));
+  document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.set)));
   document.querySelectorAll('.yr').forEach((e) => { e.textContent = new Date().getFullYear(); });
 
   // the 3D view: load it after the page, show it once its map is built, then feed it the scene for the scroll position
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = (t) => t * t * (3 - 2 * t);
+  const root = document.documentElement, bar = document.getElementById('topbar');
   const hero = document.getElementById('hero'), feats = [...document.querySelectorAll('.feat')], examples = document.getElementById('examples');
   let last = '';
   function scene() {
-    const H = innerHeight;
-    let msg = { id: 'hero', p: clamp(scrollY / Math.max(1, hero.offsetHeight), 0, 1), side: 0 };
+    const H = innerHeight, hh = Math.max(1, hero.offsetHeight);
+    // hero → first feature: the title lifts away and the wash thins out over the same stretch of scroll
+    const out = clamp(scrollY / (hh * 0.75), 0, 1);
+    root.style.setProperty('--heroIn', (1 - ease(out)).toFixed(3));
+    root.style.setProperty('--wash', (1 - ease(clamp(scrollY / (hh * 1.05), 0, 1))).toFixed(3));
+    let msg = { id: 'hero', p: clamp(scrollY / hh, 0, 1), side: 0 };
     for (const s of feats) {
       const r = s.getBoundingClientRect();
-      if (r.top > H * 0.5) break;
+      s.style.setProperty('--in', ease(clamp((H * 0.85 - r.top) / (H * 0.55), 0, 1)).toFixed(3));
+      if (r.top > H * 0.5) continue;
       const p = clamp(-r.top / Math.max(1, r.height - H), 0, 1), ids = s.dataset.scenes.split(' '), n = ids.length;
       const k = Math.min(n - 1, Math.floor(p * n)), lp = clamp(p * n - k, 0, 1);
       msg = { id: ids[k], p: lp, side: +s.dataset.side };
-      s.querySelectorAll('.beats li').forEach((li, j) => li.classList.toggle('on', j === k));
+      s.querySelectorAll('.stops li').forEach((li, j) => li.classList.toggle('on', j === k));
     }
-    stage.classList.toggle('off', examples.getBoundingClientRect().top < 0);       // fully covered below the features: stop showing it
+    const exTop = examples.getBoundingClientRect().top;
+    stage.classList.toggle('off', exTop < 0);       // fully covered below the features: stop showing it
+    bar.classList.toggle('solid', scrollY > 30);
     const key = `${msg.id}|${msg.p.toFixed(3)}|${msg.side}`;
     if (ready && key !== last) { last = key; stage.contentWindow.postMessage({ type: 'cl-scene', ...msg }, location.origin); }
   }

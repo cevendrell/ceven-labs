@@ -7,16 +7,22 @@ The repo root is the working directory for all edits.
 ## Site structure
 Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
-- `index.html` — the homepage (rebuilt 1 Dec 2026 to show what a page can do): navy/charcoal bar (Examples, How it works,
-  Contact, EN/DA), then the Aarhus City Half example drawn behind the page in an iframe (`#stage3d`,
-  `examples/aarhus-city-half/?embed=1`), fixed and non-interactive. Sections: hero (headline over the faded map),
-  three tall `.feat` sections with a pinned card (01 Route approval, 3D on the right: highlight pauses then two resident
-  notes; 02 Race week and race day, 3D on the left: density heatmap then cheer spots; 03 Results replay, 3D on the right:
-  three runners A/B/C chasing to the line + stats), then Examples (tiles), How it works, Contact, footer, which cover the 3D.
-  The script maps scroll to `{type:'cl-scene', id, p, side}` messages (`data-scenes`, `data-side` on each `.feat`).
+- `index.html` — the homepage (rebuilt 1 Dec 2026 to show what a page can do): a plain product page (top bar with
+  Examples, How it works, Contact, EN/DA; transparent over the hero, solid once scrolled), with the Aarhus City Half example
+  drawn behind it in an iframe (`#stage3d`, `examples/aarhus-city-half/?embed=1`), fixed and non-interactive. Sections:
+  hero (headline over the faded map; the wash `#wash` is fixed and thins out with scroll while the hero text lifts away),
+  three tall `.feat` sections with a pinned `.panel` (Route approval, 3D on the right: the Dokk1 and cathedral pauses
+  then two resident notes; Race week and race day, 3D on the left: density heatmap then cheer spots; Results replay, 3D
+  on the right: three runners A/B/C chasing to the line + stats), then Examples (tiles), How it works, Contact, footer,
+  which cover the 3D (a gradient fades the map into Examples). The script maps scroll to `{type:'cl-scene', id, p, side}`
+  messages (`data-scenes`, `data-side` on each `.feat`); the engine glides the camera for 2.6 s after a scene change.
   English by default with a Danish switch (`.en` / `.da` spans, `html[data-l]`, `?lang=da`); it also sends `cl-lang`.
   **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no status pills,
-  no slogan fragments, no em dashes; full sentences. Headline (written by the owner): "Your run as a 3D story."
+  no numbered section labels, no slogan fragments or verbless lead sentences, no em dashes; full sentences.
+  Headline (written by the owner): "Your run as a 3D story."
+  Style: only the panels over the 3D view borrow the race pages' overlay look (navy header band, condensed caps,
+  square corners, the stop list). Everything else stays a professional product page: sentence-case headings, no
+  uppercase display titles, no wave ribbons (the owner asked for this on 1 Dec 2026).
 - `examples/aarhus-city-half/` — the BESTSELLER Aarhus City Half demo (public data, no runner names; noindex), built by
   `Races/bach-city-half-2026/build/scripts/make_cevenlabs_example.py` from the copy published on cevendrell.com. three.js
   is served locally and no Google Fonts are loaded. Its embed mode serves the homepage. Do not hand-edit: rebuild.
@@ -56,14 +62,15 @@ These pages are specifically required for App Store Connect:
 - **Support URL**: `pages/support/index.html`
 - **Marketing URL**: `layovr/index.html`
 
-## Design tokens (all public pages, since 30 Nov 2026)
-Palette: charcoal `#2C2A2B` (bar, headings, text, contact strip), red `#F83008` (accents, links' underline, numbers, the CL
-tile), grey `#929292` (ribbon fade; tints `#D9D9D9` for rules, `#EBEBEB` for the thread section), light `#F5F5F5` (page),
-orange `#F0641B` (buttons, active language, menu underline, ribbon). CSS keeps the old token names (`--navy` = charcoal,
-`--brown` = red, `--tan` = rule grey, `--orange`). Red is 3.6:1 on light grey: large text only; small text stays charcoal
-or dark grey (`#5E5E5E` / `#6E6E6E`). Logo: `media/shared/cl-mark.svg`, red tile with white "CL".
-Fonts: system stack (Inter if installed, else SF / Segoe / Arial) and a system monospace; nothing loads from other services.
-The privacy policy, terms and support pages share this look (content unchanged by the restyle).
+## Design tokens
+Homepage since 1 Dec 2026: navy `#142950` (headings, buttons, panel bands, contact strip), red-orange `#E93D0D` (accents,
+the CL tile, the headline's second half; `#c23008` for small red text and the contact button), mist `#B8BECB` (rules,
+borders; tints `#E1E4EA` for the How section, `#F1F2F5` for the page), small text `#4A5672`. Fonts: system stack
+(SF / Segoe / Roboto / Helvetica Neue / Arial; not Inter) plus a condensed system face for the panel labels
+(Avenir Next Condensed / Arial Narrow); nothing loads from other services.
+The privacy policy, terms and support pages still use the 30 Nov palette (charcoal `#2C2A2B`, red `#F83008`, grey,
+orange `#F0641B`); move them to the new palette only when the owner asks. Logo: `media/shared/cl-mark.svg` (red tile,
+white "CL"; its colour is still `#F83008`).
 
 ## Workflow
 User pushes via GitHub Desktop → GitHub Pages auto-deploys.
