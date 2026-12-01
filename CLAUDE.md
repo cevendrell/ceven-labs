@@ -7,13 +7,21 @@ The repo root is the working directory for all edits.
 ## Site structure
 Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
-- `index.html` — the homepage, in the shape of the earlier Ceven Labs page: navy bar, full-screen hero (headline,
-  paragraph, three cards for route approval / race week / results replay) over a cropped course ribbon, one "thread"
-  section (heading + paragraph, three numbered points), a contact strip and a slim footer. About 350 words.
-  English by default with a Danish switch (`.en` / `.da` spans, `html[data-l]`, `?lang=da`).
-  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no status pills
-  (e.g. Before/During/After), no slogan fragments, no em dashes; full sentences. Headline (written by the owner):
-  "Your run as a 3D story." / "Jeres løb som en 3D-historie."
+- `index.html` — the homepage (rebuilt 1 Dec 2026 to show what a page can do): navy/charcoal bar (Examples, How it works,
+  Contact, EN/DA), then the Aarhus City Half example drawn behind the page in an iframe (`#stage3d`,
+  `examples/aarhus-city-half/?embed=1`), fixed and non-interactive. Sections: hero (headline over the faded map),
+  three tall `.feat` sections with a pinned card (01 Route approval, 3D on the right: highlight pauses then two resident
+  notes; 02 Race week and race day, 3D on the left: density heatmap then cheer spots; 03 Results replay, 3D on the right:
+  three runners A/B/C chasing to the line + stats), then Examples (tiles), How it works, Contact, footer, which cover the 3D.
+  The script maps scroll to `{type:'cl-scene', id, p, side}` messages (`data-scenes`, `data-side` on each `.feat`).
+  English by default with a Danish switch (`.en` / `.da` spans, `html[data-l]`, `?lang=da`); it also sends `cl-lang`.
+  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no status pills,
+  no slogan fragments, no em dashes; full sentences. Headline (written by the owner): "Your run as a 3D story."
+- `examples/aarhus-city-half/` — the BESTSELLER Aarhus City Half demo (public data, no runner names; noindex), built by
+  `Races/bach-city-half-2026/build/scripts/make_cevenlabs_example.py` from the copy published on cevendrell.com. three.js
+  is served locally and no Google Fonts are loaded. Its embed mode serves the homepage. Do not hand-edit: rebuild.
+  Aarhus Motion has not yet agreed to the demo being used in outreach (ask before using it in communication).
+- `media/examples/` — tile images (a screenshot of each example's overview).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
   Never summarise or shorten it. `pages/privacy/` only forwards to it.
