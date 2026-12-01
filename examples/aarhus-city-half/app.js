@@ -1192,7 +1192,7 @@ async function ribbonTexture() {      // the race's own ribbon: the name in whit
   const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 128; const g = cv.getContext('2d');
   g.fillStyle = PAL.blue; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#ffffff'; g.textBaseline = 'middle';
   g.font = '700 74px "Barlow Condensed", "Arial Narrow", sans-serif';
-  let xx = 70; for (let r = 0; r < 2; r++) { for (const ch of 'BESTSELLER AARHUS CITY HALF') { g.fillText(ch, xx, 68); xx += g.measureText(ch).width + 9; } xx += 160; }
+  let xx = 70; for (let r = 0; r < 2; r++) { for (const ch of (EMBED ? 'AARHUS CITY HALF' : 'BESTSELLER AARHUS CITY HALF')) { g.fillText(ch, xx, 68); xx += g.measureText(ch).width + 9; } xx += 160; }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return tex;
 }
@@ -1210,11 +1210,12 @@ function buildRibbon(tex) {      // one band, constant width, edges turned over 
   g.setAttribute('aHeat', new THREE.BufferAttribute(heat, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aN', new THREE.BufferAttribute(nrm, 2)); g.setIndex(idx);
   const m = new THREE.ShaderMaterial({
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false,
-    uniforms: { uTex: { value: tex }, uReveal: { value: 1e9 }, uHeat: { value: 0 }, uWide: { value: 0 }, uBlue: { value: C(PAL.blue) }, uGrey: { value: C('#8f8b86') }, uMid: { value: C(PAL.heatMid) }, uHi: { value: C(PAL.heatHi) } },
+    uniforms: { uTex: { value: tex }, uReveal: { value: 1e9 }, uFrom: { value: -1 }, uTo: { value: 1e9 }, uHeat: { value: 0 }, uWide: { value: 0 }, uBlue: { value: C(PAL.blue) }, uGrey: { value: C('#8f8b86') }, uMid: { value: C(PAL.heatMid) }, uHi: { value: C(PAL.heatHi) } },
     vertexShader: `attribute float aDist; attribute float aSide; attribute float aHeat; attribute vec2 aN; uniform float uWide; varying float vD; varying float vS; varying float vH;
       void main(){ vD = aDist; vS = aSide; vH = aHeat; vec3 p = position + vec3(aN.x, 0.0, aN.y) * aSide * uWide; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,   // widened while the field's density is shown
-    fragmentShader: `uniform sampler2D uTex; uniform float uReveal, uHeat; uniform vec3 uBlue, uGrey, uMid, uHi; varying float vD; varying float vS; varying float vH;
+    fragmentShader: `uniform sampler2D uTex; uniform float uReveal, uHeat, uFrom, uTo; uniform vec3 uBlue, uGrey, uMid, uHi; varying float vD; varying float vS; varying float vH;
       void main(){
+        if (vD < uFrom || vD > uTo) discard;
         if (vD > uReveal) { if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, 1.0); }
         else {
           float textMask = smoothstep(0.25, 0.75, texture2D(uTex, vec2(vD / 166.0, 0.5 - vS * 0.62)).r);
@@ -1298,7 +1299,7 @@ function buildBeacons(list) {
 let F = null, runners = null, markers = [], selLabels = [], hotLabels = [], poiEls = [], noteWins = [], STATS = null, CHEER = [];
 let simT = 1800, runnersOp = 0, heatOn = 0, clockOn = false, exPlaying = false;
 const rp = { list: [], t: 0, t0: 0, t1: 1, playing: true, speed: 1 }, SPEEDS = [0.5, 1, 2, 4], MAX_SEL = 5;
-const SEL_COL = ['#0d00c4', '#e4572e', '#14966a', '#c99700', '#8e3fb8'];   // one colour per selected runner
+const SEL_COL = EMBED ? ['#142950', '#E93D0D', '#7D8AA6', '#c99700', '#8e3fb8'] : ['#0d00c4', '#e4572e', '#14966a', '#c99700', '#8e3fb8'];   // one colour per selected runner
 function prepField(field) {
   const N = field.t.length, md = field.model;
   const TT = Float32Array.from(field.t), S = Float32Array.from(field.s), G = Uint8Array.from(field.g), B = new Uint8Array(N), O = new Float32Array(N);
@@ -1887,6 +1888,7 @@ function loop(now) {
   if (st.focus) keepGroup(st.focus.keep);
   FADE.uFocA.value += ((st.focus ? st.focusW : 0) - FADE.uFocA.value) * (1 - Math.exp(-dt * 8));
   ribbon.mesh.material.uniforms.uReveal.value = st.reveal;
+  if (EMBED) { const u = ribbon.mesh.material.uniforms, w = EXT.id === 'highlights' ? HLD : null; u.uFrom.value = w ? w[0] : -1; u.uTo.value = w ? w[1] : 1e9; }
   kmPosts.visible = ch.id !== 'hero' && st.km;
   const ps = clamp(dist * 0.008, 5, 34);
   startRing.scale.setScalar(ps);
@@ -2058,13 +2060,13 @@ $('#rpClose').addEventListener('click', () => { rp.list = []; $('#bib').value = 
 $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.layer; LAYERS[k] = !LAYERS[k]; b.setAttribute('aria-pressed', String(LAYERS[k])); }));
 
 /* ── embed mode: the homepage's scenes ───────────────────────────────── */
-let HL = [0, 1], HL_KEYS = [], CHASE = null;
+let HL = [0, 1], HLD = null, CHASE = null;
 function setupEmbed() {
   // the Dokk1 and cathedral pauses, from a run-in before the first to a little past the second
   const D = DW.filter((o) => o.key === 'dokk1' || o.key === 'domkirke').sort((x, y) => x.d - y.d);
   const a = D[0], c = D[D.length - 1], uOfD = (d) => uOfMove(invSmooth(clamp(d, 0, R.len) / R.len));
-  HL = [uOfD(a.d - 600), uOfDwell(DW.indexOf(c), 1) + (uOfD(c.d + 300) - uOfD(c.d))];
-  HL_KEYS = DW.filter((o) => o.d >= a.d - 600 && o.d <= c.d + 300).map((o) => o.key);
+  HL = [uOfD(a.d - 400), uOfDwell(DW.indexOf(c), 1) + (uOfD(c.d + 250) - uOfD(c.d))];
+  HLD = [a.d - 400, c.d + 250];
   const ids = [12996, 5221, 14552].map((b) => F.raw.bib.indexOf(b)).filter((i) => i >= 0);
   if (ids.length) {
     const fin = ids.map((i) => F.S[i] + F.T[i]);

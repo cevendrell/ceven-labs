@@ -12,10 +12,17 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   the Aarhus City Half example drawn behind the page in an iframe (`#stage3d`, `examples/aarhus-city-half/?embed=1`,
   fixed and non-interactive). The hero sends side 1 on wide screens and the engine aims the hero view at the cathedral,
   so it sits in the free space right of the title. The fixed wash `#wash` thins out with scroll while the hero text
-  lifts away. Three tall `.feat` sections whose pinned `.card` is the race page's overlay (white, 4 px corners, blue
-  `#0d00c4` band with uppercase Open Sans 800, a km list that lights in step with the scenes): Route approval (Dokk1
-  10.1 km, the cathedral 10.8 km, resident notes at 0.2 and 5.8 km), Race week and race day (heatmap, cheer spots),
-  Results replay (runners A/B/C with start and net times, never bibs or names, plus stats). Then Examples, How it works,
+  lifts away. Three tall `.feat` sections, each with a `.deck` of the race page's overlay cards, one card per scene
+  (white, 4 px corners, blue `#0d00c4` band, uppercase Open Sans 800, a list that lights in step with the scene):
+  Route approval = Landmarks in 3D (highlights: Dokk1 10.1 km, the cathedral 10.8 km; the engine draws only that
+  stretch of ribbon) + Residents and traffic (notes; red tape card like the race page's hensyn, each note with its
+  place, explanation and time window as the BACH page computes them); Race day = Where the field is (heat, with a
+  density legend) + Where to cheer (cheer: the three spots); Results = Results replay (chase: runners A/B/C in the
+  page's colours navy / red-orange / #7D8AA6, never bibs or names) + The sub-2 rush (dist: a static SVG of finish
+  times per minute with a fitted normal curve and the two minutes before 2:00 in red, 708 vs 472, plus stats).
+  The ribbon behind the homepage has no title-sponsor name (embed only; the example page keeps the BACH ribbon).
+  Then Examples (no fade above it; hovering the tile shows the organiser's white logo on 72 % black,
+  `media/examples/aarhus-motion-white.png`), How it works,
   Contact, footer. The engine glides the camera for 2.6 s after a scene change. English by default, Danish switch.
   **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no pills (no fact
   chips, no pill-shaped buttons), no numbered section labels, no slogan fragments or verbless lead sentences, no em
