@@ -1566,7 +1566,7 @@ function chapterState(ch, now, dt) {
   runnersOp = 0; heatOn = 0; clockOn = false;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); if (EMBED) heroOn('domkirke'); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -2090,5 +2090,11 @@ if (EMBED) addEventListener('message', (e) => {
   else if (d.type === 'cl-lang' && (d.lang === 'en' || d.lang === 'da') && d.lang !== LANG) { LANG = d.lang; applyLang(); }
 });
 
+function heroOn(key) {        // move the overview so it looks at one landmark, at HERO_ZOOM of its distance
+  const o = DW.find((d) => d.key === key); if (!o) return;
+  wantPos.x += o.x - wantTgt.x; wantPos.z += o.z - wantTgt.z; wantTgt.set(o.x, o.ty, o.z);
+  wantPos.sub(wantTgt).multiplyScalar(HERO_ZOOM).add(wantTgt);
+}
+const HERO_ZOOM = 0.3;
 applyLang();
 main().catch((e) => { console.error(e); $('#loading span').textContent = LANG === 'da' ? 'Kunne ikke hente kortet' : 'Could not load the map'; });

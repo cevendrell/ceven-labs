@@ -13,68 +13,68 @@
 <meta property="og:title" content="Ceven Labs · Race courses in 3D">
 <meta property="og:description" content="Your run as a 3D story: interactive 3D pages of race courses for organisers.">
 <meta property="og:url" content="https://cevenlabs.com/">
-<meta name="theme-color" content="#2C2A2B">
+<meta name="theme-color" content="#142950">
 <link rel="icon" href="media/shared/cl-mark.svg" type="image/svg+xml">
-<link rel="preload" href="media/fonts/open-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* The fonts of the Aarhus City Half page (Open Sans, Barlow Condensed), served from this site (media/fonts/, SIL Open
-     Font License): cevenlabs.com loads nothing from other services. */
+  /* Palette: navy #142950, red-orange #E93D0D, mist #B8BECB, plus tints of the mist for backgrounds and a navy grey
+     for small text (#4A5672, readable on white). A plain product page; only the panels drawn over the 3D view borrow
+     the race pages' overlay style (navy header band, condensed caps, square corners). System fonts only:
+     cevenlabs.com loads nothing from other services. */
+  /* The overlay cards use the race page's own font, Open Sans, served from this site (media/fonts/, SIL Open Font License). */
   @font-face { font-family: 'Open Sans'; font-style: normal; font-weight: 300 800; font-stretch: 100%; font-display: swap; src: url(media/fonts/open-sans-latin.woff2) format('woff2'); }
-  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(media/fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
-  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(media/fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
-  /* Palette: charcoal #2C2A2B, red #F83008, grey #929292, light #F5F5F5, and the race page's beige #CDBFA9 in place of
-     orange (tints of these for rules and panels; a darker grey for small text). The cards over the 3D view are the race
-     page's overlays: white, square corners, a blue band (#0d00c4, the course ribbon's colour) and a km list. */
   :root {
-    --navy: #2C2A2B; --navy-d: #1f1d1e; --ink: #2C2A2B; --paper: #F5F5F5; --sand: #EBEBEB; --cream: #FFFFFF;
-    --tan: #D9D9D9; --brown: #F83008; --brown-d: #5E5E5E; --grey: #6E6E6E; --beige: #CDBFA9; --beige-d: #8C7461; --mid: #929292;
-    --blue: #0d00c4; --dim: #5a5a66;
-    --sans: 'Open Sans', 'Segoe UI', Arial, sans-serif;
-    --cond: 'Barlow Condensed', 'Arial Narrow', 'Open Sans', sans-serif;
+    --navy: #142950; --navy-d: #0c1a36; --red: #E93D0D; --red-d: #c23008; --mist: #B8BECB; --mist-l: #E1E4EA;
+    --paper: #F1F2F5; --white: #fff; --text: #1d2a44; --muted: #4A5672;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --cond: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
     --ease: cubic-bezier(.22, .61, .36, 1);
+    --blue: #0d00c4; --dim: #5a5a66; --bach: 'Open Sans', 'Segoe UI', Arial, sans-serif;
   }
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { font-family: var(--sans); background: var(--paper); color: var(--ink); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  body { font-family: var(--sans); background: var(--paper); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
   html[data-l="en"] .da, html[data-l="da"] .en { display: none !important; }
   a { color: inherit; text-decoration: none; }
-  :focus-visible { outline: 3px solid var(--brown); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 
-  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 64px; padding: 0 2.5rem; display: flex; align-items: center; gap: 2rem; background: var(--navy); color: #fff; }
-  .nav-logo { display: flex; align-items: center; gap: .6rem; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; margin-right: auto; }
-  .nav-logo svg { width: 26px; height: 26px; }
-  .nav-links { display: flex; gap: 1.75rem; list-style: none; font-size: .85rem; font-weight: 600; }
-  .nav-links a { position: relative; padding: .35rem 0; color: #fff; }
-  .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--beige); transform: scaleX(0); transform-origin: left; transition: transform .18s ease; }
-  .nav-links a:hover::after { transform: scaleX(1); }
-  .lang { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; overflow: hidden; }
-  .lang button { font: 700 .82rem/1 var(--cond); letter-spacing: .06em; padding: .42rem .6rem; border: 0; background: none; color: #CFCFCF; cursor: pointer; }
-  .lang button[aria-pressed="true"] { background: var(--beige); color: var(--navy); }
-  @media (max-width: 680px) { nav { padding: 0 1.25rem; gap: 1rem; } .nav-links { gap: 1rem; } .nav-links .opt { display: none; } }
+  /* top bar: transparent over the hero, solid once the page scrolls */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 68px; padding: 0 40px; display: flex; align-items: center; gap: 2rem; transition: background .2s var(--ease), box-shadow .2s var(--ease); }
+  nav.solid { background: var(--paper); box-shadow: 0 1px 0 var(--mist-l); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; color: var(--navy); margin-right: auto; }
+  .nav-logo svg { width: 30px; height: 30px; }
+  .nav-links { display: flex; gap: 1.8rem; list-style: none; font-size: .9rem; font-weight: 600; }
+  .nav-links a { color: var(--navy); padding: .3rem 0; border-bottom: 2px solid transparent; transition: border-color .15s var(--ease); }
+  .nav-links a:hover { border-bottom-color: var(--red); }
+  .lang { display: flex; border: 1px solid var(--mist); border-radius: 6px; overflow: hidden; background: var(--white); }
+  .lang button { font: 600 .75rem/1 var(--sans); letter-spacing: .04em; padding: .5rem .65rem; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--navy); color: var(--white); }
+  @media (max-width: 680px) { nav { padding: 0 18px; gap: 1rem; height: 60px; } .nav-links .opt { display: none; } }
 
   /* the 3D view: the Aarhus City Half example in embed mode, fixed behind the hero and the three features */
-  #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; background: var(--paper); }
+  #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); background: var(--paper); }
   #stage3d.on { opacity: 1; }
   #stage3d.off { visibility: hidden; }
   /* the hero's wash over the map: fixed, so it thins out as you scroll instead of leaving with the hero */
   #wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--wash, 1);
-    background: linear-gradient(90deg, rgba(245,245,245,.97) 0%, rgba(245,245,245,.9) 34%, rgba(245,245,245,.55) 58%, rgba(245,245,245,.25) 100%),
-                linear-gradient(0deg, rgba(245,245,245,.9) 0%, rgba(245,245,245,0) 30%); }
-  .inner { max-width: 1180px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
-  @media (max-width: 680px) { .inner { padding: 0 20px; } }
+    background: linear-gradient(90deg, rgba(241,242,245,.97) 0%, rgba(241,242,245,.88) 36%, rgba(241,242,245,.45) 62%, rgba(241,242,245,.12) 100%),
+                linear-gradient(0deg, rgba(241,242,245,.85) 0%, rgba(241,242,245,0) 32%); }
+  .inner { max-width: 1200px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
+  @media (max-width: 680px) { .inner { padding: 0 18px; } }
 
-  #hero { position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center; padding: 7rem 0 4rem; }
+  #hero { position: relative; z-index: 1; min-height: 100vh; display: flex; align-items: center; padding: 6.5rem 0 4rem; }
   #hero .inner { opacity: var(--heroIn, 1); transform: translateY(calc((1 - var(--heroIn, 1)) * -40px)); }
-  h1 { font-size: clamp(2.6rem, 6.2vw, 5rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; color: var(--navy); margin-bottom: 1.4rem; max-width: 760px; }
-  h1 em { font-style: normal; color: var(--brown); white-space: nowrap; }
-  .sub { font-size: 1.08rem; color: #4A4849; max-width: 600px; line-height: 1.7; margin-bottom: 2.2rem; }
-  .btns { display: flex; flex-wrap: wrap; gap: .8rem; }
-  .btn { display: inline-block; background: var(--beige); color: var(--navy-d); font-weight: 700; padding: .95rem 1.4rem; border-radius: 4px; white-space: nowrap; transition: background .15s var(--ease), color .15s var(--ease); }
-  .btn:hover { background: var(--navy); color: #fff; }
-  .btn.ghost { background: rgba(255,255,255,.85); box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
-  .btn.ghost:hover { background: var(--navy); color: #fff; }
-  .scroll-hint { margin-top: 3rem; font: 700 .9rem/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--brown-d); }
+  h1 { font-size: clamp(2.6rem, 6vw, 4.9rem); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; color: var(--navy); max-width: 12ch; margin-bottom: 1.4rem; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--red); }
+  .sub { font-size: 1.08rem; color: var(--muted); max-width: 560px; line-height: 1.7; margin-bottom: 2rem; }
+  .btns { display: flex; flex-wrap: wrap; gap: .7rem; }
+  .btn { display: inline-flex; align-items: center; gap: .5rem; background: var(--navy); color: var(--white); font-size: .95rem; font-weight: 600; padding: .9rem 1.3rem; border-radius: 8px; white-space: nowrap; transition: background .15s var(--ease), color .15s var(--ease); }
+  .btn:hover { background: var(--red-d); }
+  .btn.ghost { background: var(--white); color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--mist); }
+  .btn.ghost:hover { background: var(--navy); color: var(--white); }
+  .hint { margin-top: 2.6rem; display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+  .hint::before { content: ''; width: 2px; height: 34px; background: linear-gradient(var(--red), rgba(233,61,13,0)); }
+  @media (max-width: 680px) { #hero { min-height: 88vh; align-items: flex-end; padding-bottom: 2.5rem; } .sub { font-size: 1rem; } }
 
   /* the three features: a tall section each, the race page's overlay card pinned while the 3D view plays beside it */
   .feat { position: relative; z-index: 1; height: 320vh; }
@@ -82,9 +82,9 @@
   .pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; }
   .pin .inner { display: flex; }
   .feat[data-side="-1"] .pin .inner { justify-content: flex-end; }
-  .card { width: min(360px, 100%); background: #fff; border-radius: 4px; box-shadow: 0 16px 44px rgba(0,0,0,.16); overflow: hidden;
+  .card { font-family: var(--bach); width: min(360px, 100%); background: #fff; border-radius: 4px; box-shadow: 0 16px 44px rgba(0,0,0,.16); overflow: hidden;
     opacity: var(--in, 1); transform: translateY(calc((1 - var(--in, 1)) * 36px)); }
-  .card h2 { font: 800 15px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .01em; color: #fff; background: var(--blue); padding: 11px 16px; }
+  .card h2 { font: 800 15px/1.2 var(--bach); text-transform: uppercase; letter-spacing: .01em; color: #fff; background: var(--blue); padding: 11px 16px; }
   .card .body { padding: 12px 16px 14px; }
   .card p { font-size: .8rem; line-height: 1.5; color: #2f2f36; }
   .stops { list-style: none; margin: 10px 0 0; }
@@ -95,7 +95,7 @@
   .runners li { color: #2f2f36; }
   .runners li span.k i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,.1); }
-  .stats b { display: block; font: 800 21px/1.15 var(--sans); color: var(--blue); font-variant-numeric: tabular-nums; }
+  .stats b { display: block; font: 800 21px/1.15 var(--bach); color: var(--blue); font-variant-numeric: tabular-nums; }
   .stats span { font-size: .72rem; color: var(--dim); }
   .fine { margin-top: 8px; font-size: .72rem !important; color: var(--dim) !important; }
   @media (max-width: 860px) {
@@ -108,45 +108,47 @@
 
   /* everything below the features covers the 3D view */
   .solid { position: relative; z-index: 2; }
-  #examples { background: var(--paper); padding: 6rem 0; }
-  #examples::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 34vh; pointer-events: none; background: linear-gradient(rgba(245,245,245,0), var(--paper)); }   /* the map fades into the page instead of ending at an edge */
-  #examples h2, #how h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: var(--navy); margin-bottom: 1rem; }
-  #examples .lead { color: #4A4849; line-height: 1.7; max-width: 620px; margin-bottom: 2.2rem; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
-  .tile { display: flex; flex-direction: column; background: var(--cream); border: 1px solid var(--tan); border-radius: 4px; overflow: hidden; transition: border-color .2s, transform .2s; }
-  .tile:hover { border-color: var(--beige-d); transform: translateY(-2px); }
-  .tile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--sand); }
-  .tile .tx { padding: 1.2rem 1.3rem 1.4rem; display: flex; flex-direction: column; gap: .5rem; }
+  .band-h { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; color: var(--navy); margin-bottom: 1rem; }
+  #examples { background: var(--paper); padding: 6.5rem 0 6rem; }
+  #examples::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 34vh; pointer-events: none; background: linear-gradient(rgba(241,242,245,0), var(--paper)); }   /* the map fades into the page instead of ending at an edge */
+  #examples .lead { color: var(--muted); line-height: 1.7; max-width: 600px; margin-bottom: 2.4rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
+  .tile { display: flex; flex-direction: column; background: var(--white); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(20,41,80,.12); transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(20,41,80,.2); }
+  .tile img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--mist-l); }
+  .tile .tx { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
   .tile b { font-size: 1.05rem; color: var(--navy); }
-  .tile p { font-size: .9rem; line-height: 1.6; color: #4A4849; }
-  .tile .go { margin-top: .3rem; align-self: flex-start; font-size: .82rem; font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--beige); padding-bottom: 1px; }
+  .tile p { font-size: .92rem; line-height: 1.6; color: var(--text); }
+  .tile .go { align-self: flex-start; font-size: .88rem; font-weight: 600; color: var(--red-d); }
 
-  #how { background: var(--sand); padding: 6.5rem 0; }
-  #how .inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4rem; align-items: start; }
-  #how .left p { color: #4A4849; line-height: 1.75; }
-  .row { padding: 1.4rem 0; border-top: 1px solid var(--tan); }
-  .row:first-child { border-top: 0; padding-top: 0; }
-  .row h3 { font: 700 1.3rem/1.2 var(--cond); letter-spacing: .01em; color: var(--navy); margin-bottom: .4rem; }
-  .row p { font-size: .93rem; line-height: 1.7; color: #4A4849; }
-  @media (max-width: 900px) { #how { padding: 4.5rem 0; } #how .inner { grid-template-columns: 1fr; gap: 2.5rem; } }
+  #how { background: var(--mist-l); padding: 6.5rem 0; }
+  #how .inner { display: grid; grid-template-columns: 5fr 6fr; gap: 4.5rem; align-items: start; }
+  #how .left p { color: var(--muted); line-height: 1.75; }
+  .row { padding: 22px 0 22px 22px; border-left: 3px solid var(--mist); }
+  .row + .row { margin-top: 6px; }
+  .row:hover { border-left-color: var(--red); }
+  .row h3 { font-size: 1.05rem; color: var(--navy); margin-bottom: .45rem; }
+  .row p { font-size: .93rem; line-height: 1.7; color: var(--text); }
+  @media (max-width: 900px) { #how { padding: 4.5rem 0; } #how .inner { grid-template-columns: 1fr; gap: 2rem; } #examples { padding: 4.5rem 0; } }
 
-  #contact { background: var(--navy); color: #fff; padding: 5rem 0; }
+  #contact { background: var(--navy); color: var(--white); padding: 5.5rem 0; overflow: hidden; }
   #contact .inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
-  #contact h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 800; letter-spacing: -.03em; margin-bottom: .6rem; }
-  #contact p { color: #CFCFCF; max-width: 560px; line-height: 1.7; font-size: .95rem; }
-  #contact .btn:hover { background: #fff; color: var(--navy); }
+  #contact .band-h { color: var(--white); }
+  #contact p { color: var(--mist); max-width: 540px; line-height: 1.7; }
+  #contact .btn { background: var(--red-d); font-size: 1rem; padding: 1rem 1.4rem; }
+  #contact .btn:hover { background: var(--white); color: var(--navy); }
 
-  footer { background: var(--paper); border-top: 1px solid var(--tan); }
-  .footer-slim { max-width: 1180px; margin: 0 auto; padding: 1.6rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; color: var(--grey); }
-  .footer-slim a { color: var(--brown-d); }
-  .footer-slim a:hover { color: var(--navy); }
-  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 20px; } }
+  footer { background: var(--navy-d); color: var(--mist); }
+  .footer-slim { max-width: 1200px; margin: 0 auto; padding: 1.5rem 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 2rem; font-size: .8rem; }
+  .footer-slim a { color: var(--white); }
+  .footer-slim a:hover { color: var(--red); }
+  @media (max-width: 680px) { .footer-slim { padding: 1.4rem 18px; } }
 </style>
 </head>
 <body>
-<nav>
+<nav id="topbar">
   <a href="#hero" class="nav-logo">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#F83008"/><text x="16" y="21.5" font-family="Open Sans, Arial, sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-0.5">CL</text></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#E93D0D"/><text x="16" y="21.5" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-0.5">CL</text></svg>
     Ceven Labs
   </a>
   <ul class="nav-links">
@@ -172,7 +174,7 @@
         <a class="btn" href="#examples"><span class="en">See an example</span><span class="da">Se et eksempel</span></a>
         <a class="btn ghost" href="#contact"><span class="en">Get in touch</span><span class="da">Kontakt os</span></a>
       </div>
-      <p class="scroll-hint"><span class="en">Scroll through the Aarhus City Half</span><span class="da">Scroll gennem Aarhus City Half</span></p>
+      <p class="hint"><span class="en">Scroll through the Aarhus City Half</span><span class="da">Scroll gennem Aarhus City Half</span></p>
     </div>
   </section>
 
@@ -233,7 +235,7 @@
 
   <section id="examples" class="solid">
     <div class="inner">
-      <h2><span class="en">Examples</span><span class="da">Eksempler</span></h2>
+      <h2 class="band-h"><span class="en">Examples</span><span class="da">Eksempler</span></h2>
       <p class="lead"><span class="en">These are the courses we can show. Courses that are still waiting for approval stay private until their organisers publish them.</span><span class="da">Det her er de ruter, vi kan vise. Ruter, der stadig venter på godkendelse, forbliver private, indtil arrangørerne offentliggør dem.</span></p>
       <div class="tiles">
         <a class="tile" id="tileAch" href="examples/aarhus-city-half/?lang=en">
@@ -251,7 +253,7 @@
   <section id="how" class="solid">
     <div class="inner">
       <div class="left">
-        <h2><span class="en">How it works</span><span class="da">Sådan virker det</span></h2>
+        <h2 class="band-h"><span class="en">How it works</span><span class="da">Sådan virker det</span></h2>
         <p><span class="en">You send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through the page with you on a private link until it is right. That usually takes two to three weeks.</span><span class="da">I sender os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår siden med jer på et privat link, til den sidder. Det tager typisk to til tre uger.</span></p>
       </div>
       <div class="right">
@@ -274,7 +276,7 @@
   <section id="contact" class="solid">
     <div class="inner">
       <div>
-        <h2><span class="en">Tell us about your race.</span><span class="da">Fortæl os om jeres løb.</span></h2>
+        <h2 class="band-h"><span class="en">Tell us about your race</span><span class="da">Fortæl os om jeres løb</span></h2>
         <p><span class="en">Write a few lines about the course, the date and what you need the page for, and you will hear back within a working day.</span><span class="da">Skriv et par linjer om ruten, datoen og hvad I skal bruge siden til, så får I svar inden for en arbejdsdag.</span></p>
       </div>
       <a class="btn" href="mailto:hello@cevenlabs.com?subject=Race%20course%20in%203D">hello@cevenlabs.com</a>
@@ -301,7 +303,7 @@
     LANG = l;
     document.documentElement.lang = l; document.documentElement.dataset.l = l;
     document.title = T[l].title; document.querySelector('meta[name="description"]').content = T[l].desc;
-    document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
+    document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === l)));
     document.getElementById('tileAch').href = `examples/aarhus-city-half/?lang=${l}`;
     try { localStorage.setItem('cl-lang', l); } catch (e) { /* storage blocked */ }
     if (ready) stage.contentWindow.postMessage({ type: 'cl-lang', lang: l }, location.origin);
@@ -309,21 +311,22 @@
   let start = new URLSearchParams(location.search).get('lang');
   if (!start) { try { start = localStorage.getItem('cl-lang'); } catch (e) { start = null; } }
   setLang(start || 'en');
-  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.set)));
+  document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.set)));
   document.querySelectorAll('.yr').forEach((e) => { e.textContent = new Date().getFullYear(); });
 
   // the 3D view: load it after the page, show it once its map is built, then feed it the scene for the scroll position
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = (t) => t * t * (3 - 2 * t);
-  const root = document.documentElement;
+  const root = document.documentElement, bar = document.getElementById('topbar');
   const hero = document.getElementById('hero'), feats = [...document.querySelectorAll('.feat')], examples = document.getElementById('examples');
   let last = '';
   function scene() {
     const H = innerHeight, hh = Math.max(1, hero.offsetHeight);
     // hero → first feature: the title lifts away and the wash thins out over the same stretch of scroll
-    root.style.setProperty('--heroIn', (1 - ease(clamp(scrollY / (hh * 0.75), 0, 1))).toFixed(3));
+    const out = clamp(scrollY / (hh * 0.75), 0, 1);
+    root.style.setProperty('--heroIn', (1 - ease(out)).toFixed(3));
     root.style.setProperty('--wash', (1 - ease(clamp(scrollY / (hh * 1.05), 0, 1))).toFixed(3));
-    let msg = { id: 'hero', p: clamp(scrollY / hh, 0, 1), side: 0 };
+    let msg = { id: 'hero', p: clamp(scrollY / hh, 0, 1), side: innerWidth > 860 ? 1 : 0 };   // hero: the cathedral in the free space right of the title
     for (const s of feats) {
       const r = s.getBoundingClientRect();
       s.style.setProperty('--in', ease(clamp((H * 0.85 - r.top) / (H * 0.55), 0, 1)).toFixed(3));
@@ -334,7 +337,9 @@
       const li = s.querySelectorAll('.stops:not(.runners) li');      // the card's list follows the scenes in order
       li.forEach((e, j) => e.classList.toggle('on', j === Math.min(li.length - 1, Math.floor(p * li.length))));
     }
-    stage.classList.toggle('off', examples.getBoundingClientRect().top < 0);       // fully covered below the features: stop showing it
+    const exTop = examples.getBoundingClientRect().top;
+    stage.classList.toggle('off', exTop < 0);       // fully covered below the features: stop showing it
+    bar.classList.toggle('solid', scrollY > 30);
     const key = `${msg.id}|${msg.p.toFixed(3)}|${msg.side}`;
     if (ready && key !== last) { last = key; stage.contentWindow.postMessage({ type: 'cl-scene', ...msg }, location.origin); }
   }
