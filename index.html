@@ -54,18 +54,17 @@
   /* the 3D view: the CPH Half example in embed mode, fixed behind the hero and the three features */
   #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); background: var(--paper); }
   #stage3d.on { opacity: 1; }
-  /* until the 3D view is built: a still of the same view over Nyhavn, softly blurred and drifting, so the page never opens
-     on an empty ground; it fades out as the live map fades in */
-  #poster { position: fixed; inset: -3%; z-index: 0; pointer-events: none; background: var(--paper) url(media/examples/home-poster.jpg) center / cover no-repeat;
-    filter: blur(5px) saturate(.9); opacity: .9; transition: opacity 1.6s var(--ease); animation: drift 24s ease-in-out infinite alternate; }
-  #poster.gone { opacity: 0; }
-  @keyframes drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.08) translate(-1.2%, -0.8%); } }
-  @media (prefers-reduced-motion: reduce) { #poster { animation: none; } }
+  /* until the 3D view is built: the hero's first frame as a still, rendered from the same camera and placed with the same
+     projection (height = the viewport's, centre shifted like the live view), so the live map fades in over an identical picture */
+  #poster { position: fixed; top: 0; left: 0; height: 100vh; width: auto; max-width: none; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease); }
+  #poster.shown { opacity: 1; }
+  #poster.gone { display: none; }
   #stage3d.off { visibility: hidden; }
   /* the hero's wash over the map: fixed, so it thins out as you scroll instead of leaving with the hero */
   #wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--wash, 1);
-    background: linear-gradient(90deg, rgba(244,244,244,.97) 0%, rgba(244,244,244,.88) 36%, rgba(244,244,244,.45) 62%, rgba(244,244,244,.12) 100%),
-                linear-gradient(0deg, rgba(244,244,244,.85) 0%, rgba(244,244,244,0) 32%); }
+    background: linear-gradient(90deg, rgba(244,244,244,.96) 0%, rgba(244,244,244,.9) 30%, rgba(244,244,244,.5) 43%, rgba(244,244,244,0) 58%),
+                linear-gradient(0deg, rgba(244,244,244,.7) 0%, rgba(244,244,244,0) 20%); }
+  @media (max-width: 860px) { #wash { background: linear-gradient(0deg, rgba(244,244,244,.97) 0%, rgba(244,244,244,.92) 42%, rgba(244,244,244,0) 66%); } }
   .inner { max-width: 1200px; margin: 0 auto; padding: 0 40px; width: 100%; position: relative; z-index: 1; }
   @media (max-width: 680px) { .inner { padding: 0 18px; } }
 
@@ -79,7 +78,7 @@
   .btn:hover { background: var(--red-d); }
   .btn.ghost { background: var(--white); color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--mist); }
   .btn.ghost:hover { background: var(--navy); color: var(--white); }
-  @media (max-width: 680px) { #hero { min-height: 88vh; align-items: flex-end; padding-bottom: 2.5rem; } .sub { font-size: 1rem; } }
+  @media (max-width: 680px) { #hero { min-height: 100vh; min-height: 100svh; align-items: flex-end; padding-bottom: 2rem; } .sub { font-size: .95rem; line-height: 1.6; margin-bottom: 1.5rem; } }
 
   /* the three features: a tall section each; a deck of the race page's overlay cards, one per scene, pinned while the
      3D view plays beside it */
@@ -197,7 +196,7 @@
 </nav>
 
 <!-- the CPH Half example, drawn behind the page; the script below tells it which scene to show -->
-<div id="poster" aria-hidden="true"></div>
+<picture><source media="(max-width: 860px)" srcset="media/examples/home-hero-m.webp"><img id="poster" src="media/examples/home-hero.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async"></picture>
 <iframe id="stage3d" title="CPH Half in 3D" aria-hidden="true" tabindex="-1" loading="eager"></iframe>
 <div id="wash" aria-hidden="true"></div>
 
@@ -205,7 +204,7 @@
   <section id="hero">
     <div class="inner">
       <h1><span class="en">Your run as a <em>3D story.</em></span><span class="da">Jeres løb som en <em>3D-historie.</em></span></h1>
-      <p class="sub"><span class="en">We build interactive 3D pages of race courses for organisers. The course draws itself through the real city as you scroll, with every road closure shown where it happens, so the municipality, the runners and their families can see it long before the start. Each page is made in your event's own colours and style.</span><span class="da">Vi laver interaktive 3D-sider af løberuter til arrangører. Ruten tegner sig selv gennem den rigtige by, mens man scroller, med hver vejlukning vist der, hvor den sker, så kommunen, løberne og deres familier kan se den længe før starten. Hver side laves i jeres løbs egne farver og stil.</span></p>
+      <p class="sub"><span class="en">We build interactive 3D pages of race courses for organisers. The course draws itself through the real city as you scroll, with every road closure shown where it happens, so the municipality, the runners and their families can see it long before the start. Each page is made in your event's own colours and style.</span><span class="da">Vi laver interaktive 3D-sider af løberuter til arrangører. Ruten tegner sig selv gennem byens gader, mens man scroller, med hver vejlukning vist der, hvor den sker, så kommunen, løberne og deres familier kan se den længe før starten. Hver side laves i jeres løbs egne farver og stil.</span></p>
       <div class="btns">
         <a class="btn" href="#examples"><span class="en">See an example</span><span class="da">Se et eksempel</span></a>
         <a class="btn ghost" href="#contact"><span class="en">Get in touch</span><span class="da">Kontakt os</span></a>
@@ -396,11 +395,12 @@
     const out = clamp(scrollY / (hh * 0.75), 0, 1);
     root.style.setProperty('--heroIn', (1 - ease(out)).toFixed(3));
     root.style.setProperty('--wash', (1 - ease(clamp(scrollY / (hh * 1.05), 0, 1))).toFixed(3));
-    let msg = { id: 'hero', p: clamp(scrollY / hh, 0, 1), side: innerWidth > 860 ? 1 : 0 };   // hero: Nyhavn in the free space right of the title
+    // hero: one shot over the first kilometres; it comes down into the runners' view by the time the first feature pins
+    let msg = { id: 'hero', p: clamp(scrollY / Math.max(1, feats[0].offsetTop), 0, 1), side: innerWidth > 860 ? 1 : 0 };
     for (const s of feats) {
       const r = s.getBoundingClientRect();
       s.style.setProperty('--in', ease(clamp((H * 0.85 - r.top) / (H * 0.55), 0, 1)).toFixed(3));
-      if (r.top > H * 0.5) continue;
+      if (r.top > (s === feats[0] ? 0 : H * 0.5)) continue;      // the first takes over where the hero's move ends
       const p = clamp(-r.top / Math.max(1, r.height - H), 0, 1), ids = s.dataset.scenes.split(' '), n = ids.length;
       const k = Math.min(n - 1, Math.floor(p * n)), lp = clamp(p * n - k, 0, 1);
       msg = { id: ids[k], p: lp, side: +s.dataset.side };
@@ -424,10 +424,19 @@
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'cl-clock') { if (e.data.text) document.getElementById('hpClock').textContent = e.data.text; return; }
     if (e.data.type !== 'cl-ready') return;
-    ready = true; stage.classList.add('on'); setTimeout(() => document.getElementById('poster').classList.add('gone'), 400); last = ''; scene();
+    ready = true; stage.classList.add('on'); setTimeout(() => poster.classList.add('gone'), 1600); last = ''; scene();
     stage.contentWindow.postMessage({ type: 'cl-lang', lang: LANG }, location.origin);
   });
-  stage.src = `examples/copenhagen-half/?embed=1&lang=${LANG}`;   // start building the map at once; the still covers the wait
+  // the still (3:1 on wide screens, 1.2:1 on phones, each with its own framing), rendered centred; placed so its centre lands
+  // where the live view puts its centre
+  const poster = document.getElementById('poster');
+  function placePoster() {
+    const W = innerWidth, H = innerHeight, wide = W > 860, w = H * (wide ? 3 : 1300 / 1083), [sx, sy] = wide ? [W * 0.24, 0] : [0, -H * 0.16];
+    poster.style.height = H + 'px'; poster.style.width = w + 'px'; poster.style.left = (W / 2 + sx - w / 2) + 'px'; poster.style.top = sy + 'px';
+  }
+  placePoster(); addEventListener('resize', placePoster);
+  if (poster.complete && poster.naturalWidth) poster.classList.add('shown'); else poster.addEventListener('load', () => poster.classList.add('shown'));
+  stage.src = `examples/copenhagen-half/?embed=1&lang=${LANG}&v=7`;   // at once, behind the still; v = the example's app.js version, as its page is cached too
   scene();
 </script>
 </body>

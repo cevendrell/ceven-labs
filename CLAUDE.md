@@ -9,8 +9,14 @@ Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
 - `index.html` — the homepage, in the layout the owner approved on 1 Dec (commit 5519e6f / 734230a): top bar, hero,
   three tall `.feat` sections with card decks over a 3D view, Examples, How it works, Contact, footer. Since 3 Dec 2026
-  the 3D view (behind a blurred still, `media/examples/home-poster.jpg`, until the map is built) is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1`, iframe `#stage3d`), because Aarhus
+  the 3D view is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1&v=N`, iframe `#stage3d`), because Aarhus
   Motion asked that the BACH demo not be shown anywhere; never bring BACH or Aarhus marathon material back.
+  The hero is one camera shot (looking back from the run-in to Rosenborg up the first 3.3 km, the line drawing itself) that
+  scrolls down into the runners' view exactly where the first deck's scene starts. Until the map is built a still of that
+  shot's first frame covers it: `media/examples/home-hero.webp` (wide) / `home-hero-m.webp` (phones), placed by
+  `placePoster()` with the live view's projection so the fade is invisible. They are rendered by the engine itself
+  (`?embed=1&still=1`, `window.__still`; see `make_cevenlabs_example.py` in the private CPH build folder): re-render both
+  whenever the hero framing or the map changes, and bump `v` in both the iframe URL and the example's `app.js?v=`.
   Each deck has a black title (Route approval / Race day / Results) so the three value additions stand out.
   Scenes: hero (aimed at Nyhavn), highlights (the first two pauses: Rosenborg 3.7 km, the Marble Church 6.1 km; the
   list switches at 42 %), notes

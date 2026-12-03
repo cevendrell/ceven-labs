@@ -20,7 +20,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE = matchMedia('(max-width: 860px)').matches;
 const QS = new URLSearchParams(location.search);
 const EMBED = QS.has('embed');          // drawn behind cevenlabs.com: the homepage says which scene to show
-const EXT = { id: 'hero', p: 0, side: 0, at: -1e9 };
+const EXT = { id: 'hero', p: 0, side: innerWidth > 860 ? 1 : 0, at: -1e9 };
 if (EMBED) document.documentElement.classList.add('embed');
 const MARATHON = 21.0975;          // the race distance (km)
 const DIST = MARATHON;
@@ -1257,7 +1257,7 @@ function chapterState(ch, now, dt) {
   runnersOp = 0; heatOn = 0; clockOn = false;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); if (EMBED) heroOn('nyhavn'); litKm = -1; break;
+    case 'hero': if (EMBED) { const h = heroShot(p, now); reveal = h.reveal; lead = h.lead; litKm = h.km; break; } overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -1517,12 +1517,12 @@ async function main() {
   overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
-  if (EMBED) { setupEmbed(); try { parent.postMessage({ type: 'cl-ready' }, location.origin); } catch { /* not framed */ } }
+  if (EMBED) { setupEmbed(); heroStart(); try { parent.postMessage({ type: 'cl-ready' }, location.origin); } catch { /* not framed */ } }
 }
 
 let shiftX = 0, shiftY = 0, appliedX = 1e9, appliedY = 1e9;
 function frameShift(ch) {      // centre the focus in the free space beside the overlay (right-hand cards; bottom cards on phones)
-  if (EMBED) return innerWidth > 860 ? [EXT.side * innerWidth * 0.24, 0] : [0, ch.id === 'hero' ? 0 : -innerHeight * 0.16];
+  if (EMBED) return innerWidth > 860 ? [EXT.side * innerWidth * 0.24, 0] : [0, -innerHeight * 0.16];
   const W = innerWidth, H = innerHeight;
   if (ch.id === 'hero') { const k = RECT.kicker; return [0, Math.min(0, (64 + k.top) / 2 - H / 2) * (1 - ch.p)]; }
   const r = RECT.card; if (!r) return [0, 0];
@@ -1580,7 +1580,6 @@ function loop(now) {
   if (st.focus) keepGroup(st.focus.keep);
   FADE.uFocA.value += ((st.focus ? st.focusW : 0) - FADE.uFocA.value) * (1 - Math.exp(-dt * 8));
   ribbon.mesh.material.uniforms.uReveal.value = st.reveal;
-  if (EMBED) { const u = ribbon.mesh.material.uniforms, w = EXT.id === 'highlights' ? HLD : null; u.uFrom.value = w ? w[0] : -1; u.uTo.value = w ? w[1] : 1e9; }
   kmPosts.visible = ch.id !== 'hero' && st.km;
   const ps = clamp(dist * 0.008, 5, 34);
   startRing.scale.setScalar(ps); if (startRing.userData.finish) startRing.userData.finish.scale.setScalar(ps);
@@ -1776,16 +1775,54 @@ function embedChapter() {
   if (id !== 'chase' && rp.list.length) { rp.list = []; setSelection(); }
   return { id: id === 'chase' ? 'find' : id, p, el: null };
 }
-function heroOn(key) {        // move the overview so it looks at one landmark, at HERO_ZOOM of its distance
-  const o = DW.find((d) => d.key === key); if (!o) return;
-  wantPos.x += o.x - wantTgt.x; wantPos.z += o.z - wantTgt.z; wantTgt.set(o.x, o.ty, o.z);
-  wantPos.sub(wantTgt).multiplyScalar(HERO_ZOOM).add(wantTgt);
+// the hero: one shot from high over the run-in to Rosenborg, looking back up the first kilometres to the start by
+// Fælledparken: the lakes and Parken in the frame, the line drawing itself towards the viewer
+let HERO = null, HERO_T0 = -1;
+const STILL = QS.has('still'), HERO_DRAW = REDUCED ? [0, 0.001] : [1.8, 7.5];   // seconds after the map shows
+function heroSetup() {
+  const d1 = HLD[0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let d = 0; d <= d1; d += 25) { const o = R.at(d, {}); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
+  follow(d1); const B = { p: wantPos.clone(), t: wantTgt.clone() };
+  const s0 = R.at(0, {}), e1 = R.at(d1, {});
+  HERO = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, r: Math.max(x1 - x0, z1 - z0), az: Math.atan2(e1.z - s0.z, e1.x - s0.x), ex: e1.x, ez: e1.z, B, d1 };
 }
-const HERO_ZOOM = 0.3;
+function heroPose(t, P, Tg) {
+  const az = HERO.az + HERO_AZ + (REDUCED ? 0 : 0.07 * Math.sin(t * 0.06)), D = HERO.r * HERO_DIST, el = HERO_EL;
+  const tx = lerp(HERO.cx, HERO.ex, HERO_BIAS), tz = lerp(HERO.cz, HERO.ez, HERO_BIAS);    // a little towards the near end
+  Tg.set(tx, 0, tz);
+  P.set(tx - Math.cos(az) * Math.cos(el) * D, Math.sin(el) * D, tz - Math.sin(az) * Math.cos(el) * D);
+}
+// framed by projecting the stretch: on wide screens the start and the run-in both sit right of the title; on phones the
+// whole stretch sits between the top bar and the title (the city runs on under the text)
+const HERO_AZ = MOBILE ? 3.05 : 2.95, HERO_DIST = MOBILE ? 1.7 : 1.0, HERO_EL = MOBILE ? 0.45 : 0.5, HERO_BIAS = MOBILE ? 0.6 : 0.3;
+function heroShot(p, now) {
+  const t = STILL || HERO_T0 < 0 ? 0 : (now - HERO_T0) / 1000, b = smooth(p);
+  heroPose(t, wantPos, wantTgt);
+  if (b > 0) {                // scrolling on: down into the runners' view where the highlights scene begins
+    _fp.subVectors(wantPos, wantTgt); _ft.subVectors(HERO.B.p, HERO.B.t);
+    wantTgt.lerp(HERO.B.t, b); wantPos.copy(wantTgt).add(_fp.lerp(_ft, b));
+  }
+  if (t < HERO_DRAW[0] && b === 0) return { reveal: 0, lead: -1, km: -1 };
+  const dr = smooth(clamp((t - HERO_DRAW[0]) / (HERO_DRAW[1] - HERO_DRAW[0]), 0, 1)), d = Math.max(dr, b) * HERO.d1;
+  return { reveal: d + 2, lead: d, km: R.dToKm(d) + 0.15 };
+}
+function heroStart() {
+  heroSetup(); heroPose(0, wantPos, wantTgt); camPos.copy(wantPos); camTgt.copy(wantTgt);
+  [shiftX, shiftY] = frameShift({ id: 'hero' });
+  HERO_T0 = performance.now();
+}
+if (STILL) window.__still = (w, h) => {     // the hero's first frame at w x h, centred (the homepage adds the offset)
+  heroPose(0, camera.position, _ft); camera.lookAt(_ft);
+  renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/webp', 0.82);
+  renderer.setPixelRatio(pr); onResize(); appliedX = 1e9; return url;
+};
 if (EMBED) addEventListener('message', (e) => {
   if (e.origin !== location.origin) return;
   const d = e.data || {};
-  if (d.type === 'cl-scene') { if (String(d.id) !== EXT.id) EXT.at = performance.now(); EXT.id = String(d.id); EXT.p = clamp(+d.p || 0, 0, 1); EXT.side = clamp(+d.side || 0, -1, 1); }
+  if (d.type === 'cl-scene') { const pair = (EXT.id + String(d.id)).replace('highlights', '').replace('hero', '') === '' && String(d.id) !== EXT.id;
+    if (String(d.id) !== EXT.id && !pair) EXT.at = performance.now(); EXT.id = String(d.id); EXT.p = clamp(+d.p || 0, 0, 1); EXT.side = clamp(+d.side || 0, -1, 1); }
   else if (d.type === 'cl-lang' && (d.lang === 'en' || d.lang === 'da') && d.lang !== LANG) { LANG = d.lang; applyLang(); }
 });
 
