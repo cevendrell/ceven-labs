@@ -9,7 +9,7 @@ Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
 - `index.html` — the homepage, in the layout the owner approved on 1 Dec (commit 5519e6f / 734230a): top bar, hero,
   three tall `.feat` sections with card decks over a 3D view, Examples, How it works, Contact, footer. Since 3 Dec 2026
-  the 3D view is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1`, iframe `#stage3d`), because Aarhus
+  the 3D view (behind a blurred still, `media/examples/home-poster.jpg`, until the map is built) is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1`, iframe `#stage3d`), because Aarhus
   Motion asked that the BACH demo not be shown anywhere; never bring BACH or Aarhus marathon material back.
   Each deck has a black title (Route approval / Race day / Results) so the three value additions stand out.
   Scenes: hero (aimed at Nyhavn), highlights (the first two pauses: Rosenborg 3.7 km, the Marble Church 6.1 km; the

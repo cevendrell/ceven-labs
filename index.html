@@ -54,6 +54,13 @@
   /* the 3D view: the CPH Half example in embed mode, fixed behind the hero and the three features */
   #stage3d { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s var(--ease); background: var(--paper); }
   #stage3d.on { opacity: 1; }
+  /* until the 3D view is built: a still of the same view over Nyhavn, softly blurred and drifting, so the page never opens
+     on an empty ground; it fades out as the live map fades in */
+  #poster { position: fixed; inset: -3%; z-index: 0; pointer-events: none; background: var(--paper) url(media/examples/home-poster.jpg) center / cover no-repeat;
+    filter: blur(5px) saturate(.9); opacity: .9; transition: opacity 1.6s var(--ease); animation: drift 24s ease-in-out infinite alternate; }
+  #poster.gone { opacity: 0; }
+  @keyframes drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.08) translate(-1.2%, -0.8%); } }
+  @media (prefers-reduced-motion: reduce) { #poster { animation: none; } }
   #stage3d.off { visibility: hidden; }
   /* the hero's wash over the map: fixed, so it thins out as you scroll instead of leaving with the hero */
   #wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--wash, 1);
@@ -190,6 +197,7 @@
 </nav>
 
 <!-- the CPH Half example, drawn behind the page; the script below tells it which scene to show -->
+<div id="poster" aria-hidden="true"></div>
 <iframe id="stage3d" title="CPH Half in 3D" aria-hidden="true" tabindex="-1" loading="eager"></iframe>
 <div id="wash" aria-hidden="true"></div>
 
@@ -316,7 +324,7 @@
     <div class="inner">
       <div class="left">
         <h2 class="band-h"><span class="en">How it works</span><span class="da">Sådan virker det</span></h2>
-        <p><span class="en">You send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through the page with you on a private link until it is right. That usually takes two to three weeks.</span><span class="da">I sender os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår siden med jer på et privat link, til den sidder. Det tager typisk to til tre uger.</span></p>
+        <p><span class="en">You send us the GPX file and the places that matter along the route. We build the city around it, add 3D models of your landmarks and go through the page with you on a private link until it is right. That usually takes one to two weeks.</span><span class="da">I sender os GPX-filen og de steder, der betyder noget langs ruten. Vi bygger byen omkring den, tilføjer 3D-modeller af jeres vartegn og gennemgår siden med jer på et privat link, til den sidder. Det tager typisk en til to uger.</span></p>
       </div>
       <div class="right">
         <div class="row">
@@ -416,10 +424,10 @@
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'cl-clock') { if (e.data.text) document.getElementById('hpClock').textContent = e.data.text; return; }
     if (e.data.type !== 'cl-ready') return;
-    ready = true; stage.classList.add('on'); last = ''; scene();
+    ready = true; stage.classList.add('on'); setTimeout(() => document.getElementById('poster').classList.add('gone'), 400); last = ''; scene();
     stage.contentWindow.postMessage({ type: 'cl-lang', lang: LANG }, location.origin);
   });
-  addEventListener('load', () => { stage.src = `examples/copenhagen-half/?embed=1&lang=${LANG}`; });
+  stage.src = `examples/copenhagen-half/?embed=1&lang=${LANG}`;   // start building the map at once; the still covers the wait
   scene();
 </script>
 </body>
