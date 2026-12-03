@@ -11,12 +11,14 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   three tall `.feat` sections with card decks over a 3D view, Examples, How it works, Contact, footer. Since 3 Dec 2026
   the 3D view is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1`, iframe `#stage3d`), because Aarhus
   Motion asked that the BACH demo not be shown anywhere; never bring BACH or Aarhus marathon material back.
-  Scenes: hero (aimed at Nyhavn), highlights (Amalienborg 6.8 km, Nyhavn 7.3 km; the list switches at 37 %), notes
-  (four resident notes with the windows the example computes), heat, cheer (Østerbrogade, Holmens Kanal,
+  Each deck has a black title (Route approval / Race day / Results) so the three value additions stand out.
+  Scenes: hero (aimed at Nyhavn), highlights (the first two pauses: Rosenborg 3.7 km, the Marble Church 6.1 km; the
+  list switches at 42 %), notes
+  (four resident notes with the windows the example computes), heat (the race clock is sent to the card by postMessage cl-clock), cheer (Østerbrogade, Holmens Kanal,
   Jagtvej → Øster Allé), chase (runners A/B/C in the example's orange / ink / blue, never bibs or names), dist (a static
-  SVG of finish times per minute with a normal curve, 1,419 vs 954 around 2:00). Cards in the example's own look:
-  white, thin grey rules, Inter Tight headings, DM Mono numbers, orange accent, red tape stripe for residents; no
-  kicker labels. The example tile has no organiser logo: it is a demo from public data, not made with the organiser.
+  SVG of finish times per minute with a normal curve and every round time 1:30–2:45 marked, 1,419 vs 954 around 2:00). Cards in the example's own look:
+  white bodies with a black title bar, thin grey rules, Inter Tight headings, DM Mono numbers, orange accent, red tape
+  stripe for residents; no kicker labels. Danish is the default language, English second. The example tile has no organiser logo: it is a demo from public data, not made with the organiser.
   **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no pills (no fact
   chips, no pill-shaped buttons), no numbered section labels, no slogan fragments or verbless lead sentences, no em
   dashes. Change one thing at a time from what the owner approved; don't redesign unasked.
@@ -60,7 +62,8 @@ These pages are specifically required for App Store Connect:
 - **Marketing URL**: `layovr/index.html`
 
 ## Design tokens
-Homepage: navy `#142950`, red-orange `#E93D0D`, mist `#B8BECB` (tints `#E1E4EA`, `#F1F2F5`), small text `#4A5672`,
+Homepage (since 3 Dec 2026, to match the CPH example): near-black `#111111`, orange `#ff4d00`, greys `#c9c9c9`
+(tints `#e6e6e6`, `#f4f4f4`), text `#292929`, small text `#5e5e5e`; no navy blues.
 system fonts for the page. The overlay cards and the CPH example use Inter Tight and DM Mono, self-hosted in
 `media/fonts/` (Latin subset from Google Fonts, SIL Open Font License; Open Sans and Barlow Condensed there are unused). Never link Google Fonts:
 the privacy policy says cevenlabs.com loads nothing from other services.

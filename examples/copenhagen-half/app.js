@@ -83,10 +83,10 @@ let GROUP_NAMES = ['1', '2', '3', '4', '5', '6'];
 function escapeHtml(x) { return String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 const TEXT = {
   da: {
-    loading: 'Bygger København', kicker: 'Demo · offentlige data',
+    loading: 'Bygger København', kicker: '',
     meta: (v) => ['14.09.2025', '21,0975K', `${v.n} løbere i mål`],
     nav: { hero: 'Start', course: 'Ruten', notes: 'Hensyn', raceday: 'Løbsdagen', find: 'Dit løb', explore: 'Udforsk' },
-    big: ['CPH Half', '2025', 'i 3D.'],
+    big: ['CPH', 'Half'],
     'hero.sub': 'En søndag formiddag i København: ruten i 3D, og hele feltet genskabt ud fra de offentlige resultater.',
     'course.k': '21,0975 km', 'course.h': 'Ruten', play: 'Afspil', pause: 'Pause',
     'notes.k': 'Byen omkring løbet', 'notes.h': 'Hensyn',
@@ -110,7 +110,7 @@ const TEXT = {
     'dist.k': 'Sluttiderne', 'dist.h': 'Ruset mod de runde tider',
     'dist.p1': 'Sluttiderne følger ikke en pæn klokkekurve. Lige før de runde tider topper søjlerne, og lige efter falder de: folk presser på for at nå under målet.',
     'dist.p2': (v) => `<strong>${v.a} løbere</strong> kom i mål i de to minutter før 2:00:00, og kun ${v.b} i de to minutter efter. Ved 1:30 er det ${v.c} lige under og ${v.d} lige over.`,
-    distAxis: 'løbere pr. minut', distTarget: 'runde sluttider',
+    distAxis: 'løbere pr. minut', distTarget: 'runde sluttider', distBefore: 'de to minutter før',
     'pace.k': 'Fra start til mål', 'pace.h': 'Tempoet',
     'pace.p': (v) => `Mediantempo på hver del af ruten, efter sluttid. Løberne under 1:50 holder et jævnt tempo hele vejen, mens dem over 2:10 taber omkring et halvt minut pr. km fra 5 til 20 km. På den sidste strækning efter 20 km sætter <strong>${v.kick} %</strong> tempoet op.`,
     paceAxis: 'min/km, hurtigst øverst', paceGroups: ['Under 1:30', '1:30–1:50', '1:50–2:10', 'Over 2:10'],
@@ -133,10 +133,10 @@ const TEXT = {
     footer: (v) => `En demo fra Ceven Labs, lavet ud fra offentlige data. Ikke lavet med eller for arrangøren. Resultater fra Ultimate Sport Services offentlige resultatliste for CPH Half 2025. Løbernes positioner er modelleret ud fra hver løbers nettotid, med startgrupper og tempo fra ${v.samples} løberes chiptider, og uden navne. Kortdata © OpenStreetMap-bidragydere. Tagfarver udledt af luftfoto fra Esri, Maxar, Earthstar Geographics.`,
   },
   en: {
-    loading: 'Building Copenhagen', kicker: 'Demo · public data',
+    loading: 'Building Copenhagen', kicker: '',
     meta: (v) => ['14.09.2025', '21.0975K', `${v.n} finishers`],
     nav: { hero: 'Start', course: 'Course', notes: 'The city', raceday: 'Race day', find: 'Your race', explore: 'Explore' },
-    big: ['CPH Half', '2025', 'in 3D.'],
+    big: ['CPH', 'Half'],
     'hero.sub': 'One Sunday morning in Copenhagen: the course in 3D, and the whole field rebuilt from the public results.',
     'course.k': '21.0975 km', 'course.h': 'The course', play: 'Play', pause: 'Pause',
     'notes.k': 'The city around the race', 'notes.h': 'Residents',
@@ -160,7 +160,7 @@ const TEXT = {
     'dist.k': 'Finish times', 'dist.h': 'The rush for round times',
     'dist.p1': "Finish times don't follow a neat bell curve. The bars peak just before the round times and drop just after: people push to get under their target.",
     'dist.p2': (v) => `<strong>${v.a} runners</strong> finished in the two minutes before 2:00:00, and only ${v.b} in the two minutes after. At 1:30 it's ${v.c} just under and ${v.d} just over.`,
-    distAxis: 'runners per minute', distTarget: 'round finish times',
+    distAxis: 'runners per minute', distTarget: 'round finish times', distBefore: 'the two minutes before',
     'pace.k': 'Start to finish', 'pace.h': 'Pacing',
     'pace.p': (v) => `Median pace on each part of the course, by finish time. Runners under 1:50 hold an even pace all the way, while those over 2:10 lose about half a minute per km between 5 and 20 km. On the last stretch after 20 km, <strong>${v.kick}%</strong> speed up.`,
     paceAxis: 'min/km, fastest at the top', paceGroups: ['Under 1:30', '1:30–1:50', '1:50–2:10', 'Over 2:10'],
@@ -1088,18 +1088,18 @@ function computeStats() {
   return { not10 };
 }
 function drawDistChart() {      // finish-time distribution: spikes just before the round times
-  const svg = $('#distChart'); const W = 380, H = 200, L = 34, Rr = 10, Tp = 26, Bm = 24, FS = 10, DIM = '#5d5d66';
+  const svg = $('#distChart'); const W = 380, H = 200, L = 34, Rr = 10, Tp = 26, Bm = 24, FS = 10, DIM = '#898989';
   const t0 = 3600, t1 = 12600, bins = new Array((t1 - t0) / 60).fill(0);
   for (let i = 0; i < F.N; i++) { const k = Math.floor((F.T[i] - t0) / 60); if (k >= 0 && k < bins.length) bins[k]++; }
-  const mx = Math.max(...bins), targets = [5400, 6300, 7200, 8100, 9000, 9900], RED = PAL.ink, GS = mx > 700 ? 200 : 100;
+  const mx = Math.max(...bins), targets = [5400, 6300, 7200, 8100, 9000, 9900], RED = PAL.accent, GS = mx > 700 ? 200 : 100;
   const X = (t) => L + (t - t0) / (t1 - t0) * (W - L - Rr), Y = (v) => H - Bm - v / mx * (H - Tp - Bm), bw = (W - L - Rr) / bins.length;
   let o = '';
   for (let v = 0; v <= mx; v += GS) o += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(0,0,0,${v ? .07 : .25})"/><text x="${L - 5}" y="${Y(v) + 3.5}" fill="${DIM}" font-size="${FS}" text-anchor="end">${fmtInt(v)}</text>`;
-  bins.forEach((n, k) => { const t = t0 + k * 60; o += `<rect class="b" style="--k:${k}" x="${(X(t) + 0.15).toFixed(2)}" y="${Y(n).toFixed(1)}" width="${Math.max(0.6, bw - 0.3).toFixed(2)}" height="${(H - Bm - Y(n)).toFixed(1)}" fill="${PAL.blue}"/>`; });
+  bins.forEach((n, k) => { const t = t0 + k * 60; o += `<rect class="b" style="--k:${k}" x="${(X(t) + 0.15).toFixed(2)}" y="${Y(n).toFixed(1)}" width="${Math.max(0.6, bw - 0.3).toFixed(2)}" height="${(H - Bm - Y(n)).toFixed(1)}" fill="${targets.some((g) => t >= g - 120 && t < g) ? PAL.accent : '#9a9a9a'}"/>`; });
   for (const g of targets) { const x = X(g).toFixed(1), lab = `${Math.floor(g / 3600)}:${String((g / 60) % 60).padStart(2, '0')}`; o += `<line x1="${x}" x2="${x}" y1="15" y2="${H - Bm}" stroke="${RED}" stroke-width="1.2"/><text x="${x}" y="11" fill="${RED}" font-size="9" font-weight="700" text-anchor="middle">${lab}</text>`; }
-  for (let t = t0; t <= t1; t += 1800) o += `<text x="${X(t)}" y="${H - 7}" fill="${t === 7200 ? PAL.blue : DIM}" font-size="${FS}" font-weight="${t === 7200 ? 700 : 400}" text-anchor="${t === t1 ? 'end' : t === t0 ? 'start' : 'middle'}">${Math.floor(t / 3600)}:${String((t / 60) % 60).padStart(2, '0')}</text>`;
+  for (let t = t0; t <= t1; t += 1800) o += `<text x="${X(t)}" y="${H - 7}" fill="${t === 7200 ? PAL.ink : DIM}" font-size="${FS}" font-weight="${t === 7200 ? 700 : 400}" text-anchor="${t === t1 ? 'end' : t === t0 ? 'start' : 'middle'}">${Math.floor(t / 3600)}:${String((t / 60) % 60).padStart(2, '0')}</text>`;
   svg.innerHTML = o; svg.setAttribute('aria-label', `${T('distAxis')}, 1:00–3:30`);
-  $('#distLegend').innerHTML = `<span><i class="sq" style="background:${PAL.blue}"></i>${T('distAxis')}</span><span><i class="sq" style="background:${RED};width:3px"></i>${T('distTarget')}</span>`;
+  $('#distLegend').innerHTML = `<span><i class="sq" style="background:#9a9a9a"></i>${T('distAxis')}</span><span><i class="sq" style="background:${PAL.accent}"></i>${T('distBefore')}</span><span><i class="sq" style="background:${RED};width:3px"></i>${T('distTarget')}</span>`;
 }
 function drawPaceChart(md) {
   const svg = $('#paceChart'); const W = 380, H = 190, L = 38, Rr = 18, Tp = 24, Bm = 24, FS = 10, secs = md.D.slice(1).map((k, i) => `${Math.round(md.D[i])}–${Math.floor(k)}`), rows = md.paceTable;
@@ -1107,12 +1107,12 @@ function drawPaceChart(md) {
   lo = Math.floor(lo / 30) * 30; hi = Math.ceil(hi / 30) * 30;
   const X = (i) => L + i * (W - L - Rr) / (secs.length - 1), Y = (v) => Tp + (v - lo) / (hi - lo) * (H - Tp - Bm);
   let o = '';
-  for (let v = lo; v <= hi; v += 30) o += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(0,0,0,.07)"/><text x="${L - 6}" y="${Y(v) + 3}" fill="#5d5d66" font-size="${FS}" text-anchor="end">${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}</text>`;
-  secs.forEach((t, i) => { o += `<text x="${X(i)}" y="${H - 7}" fill="#5d5d66" font-size="${FS}" text-anchor="middle">${t}</text>`; });
+  for (let v = lo; v <= hi; v += 30) o += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(0,0,0,.07)"/><text x="${L - 6}" y="${Y(v) + 3}" fill="#898989" font-size="${FS}" text-anchor="end">${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}</text>`;
+  secs.forEach((t, i) => { o += `<text x="${X(i)}" y="${H - 7}" fill="#898989" font-size="${FS}" text-anchor="middle">${t}</text>`; });
   rows.forEach((r, j) => { const c = PAL.chart[j % PAL.chart.length];
     o += `<path class="ln" style="--k:${j}" pathLength="1" d="${r.pace.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;
     r.pace.forEach((v, i) => { o += `<circle class="dot" style="--k:${j}" cx="${X(i)}" cy="${Y(v)}" r="3" fill="${c}" stroke="#fff" stroke-width="1.2"/>`; }); });
-  o += `<text x="${L - 30}" y="${Tp - 12}" fill="#5d5d66" font-size="${FS}">${T('paceAxis')}</text>`;
+  o += `<text x="${L - 30}" y="${Tp - 12}" fill="#898989" font-size="${FS}">${T('paceAxis')}</text>`;
   svg.setAttribute('aria-label', T('paceAxis')); svg.innerHTML = o;
   $('#paceLegend').innerHTML = rows.map((r, j) => `<span><i style="background:${PAL.chart[j % PAL.chart.length]}"></i>${TEXT[LANG].paceGroups[j] || r.label}</span>`).join('');
 }
@@ -1286,7 +1286,7 @@ function chapterState(ch, now, dt) {
     }
     case 'heat': {                 // the morning replayed from 10:00: the course turns from blue to red where the field is dense
       litKm = -1; heatOn = 1; simT = lerp(0, F.maxEnd + 60, clamp((p - 0.04) / 0.92, 0, 1));
-      const D = fitDist(); orbitAround(CENTER[0], CENTER[1] - 150, Math.PI / 2 + 0.3 - p * 0.6, D * 0.4, D * 0.46);
+      const D = fitDist(); orbitAround(CENTER[0], CENTER[1] - 150, Math.PI / 2 + 0.3 - p * 0.6, D * 0.72, D * 0.86);
       break;
     }
     // race day: one clock that only moves forward as you scroll, from the start groups to the last finishers
@@ -1648,7 +1648,7 @@ function updateField(ch, now, dt, dist) {
   $('#replayBar').classList.toggle('on', tracking);
   if (ch.id === 'explore') exClockEl.textContent = clockStr(simT);
   const cs = ch.id === 'heat' ? `${LANG === 'da' ? 'kl. ' : ''}${clockStr(simT)}` : '';      // the race clock, only with the density view: when is it busy where
-  if (cs !== ui.clock) { ui.clock = cs; clockEl.classList.toggle('on', !!cs); if (cs) clockEl.textContent = cs; }
+  if (cs !== ui.clock) { ui.clock = cs; if (cs) { const hc = $('#heatClock'); if (hc) hc.textContent = cs; } if (parent !== window) parent.postMessage({ type: 'cl-clock', text: cs }, location.origin); }
 }
 
 /* ── interactions ─────────────────────────────────────────────────────── */
@@ -1754,8 +1754,8 @@ $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k =
 /* ── embed mode: the homepage's scenes ───────────────────────────────── */
 let HL = [0, 1], HLD = null, CHASE = null;
 function setupEmbed() {
-  // the Amalienborg and Nyhavn pauses, from a run-in before the first to a little past the second
-  const D = DW.filter((o) => o.key === 'amalienborg' || o.key === 'nyhavn').sort((x, y) => x.d - y.d);
+  // the first two pauses on the course, Rosenborg and the Marble Church, from a run-in before the first to a little past the second
+  const D = DW.filter((o) => o.key === 'rosenborg' || o.key === 'marmor').sort((x, y) => x.d - y.d);
   const a = D[0], c = D[D.length - 1], uOfD = (d) => uOfMove(invSmooth(clamp(d, 0, R.len) / R.len));
   HL = [uOfD(a.d - 400), uOfDwell(DW.indexOf(c), 1) + (uOfD(c.d + 250) - uOfD(c.d))];
   HLD = [a.d - 400, c.d + 250];

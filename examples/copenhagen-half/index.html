@@ -281,6 +281,15 @@
     .card .body > :not(.stops) { flex: none; }
     .chart { width: 100%; max-width: 420px; }
   }
+  /* bold overlays: each card's title bar is black with white type; the body stays white */
+  .card header { background: #111111; border-bottom-color: #111111; }
+  .card header h2 { color: #ffffff; }
+  .card header .mono { color: rgba(255,255,255,.6); }
+  .card.tape header .mono { color: #ff5a5f; }
+  /* the race clock sits in the density card */
+  .clock { display: none !important; }
+  .card .heatclock { font: 400 44px/1 var(--sans); letter-spacing: -1.8px; color: var(--accent); margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) { .card .heatclock { font-size: 30px; margin-bottom: 6px; } }
   /* embed mode (drawn behind cevenlabs.com): only the 3D view, its labels and the race clock */
   html.embed, html.embed body { background: transparent; overflow: hidden; }
   html.embed main, html.embed footer, html.embed .head, html.embed .chnav, html.embed .zoom, html.embed .wm,
@@ -367,6 +376,7 @@
     <div class="card">
       <header><p class="mono" data-t="heat.k"></p><h2 data-t="heat.h"></h2></header>
       <div class="body">
+        <p class="heatclock" id="heatClock" aria-live="off">09:30</p>
         <p data-t="heat.p"></p>
         <div class="heatkey"><span data-t="heat.lo"></span><i></i><span data-t="heat.hi"></span></div>
         <p data-t="river.p1" style="margin-top:12px"></p>
@@ -482,6 +492,6 @@
   <p>Ceven Labs · Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
