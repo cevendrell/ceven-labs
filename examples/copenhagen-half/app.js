@@ -130,7 +130,7 @@ const TEXT = {
     'ex.k': 'Hele ruten', 'ex.h': 'Udforsk',
     'ex.p': 'Hele ruten set oppefra, med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Tidslinjen spoler gennem formiddagen.',
     'ex.sights': 'Steder', 'ex.kms': 'Km-skilte', 'ex.notes': 'Hensyn',
-    footer: (v) => `En demo fra Ceven Labs, lavet ud fra offentlige data. Ikke lavet med eller for arrangøren. Resultater fra Ultimate Sport Services offentlige resultatliste for CPH Half 2025. Løbernes positioner er modelleret ud fra hver løbers nettotid, med startgrupper og tempo fra ${v.samples} løberes chiptider, og uden navne. Kortdata © OpenStreetMap-bidragydere. Tagfarver udledt af luftfoto fra Esri, Maxar, Earthstar Geographics.`,
+    footer: (v) => `En demo fra Ceven Labs, lavet ud fra offentlige data; ikke lavet med eller for arrangøren. Løbernes positioner er modelleret ud fra hver løbers nettotid, med startgrupper og tempo fra ${v.samples} løberes chiptider, og uden navne. Kortdata © OpenStreetMap-bidragydere. Tagfarver udledt af luftfoto fra Esri, Maxar, Earthstar Geographics.`,
   },
   en: {
     loading: 'Building Copenhagen', kicker: '',
@@ -180,7 +180,7 @@ const TEXT = {
     'ex.k': 'The whole course', 'ex.h': 'Explore',
     'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The timeline scrubs through the morning.',
     'ex.sights': 'Places', 'ex.kms': 'Km markers', 'ex.notes': 'The city',
-    footer: (v) => `A Ceven Labs demo made from public data; not made with or for the organiser. Results from Ultimate Sport Service's public results for CPH Half 2025. Runner positions are modelled from each finisher's net time, with start groups and pacing from ${v.samples} runners' chip times, and no names. Map data © OpenStreetMap contributors. Roof colours derived from imagery by Esri, Maxar, Earthstar Geographics.`,
+    footer: (v) => `A Ceven Labs demo made from public data; not made with or for the organiser. Runner positions are modelled from each finisher's net time, with start groups and pacing from ${v.samples} runners' chip times, and no names. Map data © OpenStreetMap contributors. Roof colours derived from imagery by Esri, Maxar, Earthstar Geographics.`,
   },
 };
 const T = (k, v = {}) => { const x = TEXT[LANG][k] ?? TEXT.da[k]; return typeof x === 'function' ? x(v) : (x ?? k); };
@@ -1020,8 +1020,8 @@ function runnerXZ(i, t, out) {
     out.x = lerp(sp[0], lx, q); out.z = lerp(sp[1], lz, q); out.v = 1; return st;
   }
   if (st === 2) {                 // walk into Rådhusparken, linger, fade
-    const e = d; if (e > LINGER + FADE_OUT) { out.v = 0; return st; }
-    const fp = R.fin[Math.floor(hash(i * 5 + 11) * R.fin.length)]; R.at(R.len, _o);
+    const e = d, fp = R.fin[Math.floor(hash(i * 5 + 11) * R.fin.length)]; if (e > LINGER + FADE_OUT) { out.x = fp[0]; out.z = fp[1]; out.v = 0; return st; }
+    R.at(R.len, _o);
     const q = smooth(Math.min(1, e / WALK_OUT)); out.x = lerp(_o.x, fp[0], q); out.z = lerp(_o.z, fp[1], q);
     out.v = e < LINGER ? 1 : 1 - (e - LINGER) / FADE_OUT; return st;
   }
@@ -1285,12 +1285,12 @@ function chapterState(ch, now, dt) {
       break;
     }
     case 'heat': {                 // the morning replayed from 10:00: the course turns from blue to red where the field is dense
-      litKm = -1; heatOn = 1; simT = lerp(0, F.maxEnd + 60, clamp((p - 0.04) / 0.92, 0, 1));
+      litKm = -1; heatOn = 1; simT = lerp(0, F.maxEnd + 60, clamp((p - 0.16) / 0.8, 0, 1));
       const D = fitDist(); orbitAround(CENTER[0], CENTER[1] - 150, Math.PI / 2 + 0.3 - p * 0.6, D * 0.72, D * 0.86);
       break;
     }
     // race day: one clock that only moves forward as you scroll, from the start groups to the last finishers
-    case 'start': { litKm = -1; simT = raceT('start', p); const s0 = R.at(0, {}), sc = R.stage.reduce((a, q) => [a[0] + q[0] / R.stage.length, a[1] + q[1] / R.stage.length], [0, 0]); orbitAround(lerp(sc[0], s0.x, 0.4), lerp(sc[1], s0.z, 0.4), 0.9 + p * 0.6, 950, 620); runnersOp = 1; break; }
+    case 'start': { litKm = -1; simT = raceT('start', clamp((p - 0.18) / 0.82, 0, 1)); const s0 = R.at(0, {}), sc = R.stage.reduce((a, q) => [a[0] + q[0] / R.stage.length, a[1] + q[1] / R.stage.length], [0, 0]); orbitAround(lerp(sc[0], s0.x, 0.4), lerp(sc[1], s0.z, 0.4), 0.9 + p * 0.6, 950, 620); runnersOp = 1; break; }
     case 'cheer': {                // a tour of the cheering spots while the field passes them
       litKm = -1; runnersOp = 1; simT = raceT('cheer', p);
       const k = Math.min(CHEER.length - 1, Math.floor(p * CHEER.length * 0.999)), q = CHEER[k], lp = (p * CHEER.length) % 1;
@@ -1451,7 +1451,7 @@ function applyLang() {
   $$('[data-tp]').forEach((el) => { el.placeholder = T(el.dataset.tp); });
   for (const [id, b] of navBtns) b.firstChild.textContent = TEXT[LANG].nav[id];
   $('#big').innerHTML = TEXT[LANG].big.map((w) => `<span>${w}</span>`).join('');
-  const meta = TEXT[LANG].meta(v); $$('[data-meta]').forEach((el) => { el.textContent = meta[+el.dataset.meta]; });
+  const meta = TEXT[LANG].meta(v); $$('[data-meta]').forEach((el) => { el.textContent = meta[+el.dataset.meta]; }); $('#heroMeta').textContent = meta.join(' · ');
   if (!routeData || !F) return;
   const sights = routeData.lm;
   $('#stops').innerHTML = sights.map((x, j) => `<li data-j="${j}"><span>${fmtKm(x)}K</span><b>${stopName(x)}</b></li>`).join('');
@@ -1527,7 +1527,7 @@ function frameShift(ch) {      // centre the focus in the free space beside the 
   if (ch.id === 'hero') { const k = RECT.kicker; return [0, Math.min(0, (64 + k.top) / 2 - H / 2) * (1 - ch.p)]; }
   const r = RECT.card; if (!r) return [0, 0];
   if (r.bottom < 0 || r.top > H) return [0, 0];
-  if (W > 860) return [Math.min(0, r.left / 2 - W / 2), ch.id === 'explore' ? 34 : 0];      // the overview clears the header bar
+  if (W > 860) return [r.left > W - r.right ? Math.min(0, r.left / 2 - W / 2) : Math.max(0, (r.right + W) / 2 - W / 2), ch.id === 'explore' ? 34 : 0];      // cards alternate sides; the overview clears the header bar
   return [0, r.top > 80 ? Math.min(0, (r.top + 60) / 2 - H / 2) : 0];
 }
 let compassSet = 1e9; const needle = $('#compass svg');

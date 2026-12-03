@@ -8,7 +8,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex">
 <style>
-  @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(../../media/fonts/inter-tight-latin.woff2) format('woff2'); }
+  @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/inter-tight-latin.woff2) format('woff2'); }
   @font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(../../media/fonts/dm-mono-400-latin.woff2) format('woff2'); }
   :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* Layout: a fixed 3D map of Copenhagen behind scrolling story cards, in CPH Half's own look: a neo-grotesk set large and
@@ -290,6 +290,16 @@
   .clock { display: none !important; }
   .card .heatclock { font: 400 44px/1 var(--sans); letter-spacing: -1.8px; color: var(--accent); margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
   @media (max-width: 860px) { .card .heatclock { font-size: 30px; margin-bottom: 6px; } }
+  /* hero: a stronger wash behind the title and subtitle; the title in a heavier weight, closer to the race's logo */
+  .hero-inner::before { background: linear-gradient(0deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.78) 40%, rgba(255,255,255,0) 72%),
+                radial-gradient(60% 62% at 20% 64%, rgba(255,255,255,.97) 0%, rgba(255,255,255,.9) 55%, rgba(255,255,255,0) 100%) !important; }
+  .hero h1 { font-weight: 600 !important; letter-spacing: -0.05em !important; }
+  .hero .heromta { margin-top: 4px !important; color: var(--ink); }
+  .hero-inner { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* the date and distance pill is not shown */
+  .wm { display: none !important; }
+  /* cards alternate sides on wide screens */
+  @media (min-width: 861px) { .ch.left .card { margin-left: max(44px, env(safe-area-inset-left, 0px)); margin-right: auto; } }
   /* embed mode (drawn behind cevenlabs.com): only the 3D view, its labels and the race clock */
   html.embed, html.embed body { background: transparent; overflow: hidden; }
   html.embed main, html.embed footer, html.embed .head, html.embed .chnav, html.embed .zoom, html.embed .wm,
@@ -307,7 +317,7 @@
 <div id="labels"></div>
 
 <header class="head">
-  <div class="brand"><a class="mono" href="../../" style="color:var(--ink);text-decoration:none">Ceven Labs</a><span class="mono" data-t="kicker">CPH Half 2025</span></div>
+  <div class="brand"><b style="font: 600 22px/1 var(--sans); letter-spacing: -0.05em; color: var(--ink);">CPH Half</b><span class="mono" data-t="kicker">CPH Half 2025</span></div>
   <nav class="chnav" id="chnav" aria-label="Kapitler / Chapters"></nav>
   <div class="lang" role="group" aria-label="Sprog / Language">
     <button type="button" data-lang="da" aria-pressed="true">Dansk</button>
@@ -331,7 +341,7 @@
       <p class="kicker mono" data-t="kicker"></p>
       <h1 id="big"></h1>
       <p class="sub" data-t="hero.sub"></p>
-      <div class="strip mono"><span data-meta="0"></span><span data-meta="1"></span><span data-meta="2"></span></div>
+      <p class="heromta mono" id="heroMeta"></p>
     </div>
   </section>
 
@@ -350,7 +360,7 @@
     </div>
   </section>
 
-  <section class="ch tall" data-ch="notes" data-nav="notes">
+  <section class="ch left tall" data-ch="notes" data-nav="notes">
     <div class="card tape">
       <header><p class="mono" data-t="notes.k"></p><h2 data-t="notes.h"></h2></header>
       <div class="body">
@@ -372,7 +382,7 @@
     </div>
   </section>
 
-  <section class="ch tall" data-ch="heat">
+  <section class="ch left tall" data-ch="heat">
     <div class="card">
       <header><p class="mono" data-t="heat.k"></p><h2 data-t="heat.h"></h2></header>
       <div class="body">
@@ -395,7 +405,7 @@
     </div>
   </section>
 
-  <section class="ch" data-ch="dist">
+  <section class="ch left" data-ch="dist">
     <div class="card">
       <header><p class="mono" data-t="dist.k"></p><h2 data-t="dist.h"></h2></header>
       <div class="body">
@@ -418,7 +428,7 @@
     </div>
   </section>
 
-  <section class="ch" data-ch="community">
+  <section class="ch left" data-ch="community">
     <div class="card">
       <header><p class="mono" data-t="com.k"></p><h2 data-t="com.h"></h2></header>
       <div class="body">
@@ -492,6 +502,6 @@
   <p>Ceven Labs · Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
