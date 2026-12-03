@@ -139,7 +139,7 @@ scene.add(new THREE.HemisphereLight(C('#eef1f5'), C(PAL.sand), 1.15));
 const sun = new THREE.DirectionalLight(C('#fff3e0'), 2.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.2;
+sun.shadow.bias = -0.0012; sun.shadow.normalBias = 2.4;
 sun.shadow.camera.near = 10; sun.shadow.camera.far = 9000;
 scene.add(sun, sun.target);
 const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: must stand alone
@@ -401,7 +401,8 @@ function buildBuildings(city, models) {
   for (const d of Object.values(models.detail || {})) replaced.push(ringOf(d.out));
   if (models.stadium) replaced.push(scaleRing(ringOf(models.stadium.out), 1.08));      // the hand-built athletics stadium and its stand
   for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));
-  if (models.vorfrue) replaced.push(scaleRing(ringOf(models.vorfrue.out), 1.06));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
+  if (models.vorfrue) replaced.push(scaleRing(ringOf(models.vorfrue.out), 1.06));
+  if (models.tyren) { const [tx, tz] = models.tyren, R2 = 15; replaced.push([[tx - R2, tz - R2], [tx + R2, tz - R2], [tx + R2, tz + R2], [tx - R2, tz + R2]]); }   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
   const radhus = null, stadNear = null, tivPark = null, TIV = [];
   const marble = C('#d9d6cd'), copper = C('#8fb3a1'), leadGrey = C('#9a9c9e');
   const cells = new Map(); let pos, col;     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
@@ -410,10 +411,11 @@ function buildBuildings(city, models) {
   const tri = (a, b, c, k) => { push(a[0], a[1], a[2], k); push(b[0], b[1], b[2], k); push(c[0], c[1], c[2], k); };
   for (let bi = 0; bi < city.b.length; bi++) {
     const b = city.b[bi];
-    const h = b[0] * u, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
+    const h = b[0] * u + hash(bi * 29 + 7) * 0.15, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
     const pts = []; for (let i = 6; i < b.length; i += 2) pts.push([b[i] * u, b[i + 1] * u]);
     const n = pts.length; if (n < 3) continue;
     const ctr = centroid(pts);
+    { const k = 1 - 0.002 - hash(bi * 17 + 3) * 0.004; for (const q2 of pts) { q2[0] = ctr[0] + (q2[0] - ctr[0]) * k; q2[1] = ctr[1] + (q2[1] - ctr[1]) * k; } }
     GY = TER ? Math.min(...pts.map((q2) => terrainH(q2[0], q2[1]))) : 0;
     if (replaced.some((r) => pip(ctr[0], ctr[1], r) || pts.filter((q2) => pip(q2[0], q2[1], r)).length * 2 >= n)) continue;   // inside a hand-built model, or mostly
     const ck = tivPark && pip(ctr[0], ctr[1], tivPark) ? 'tivoli' : Math.floor(ctr[0] / 700) + ',' + Math.floor(ctr[1] / 700);
@@ -583,9 +585,9 @@ function buildBridges(list) {
       for (const sg of [-1, 1]) {
         const o = (HW - foot / 2) * sg;
         boxAt(walk, cx + nx * o, 1.3, cz + nz * o, L + 0.6, 0.45, foot, ry);                       // footway and cycle path
-        boxAt(band, cx + nx * (HW + 0.42) * sg, 0.35, cz + nz * (HW + 0.42) * sg, L + 0.6, 0.5, 0.1, ry);   // a darker band along the fascia
+        boxAt(band, cx + nx * (HW + 0.42) * sg, -0.25, cz + nz * (HW + 0.42) * sg, L + 0.6, 0.5, 0.1, ry);   // a darker band along the fascia
       }
-      boxAt(side, cx, 0.1, cz, L + 0.6, 1.8, b.w + 0.8, ry);
+      boxAt(side, cx, -0.6, cz, L + 0.6, 1.8, b.w + 0.8, ry);                                       // the fascia, kept well under the deck so it never shows through on the ramps
       for (let s = (9 - run % 9) % 9; s < L; s += 9) {                                               // lane markings: a solid centre line, dashed lanes
         const px = ax + ux * (s + 1.5), pz = az + uz * (s + 1.5);
         for (const f of [-0.25, 0.25]) boxAt(paint, px + nx * f * (b.w - foot * 2), 1.34, pz + nz * f * (b.w - foot * 2), 3, 0.04, 0.18, ry);
@@ -610,7 +612,7 @@ function buildBridges(list) {
     }
   }
   lm(mergeGeo(deck), LM_MAT({ color: C('#55585d') })).receiveShadow = true;
-  lm(mergeGeo(walk), LM_MAT({ color: C('#c6bfb3') }));
+  lm(mergeGeo(walk), LM_MAT({ color: C('#6b6e73') }));
   lm(mergeGeo(side), LM_MAT({ color: C('#e1ddd5') }));
   lm(mergeGeo(band), LM_MAT({ color: C('#9c978e') }));
   lm(mergeGeo(paint), LM_MAT({ color: C('#f6f4ee') }));
@@ -648,7 +650,7 @@ function buildTyren([x, z, h]) {
   const S = 5.2, y = gnd(x, z);
   const patina = LM_MAT({ color: C('#4e9c86') }), headM = LM_MAT({ color: C('#3f8a75') }), deep = LM_MAT({ color: C('#2f6f5f') }), rim = LM_MAT({ color: C('#5fae96') });
   const granite = LM_MAT({ color: C('#9e9a93'), flatShading: true }), grass = LM_MAT({ color: C('#a9c58a') }), path = LM_MAT({ color: C('#d8d0c2') });
-  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = h - Math.PI / 2; scene.add(grp);   // side-on to the runners coming up Vesterbro, so the pause sees its profile
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = h + Math.PI / 2; scene.add(grp);   // head towards the runners coming up Vesterbro; the pause sees it at three-quarters, as in photos
   const put = (geo, mat, cast = true) => { const ms = new THREE.Mesh(geo, mat); ms.castShadow = cast; ms.receiveShadow = true; grp.add(ms); return ms; };
   // the median: lawn with a gravel apron round the block, both well above the street surface (no shimmering against it)
   put(new THREE.BoxGeometry(26 * S / 5, 0.6, 11 * S / 5).translate(0, 0.3, 0), grass, false);
@@ -1130,7 +1132,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   g.setIndex(mk((d) => !inTun(d)));
   const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
-  const mat = (tun) => new THREE.ShaderMaterial({
+  const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
     vertexShader: `attribute float aDist; attribute float aSide; varying float vD; varying float vS;
@@ -1138,11 +1140,12 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
     fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; varying float vD; varying float vS;
       void main(){
         vec3 col = vD > uLap ? uNavy : uBlue;
-        if (vD > uReveal) { if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
-        else { float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
+        if (vD > uReveal) { ${dash === 0 ? 'discard;' : ''} if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
+        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
         ${OUTPUT} }`,
   });
   const mesh = new THREE.Mesh(g, mat(false)); mesh.renderOrder = 20; scene.add(mesh);
+  const dashes = new THREE.Mesh(g, mat(false, 1)); dashes.renderOrder = 19; mesh.add(dashes);
   if (tunnel.length) {          // under the buildings (the car park below Thomas B. Thriges Gade and Albani Torv): dashed, drawn through the roofs
     const g2 = g.clone(); g2.setIndex(mk(inTun));
     const t = new THREE.Mesh(g2, mat(true)); t.renderOrder = 27; mesh.add(t);
