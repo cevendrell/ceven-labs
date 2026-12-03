@@ -26,6 +26,10 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
 - `examples/copenhagen-half/` — the CPH Half 2025 demo (public results, no names; noindex; no race logos; footer says it is
   a demo from public data, not made with or for the organiser). Built by
   `Races/cph-half-2026/build/scripts/make_cevenlabs_example.py` from the private artifact's files; do not hand-edit.
+- `sketches/aalborg-halvmarathon/` — UNLISTED (noindex, not in the menu or sitemap; shared by direct link): the
+  Aalborg Halvmarathon 2027 concept sketch for DGI, in DGI's look (square corners, Montserrat 800 for Proxima Nova,
+  square blue buttons). Built by `Races/aalborg-halvmarathon-2027/build/scripts/make_cevenlabs_page.py` after
+  `make_site.sh`; do not hand-edit. The courses are DGI's published routes.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
