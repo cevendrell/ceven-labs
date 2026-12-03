@@ -28,6 +28,7 @@ const FOCUS = {
   tyren: { g: 'tyren', r: 45, ty: 11, R: 88, Y: 40 },
   limfjord: { g: 'bridges', r: 170, ty: 6, R: 280, Y: 110 },
   janegade: { g: 'janegade', r: 70, ty: 4, R: 170, Y: 105 },
+  vorfrue: { g: 'vorfrue', r: 70, ty: 16, R: 190, Y: 110 },
   budolfi: { g: 'budolfi', r: 110, ty: 18, R: 250, Y: 165 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
@@ -256,7 +257,7 @@ function buildSky() {
   sky.renderOrder = -10; scene.add(sky);
 }
 function lambert(hex, off = 0, fade = true) {
-  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off * 1.5, polygonOffsetUnits: off * 6 });
   return fade ? withFade(m) : m;
 }
 function upTri(pos, ax, az, bx, bz, cx, cz, y) {
@@ -399,7 +400,8 @@ function buildBuildings(city, models) {
   const replaced = [];
   for (const d of Object.values(models.detail || {})) replaced.push(ringOf(d.out));
   if (models.stadium) replaced.push(scaleRing(ringOf(models.stadium.out), 1.08));      // the hand-built athletics stadium and its stand
-  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
+  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));
+  if (models.vorfrue) replaced.push(scaleRing(ringOf(models.vorfrue.out), 1.06));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
   const radhus = null, stadNear = null, tivPark = null, TIV = [];
   const marble = C('#d9d6cd'), copper = C('#8fb3a1'), leadGrey = C('#9a9c9e');
   const cells = new Map(); let pos, col;     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
@@ -549,6 +551,7 @@ function buildLandmarks(m) {
   LM_GROUP = 'tyren'; if (m.tyren) buildTyren(m.tyren);
   LM_GROUP = 'janegade'; if (m.janegade) buildJaneGade(m.janegade);
   LM_GROUP = 'budolfi'; if (m.budolfi) buildBudolfi(m.budolfi); if (m.jensbang) buildJensBang(m.jensbang);
+  LM_GROUP = 'vorfrue'; if (m.vorfrue) buildVorFrue(m.vorfrue);
   LM_GROUP = 'other';
 }
 /* ground height under a point (terrain, when the page has it), and a mesh lifted as one piece (buildings must not shear on a slope) */
@@ -585,9 +588,9 @@ function buildBridges(list) {
       boxAt(side, cx, 0.1, cz, L + 0.6, 1.8, b.w + 0.8, ry);
       for (let s = (9 - run % 9) % 9; s < L; s += 9) {                                               // lane markings: a solid centre line, dashed lanes
         const px = ax + ux * (s + 1.5), pz = az + uz * (s + 1.5);
-        for (const f of [-0.25, 0.25]) boxAt(paint, px + nx * f * (b.w - foot * 2), 1.31, pz + nz * f * (b.w - foot * 2), 3, 0.02, 0.18, ry);
+        for (const f of [-0.25, 0.25]) boxAt(paint, px + nx * f * (b.w - foot * 2), 1.34, pz + nz * f * (b.w - foot * 2), 3, 0.04, 0.18, ry);
       }
-      boxAt(paint, cx, 1.31, cz, L + 0.6, 0.02, 0.14, ry);
+      boxAt(paint, cx, 1.34, cz, L + 0.6, 0.04, 0.14, ry);
       for (const sg of [-1, 1]) {
         const ox = nx * (HW + 0.2) * sg, oz = nz * (HW + 0.2) * sg;
         boxAt(rail, cx + ox, 2.55, cz + oz, L + 0.3, 0.16, 0.18, ry);
@@ -637,50 +640,57 @@ function buildBridges(list) {
   lm(mergeGeo(roofs), LM_MAT({ color: C('#5f9a85'), flatShading: true }));
 }
 
-/* Cimbrertyren on Vesterbro (Anders Bundgaard, 1937): the bronze bull on its rough granite plinth in the median.
-   A rounded body with the heavy hump and lowered head, horns curving out and forward, a swinging tail; drawn ~5x life size
-   and a few metres off the course so the ribbon doesn't hide it. */
+/* Cimbrertyren on Vesterbro (Anders Bundgaard, 1937): the bronze bull, green with verdigris, on its broad granite block
+   in the median. Modelled on photos: massive forequarters with the hump over the shoulders, the back falling to a lighter
+   rump, the head lowered nearly to the plinth with short horns pointing out and forward, thick front legs braced forward.
+   Drawn ~5x life size and a few metres off the course so the ribbon doesn't hide it. */
 function buildTyren([x, z, h]) {
   const S = 5.2, y = gnd(x, z);
-  const bronze = LM_MAT({ color: C('#4d4636') }), patina = LM_MAT({ color: C('#5c6a5a') }), horn = LM_MAT({ color: C('#3a3428') });
-  const granite = LM_MAT({ color: C('#a9a397'), flatShading: true }), graniteTop = LM_MAT({ color: C('#bdb7ab') }), grass = LM_MAT({ color: C('#a9c58a') }), path = LM_MAT({ color: C('#d8d0c2') });
-  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = h + Math.PI / 2; scene.add(grp);   // the bull faces the runners coming up Vesterbro
+  const patina = LM_MAT({ color: C('#4e9c86') }), headM = LM_MAT({ color: C('#3f8a75') }), deep = LM_MAT({ color: C('#2f6f5f') }), rim = LM_MAT({ color: C('#5fae96') });
+  const granite = LM_MAT({ color: C('#9e9a93'), flatShading: true }), grass = LM_MAT({ color: C('#a9c58a') }), path = LM_MAT({ color: C('#d8d0c2') });
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = h - Math.PI / 2; scene.add(grp);   // side-on to the runners coming up Vesterbro, so the pause sees its profile
   const put = (geo, mat, cast = true) => { const ms = new THREE.Mesh(geo, mat); ms.castShadow = cast; ms.receiveShadow = true; grp.add(ms); return ms; };
-  // the median: lawn with a gravel path round the plinth
-  put(new THREE.BoxGeometry(26 * S / 5, 0.3, 11 * S / 5).translate(0, 0.15, 0), grass, false);
-  put(new THREE.CylinderGeometry(2.4 * S, 2.4 * S, 0.34, 32).scale(1.5, 1, 1).translate(0, 0.17, 0), path, false);
-  // the plinth: a tall rough granite block with a lighter top slab
-  const PH = 1.45 * S, PL = 2.9 * S, PW = 1.25 * S;
-  put(new THREE.BoxGeometry(PL, PH, PW, 4, 3, 2).translate(0, PH / 2, 0), granite);
-  put(new THREE.BoxGeometry(PL + 0.35 * S, 0.14 * S, PW + 0.3 * S).translate(0, PH + 0.07 * S, 0), graniteTop);
-  const Y0 = PH + 0.14 * S;
-  const ext = (pts, depth, bevel) => {          // a side silhouette (x forward, y up, life-size metres) extruded and rounded, centred across
-    const sh = new THREE.Shape(pts.map(([px, py]) => new THREE.Vector2(px, py)));
-    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 8 });
-    g.translate(0, 0, -depth / 2); g.scale(S, S, S); g.translate(0, Y0, 0); return g;
+  // the median: lawn with a gravel apron round the block, both well above the street surface (no shimmering against it)
+  put(new THREE.BoxGeometry(26 * S / 5, 0.6, 11 * S / 5).translate(0, 0.3, 0), grass, false);
+  put(new THREE.BoxGeometry(3.6 * S, 0.7, 2.2 * S).translate(0, 0.35, 0), path, false);
+  // the plinth: a broad, squat granite block of jointed slabs, with a green bronze rim where the bull stands
+  const PH = 1.15 * S, PL = 2.8 * S, PW = 1.45 * S;
+  put(new THREE.BoxGeometry(PL, PH, PW, 6, 2, 3).translate(0, PH / 2 + 0.7, 0), granite);
+  const joints = [];
+  for (const f of [-0.33, 0, 0.33]) joints.push(new THREE.BoxGeometry(0.08, PH * 0.98, PW + 0.04).translate(f * PL, PH / 2 + 0.7, 0));
+  for (const g of joints) put(g, LM_MAT({ color: C('#8a867f') }), false);
+  put(new THREE.BoxGeometry(PL + 0.12 * S, 0.1 * S, PW + 0.12 * S).translate(0, PH + 0.7 + 0.05 * S, 0), rim);
+  const Y0 = PH + 0.7 + 0.1 * S;
+  const ext = (pts, depth, bevel, curve = true, mat = patina) => {          // a side silhouette (x forward, y up, life-size metres), smooth or straight-edged, extruded and rounded
+    const v = pts.map(([px, py]) => new THREE.Vector2(px, py)), sh = curve ? new THREE.Shape() : new THREE.Shape(v); if (curve) { sh.moveTo(v[0].x, v[0].y); sh.splineThru(v.slice(1)); sh.closePath(); }
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 24 });
+    g.translate(0, 0, -depth / 2); g.scale(S, S, S); g.translate(0, Y0, 0); return put(g, mat);
   };
-  // the torso: rump, a long back rising to the heavy hump, the neck sloping down; belly and deep chest
-  put(ext([[-1.1, 1.0], [-1.05, 1.32], [-0.75, 1.42], [-0.2, 1.44], [0.2, 1.62], [0.48, 1.66], [0.72, 1.5], [0.92, 1.22], [0.95, 0.92],
-           [0.8, 0.72], [0.6, 0.6], [0.2, 0.62], [-0.3, 0.66], [-0.75, 0.72], [-1.02, 0.84]], 0.56, 0.2), bronze);
-  // the head, lowered and narrower, with the dewlap under the throat
-  put(ext([[0.82, 1.2], [1.02, 1.18], [1.2, 1.02], [1.36, 0.74], [1.4, 0.58], [1.3, 0.5], [1.16, 0.56], [0.98, 0.7], [0.84, 0.8]], 0.26, 0.1), bronze);
-  put(ext([[0.7, 0.86], [0.9, 0.82], [0.98, 0.64], [0.86, 0.54], [0.72, 0.6]], 0.1, 0.06), bronze);
-  // legs: tapered, slightly apart; the near front leg steps forward
-  const leg = (lx, lz, len, tilt) => { const g = new THREE.CylinderGeometry(0.1, 0.075, len, 10).translate(0, -len / 2, 0); g.rotateZ(tilt); g.scale(S, S, S); g.translate(lx * S, (0.72 + 0.02) * S + Y0, lz * S); put(g, bronze);
-    const hoof = new THREE.CylinderGeometry(0.075, 0.09, 0.1, 10); hoof.scale(S, S, S); hoof.translate(lx * S + Math.sin(tilt) * len * S, Y0 + 0.05 * S, lz * S); put(hoof, horn); };
-  leg(0.62, 0.2, 0.72, -0.12); leg(0.55, -0.2, 0.72, 0.02); leg(-0.82, 0.2, 0.76, 0.06); leg(-0.88, -0.2, 0.76, -0.04);
-  // shoulders and haunches, so the legs grow out of the body
-  for (const [px, py] of [[0.55, 0.86], [-0.85, 0.95]]) for (const sg of [-1, 1]) put(new THREE.SphereGeometry(0.2, 12, 10).scale(1.3, 1.4, 0.7).scale(S, S, S).translate(px * S, py * S + Y0, sg * 0.3 * S), bronze);
-  // horns: out, then forward and up, darkened at the tips
+  // the torso: a light rump, the back rising to the great hump over the shoulders, the neck dropping steeply; a shallow belly
+  ext([[-1.06, 1.06], [-0.95, 1.36], [-0.55, 1.42], [-0.1, 1.5], [0.3, 1.78], [0.56, 1.74], [0.78, 1.5], [0.92, 1.2], [0.94, 0.94],
+       [0.8, 0.78], [0.45, 0.74], [-0.2, 0.78], [-0.7, 0.8], [-1.0, 0.88]], 0.66, 0.14);
+  // the neck and lowered head, hanging forward of the chest with the muzzle down near the plinth
+  ext([[0.74, 1.46], [0.98, 1.36], [1.18, 1.1], [1.34, 0.8], [1.42, 0.5], [1.36, 0.36], [1.22, 0.38], [1.1, 0.6], [0.94, 0.84], [0.78, 1.02]], 0.36, 0.12, false, headM);
+  // the dewlap and chest between the front legs
+  ext([[0.7, 0.92], [0.92, 0.9], [1.0, 0.68], [0.86, 0.6], [0.7, 0.7]], 0.4, 0.08, false);
+  // legs: thick; the front pair braced forward, the hind pair under the rump
+  const leg = (lx, lz, len, tilt, r0, r1) => {
+    const g = new THREE.CylinderGeometry(r0, r1, len, 12).translate(0, -len / 2, 0); g.rotateZ(tilt); g.scale(S, S, S); g.translate(lx * S, (len * Math.cos(tilt) + 0.04) * S + Y0, lz * S); put(g, patina);
+    const fx = lx + Math.sin(tilt) * len, hoof = new THREE.CylinderGeometry(r1 * 0.95, r1 * 1.2, 0.08, 12); hoof.scale(S, S, S); hoof.translate(fx * S, Y0 + 0.04 * S, lz * S); put(hoof, deep);
+  };
+  leg(0.68, 0.22, 0.86, -0.22, 0.16, 0.1); leg(0.6, -0.22, 0.84, -0.08, 0.16, 0.1); leg(-0.78, 0.2, 0.88, 0.1, 0.15, 0.09); leg(-0.86, -0.2, 0.88, 0.02, 0.15, 0.09);
+  // muscle masses at shoulders and haunches so the legs grow out of the body
+  for (const [px, py, sx, sy] of [[0.58, 1.02, 1.5, 1.8], [-0.8, 1.06, 1.3, 1.6]]) for (const sg of [-1, 1]) put(new THREE.SphereGeometry(0.2, 14, 12).scale(sx, sy, 0.8).scale(S, S, S).translate(px * S, py * S + Y0, sg * 0.36 * S), patina);
+  // horns: short and thick, straight out from the poll and curving forward
   for (const sg of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(1.06, 1.12, 0.1 * sg), new THREE.Vector3(1.08, 1.18, 0.32 * sg), new THREE.Vector3(1.2, 1.3, 0.46 * sg), new THREE.Vector3(1.34, 1.36, 0.42 * sg)]);
-    put(new THREE.TubeGeometry(c, 16, 0.045, 8).scale(S, S, S).translate(0, Y0, 0), horn);
-    put(new THREE.SphereGeometry(0.07, 8, 6).scale(1.2, 0.8, 1).scale(S, S, S).translate(1.07 * S, 1.12 * S + Y0, 0.12 * sg * S), bronze);   // the boss where the horn grows
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(1.2, 1.02, 0.1 * sg), new THREE.Vector3(1.22, 1.04, 0.3 * sg), new THREE.Vector3(1.3, 1.06, 0.44 * sg), new THREE.Vector3(1.42, 1.04, 0.47 * sg)]);
+    put(new THREE.TubeGeometry(c, 16, 0.055, 10).scale(S, S, S).translate(0, Y0, 0), patina);
+    put(new THREE.SphereGeometry(0.05, 8, 6).scale(S, S, S).translate(1.42 * S, 1.04 * S + Y0, 0.47 * sg * S), patina);
   }
-  // the tail, hanging down the rump with a tuft
-  const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.08, 1.32, 0), new THREE.Vector3(-1.22, 1.1, 0.04), new THREE.Vector3(-1.2, 0.7, 0.06), new THREE.Vector3(-1.14, 0.42, 0.05)]);
-  put(new THREE.TubeGeometry(tc, 16, 0.03, 6).scale(S, S, S).translate(0, Y0, 0), bronze);
-  put(new THREE.SphereGeometry(0.06, 8, 6).scale(1, 1.8, 1).scale(S, S, S).translate(-1.14 * S, 0.38 * S + Y0, 0.05 * S), patina);
+  // the tail, hanging close down the rump, with a tuft
+  const tc = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.02, 1.3, 0), new THREE.Vector3(-1.12, 1.1, 0.03), new THREE.Vector3(-1.11, 0.74, 0.05), new THREE.Vector3(-1.06, 0.46, 0.05)]);
+  put(new THREE.TubeGeometry(tc, 16, 0.035, 6).scale(S, S, S).translate(0, Y0, 0), patina);
+  put(new THREE.SphereGeometry(0.06, 8, 6).scale(1, 1.8, 1).scale(S, S, S).translate(-1.06 * S, 0.42 * S + Y0, 0.05 * S), deep);
 }
 
 /* Jomfru Ane Gade: Aalborg's party street. Festoon lights strung across it, bar parasols in all colours down both sides
@@ -744,6 +754,55 @@ function buildBudolfi(flat) {
   sp.push(new THREE.ConeGeometry(T * 0.1, 11, 8).translate(0, TH + 25, 0));
   for (const g of sp) { g.translate(tx, 0, tz); lmAt(g, copper, y); }
   const ball = new THREE.SphereGeometry(0.7, 10, 8).translate(tx, TH + 31, tz); lmAt(ball, LM_MAT({ color: C('#d9b44a') }), y);
+}
+
+/* Vor Frue Kirke (1878): the red-brick church in the round-arched style on Peder Barkes Gade, built from its OSM building
+   parts: the nave with its gabled roof, the rounded apse, the low side chapels, and the 41 m west tower whose tall
+   pyramid spire is clad in green copper */
+function fanRoof(ring, y0, y1) {      // a pyramid over a footprint: every eave edge to an apex above the centroid
+  const c = centroid(ring), pos = [], n = ring.length;
+  for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; pos.push(a[0], y0, a[1], b[0], y0, b[1], c[0], y1, c[1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function buildVorFrue(vf) {
+  const outer = ringOf(vf.out), y = Math.min(...outer.map(([x, z]) => gnd(x, z)));
+  const brick = (tall) => canvasTex(64, 128, (g, w, h) => {      // red brick, a darker plinth course, round-arched windows with white frames
+    g.fillStyle = '#a2503a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+    g.fillStyle = '#7e3a2a'; g.fillRect(0, h * 0.92, w, h * 0.08);
+    const top = tall ? 0.18 : 0.3, bot = tall ? 0.72 : 0.78;
+    g.fillStyle = '#efe7da'; g.beginPath(); g.moveTo(w * 0.33, h * bot); g.lineTo(w * 0.33, h * (top + 0.08)); g.arc(w * 0.5, h * (top + 0.08), w * 0.17, Math.PI, 0); g.lineTo(w * 0.67, h * bot); g.fill();
+    g.fillStyle = '#3f474f'; g.beginPath(); g.moveTo(w * 0.37, h * (bot - 0.02)); g.lineTo(w * 0.37, h * (top + 0.09)); g.arc(w * 0.5, h * (top + 0.09), w * 0.13, Math.PI, 0); g.lineTo(w * 0.63, h * (bot - 0.02)); g.fill();
+    g.fillStyle = '#8f4532'; for (let k = 0; k < 6; k++) g.fillRect(w * (k / 6), h * 0.04, w * 0.1, h * 0.03);   // a corbel frieze under the eaves
+  });
+  const wallM = LM_MAT({ map: brick(true) }), lowM = LM_MAT({ map: brick(false) }), plainBrick = LM_MAT({ color: C('#a2503a') });
+  const roofM = LM_MAT({ color: C('#5a4a46'), flatShading: true }), copper = LM_MAT({ color: C('#6fa28d'), flatShading: true }), gold = LM_MAT({ color: C('#d9b44a') });
+  // the nave: walls to the eaves, a steep gabled roof along its long axis, brick gable ends
+  const nv = ringOf(vf.nave.p), no = obbOf(nv), nEave = vf.nave.h - vf.nave.rh;
+  lmAt(wallGeo(nv, 0, nEave, 6, nEave), wallM, y); lmAt(capGeo(nv, nEave), plainBrick, y);
+  lmAt(place(gableGeo(no.L + 0.6, no.W + 0.8, vf.nave.rh), no.cx, nEave, no.cz, no.ry), roofM, y);
+  const gab = new THREE.Shape([new THREE.Vector2(-no.W / 2, 0), new THREE.Vector2(no.W / 2, 0), new THREE.Vector2(0, vf.nave.rh)]);
+  for (const sg of [-1, 1]) {      // the brick gable triangles at both ends, just inside the roof overhang
+    const g = new THREE.ExtrudeGeometry(gab, { depth: 0.4, bevelEnabled: false }); g.translate(0, 0, -0.2); g.rotateY(Math.PI / 2);
+    lmAt(place(g, no.cx + no.ux * sg * (no.L / 2 - 0.1), nEave, no.cz + no.uz * sg * (no.L / 2 - 0.1), no.ry), plainBrick, y);
+  }
+  // the apse: rounded walls and a low conical roof
+  if (vf.apse) { const ap = ringOf(vf.apse.p), aE = vf.apse.h - vf.apse.rh; lmAt(wallGeo(ap, 0, aE, 6, aE), wallM, y); lmAt(fanRoof(ap, aE, vf.apse.h), roofM, y); }
+  // the low chapels and porches
+  for (const lp of vf.low || []) { const r = ringOf(lp.p), e = lp.h - lp.rh; lmAt(wallGeo(r, 0, e, 5, e), lowM, y); lmAt(lp.rh > 0 ? fanRoof(r, e, lp.h) : capGeo(r, e), roofM, y); }
+  // the tower: tall brick shaft with paired belfry openings near the top, then the copper spire, a ball and a cross
+  const tw = ringOf(vf.tower.p), tE = vf.tower.h - vf.tower.rh, tc = centroid(tw);
+  const tTex = canvasTex(64, 256, (g, w, h) => {
+    g.fillStyle = '#a2503a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+    g.fillStyle = '#3f474f'; for (const x0 of [0.2, 0.56]) { g.fillRect(w * x0, h * 0.08, w * 0.24, h * 0.12); g.beginPath(); g.arc(w * (x0 + 0.12), h * 0.08, w * 0.12, Math.PI, 0); g.fill(); }
+    g.fillStyle = '#f2ead8'; g.beginPath(); g.arc(w / 2, h * 0.32, w * 0.15, 0, 7); g.fill(); g.fillStyle = '#2f3a3f'; g.fillRect(w * 0.49, h * 0.27, w * 0.02, h * 0.05); g.fillRect(w * 0.5, h * 0.315, w * 0.1, h * 0.012);
+    g.fillStyle = '#3f474f'; g.beginPath(); g.moveTo(w * 0.4, h * 0.82); g.lineTo(w * 0.4, h * 0.58); g.arc(w * 0.5, h * 0.58, w * 0.1, Math.PI, 0); g.lineTo(w * 0.6, h * 0.82); g.fill();
+    g.fillStyle = '#7e3a2a'; g.fillRect(0, h * 0.95, w, h * 0.05); });
+  lmAt(wallGeo(tw, 0, tE, 9, tE), LM_MAT({ map: tTex }), y); lmAt(capGeo(tw, tE), plainBrick, y);
+  lmAt(fanRoof(tw, tE, vf.tower.h), copper, y);
+  lmAt(new THREE.SphereGeometry(0.6, 10, 8).translate(tc[0], vf.tower.h + 0.4, tc[1]), gold, y);
+  lmAt(new THREE.BoxGeometry(0.18, 2.6, 0.18).translate(tc[0], vf.tower.h + 1.9, tc[1]), gold, y);
+  lmAt(new THREE.BoxGeometry(1.2, 0.18, 0.18).translate(tc[0], vf.tower.h + 2.4, tc[1]), gold, y);
 }
 
 /* Jens Bangs Stenhus (1624): the merchant's Renaissance house on Østerågade, ochre walls, a steep red roof and
