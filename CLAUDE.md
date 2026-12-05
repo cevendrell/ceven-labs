@@ -39,6 +39,11 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
 - `hca-marathon/` — UNLISTED (noindex, shared by direct link): the HCA Marathon 2026 draft (HCA's published route), in
   HCA's look (Poppins, self-hosted). Built by `Races/hca-marathon-2026/build/make_cevenlabs_page.py` from the private
   artifact's files; do not hand-edit. Unlisted race pages live at the site root: cevenlabs.com/<race>/, never /sketches/.
+- `kolding-half/`, `midnattsloppet/`, `royal-run-helsingor/` — UNLISTED concept sketches (Dec 2026), each in its race's look:
+  Kolding Half (Anton + Inter Tight, orange stamp logo; course traced from the 2026 route map), Midnattsloppet (night theme,
+  Swedish first, Anton + Montserrat; the organiser's 2027 GPX), Royal Run Helsingør 2026 (Montserrat, indigo; course
+  reconstructed from Royal Run's description). Built by `Races/<race>/build/scripts/make_cevenlabs_page.py` from each
+  race's site/ (rebuild with make_site.sh first); do not hand-edit. Bump VERSION in that script when app.js changes.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
