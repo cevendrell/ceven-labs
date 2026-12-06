@@ -185,24 +185,36 @@
   #loading .ring { width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: var(--white); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Kolding Half look: heavy condensed caps, the tilted orange stamp box of the logo, navy text, orange actions */
-  .hero h1, .card h2, .wm b, .hero .dist { font-family: 'Anton', 'Inter Tight', sans-serif !important; font-weight: 400 !important; }
+  /* Kolding Half look, dark (7 Dec 2026): the charcoal of koldinghalf.dk (#2A2A2A, #1F1F1F bars), white and orange
+     condensed caps (Anton), card titles orange on black, the organiser's stamp logo (their file) bottom left */
+  :root { --cream: #232323; --white: #2c2c2c; --navy: #f3f1ed; --text: #f3f1ed; --grey: #b9b4ac; --line: rgba(255,255,255,.1); --teal-d: #fa6d06; }
+  .hero h1, .card h2, .hero .dist { font-family: 'Anton', 'Inter Tight', sans-serif !important; font-weight: 400 !important; }
   .hero h1 { color: #fa6d06; letter-spacing: .005em !important; line-height: .92 !important; font-size: clamp(3.4rem, 9vw, 7.4rem) !important; }
-  .hero .dist { color: #140749; letter-spacing: .01em; }
-  .hero .sub { color: #140749; font-weight: 500; }
-  .card h2 { text-transform: uppercase; letter-spacing: .02em; font-size: 26px; color: #140749; border-bottom: 4px solid #fa6d06; }
-  .wm { background: #fff; border: 3px solid #fa6d06; padding: 6px 12px 8px; transform: rotate(-4deg); box-shadow: none; }
-  .wm b { display: flex; flex-direction: column; align-items: center; color: #fa6d06; font-size: 30px; line-height: .9; letter-spacing: .01em; text-transform: uppercase; }
-  .wm b i { font-style: normal; font-family: 'Inter Tight', sans-serif; font-weight: 800; font-size: 9px; letter-spacing: .62em; margin: 0 -.62em 3px 0; }
-  .topbar .sketch { border-radius: 0 !important; border: 2px solid #fa6d06 !important; color: #fa6d06 !important; }
-  .chnav button.on, .lang button[aria-pressed="true"] { background: #fa6d06; color: #fff; }
-  #playBtn { background: #fa6d06; } #playBtn:hover { background: #d85a00; }
-  .stops li.on b { color: #fa6d06; }
-  /* no eyebrow above the title and no fact pills: the facts are one plain line */
+  .hero .dist { color: #fff; letter-spacing: .01em; }
+  .hero .sub { color: #e9e6e1; font-weight: 500; }
+  .hero-inner::before { background: linear-gradient(0deg, rgba(35,35,35,.94) 0%, rgba(35,35,35,.6) 32%, rgba(35,35,35,0) 60%),
+                radial-gradient(52% 54% at 24% 68%, rgba(35,35,35,.95) 0%, rgba(35,35,35,.82) 55%, rgba(35,35,35,0) 100%) !important; }
+  .card { background: #2a2a2a; box-shadow: 0 16px 44px rgba(0,0,0,.45); }
+  .card h2 { text-transform: uppercase; letter-spacing: .02em; font-size: 26px; color: #fa6d06 !important; background: #121212 !important; }
+  .card p b { color: #fff; }
+  .lbl .t { box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+  .lbl::after { background: linear-gradient(#f3f1ed, rgba(243,241,237,0)); }
+  .lbl .t small { color: #fa6d06; }
+  .lbl.lit .t { background: #fa6d06; color: #121212; } .lbl.lit .t small { color: #121212; }
+  .lbl.km .t { background: #121212; color: #fff; }
+  .wm { background: none; border: 0; padding: 0; box-shadow: none; border-radius: 0; }
+  .wm img { display: block; width: 118px; height: auto; }
+  .wm small { display: none; }
+  .topbar .sketch { border-radius: 0 !important; border: 2px solid #fa6d06 !important; color: #fa6d06 !important; background: rgba(18,18,18,.85) !important; }
+  .chnav button.on, .lang button[aria-pressed="true"] { background: #fa6d06; color: #121212; }
+  .chips button { background: transparent; color: #fa6d06; border-color: #fa6d06; } .chips button[aria-pressed="true"] { background: #fa6d06; color: #121212; }
+  #playBtn { background: #fa6d06; color: #121212; } #playBtn:hover { background: #ff8a2e; }
+  .stops li.on { background: rgba(250,109,6,.14); } .stops li.on b { color: #fa6d06; }
+  footer { background: #1f1f1f; color: #a9a49c; } footer a { color: #fa6d06; }
+  /* no eyebrow above the title and no fact pills: the facts are two plain lines */
   .hero .kicker { visibility: hidden; height: 0; margin: 0 !important; overflow: hidden; }
-  .facts { display: block; font: 600 15px/1.6 var(--sans); color: #140749; }
-  .facts li { display: inline; background: none !important; box-shadow: none !important; padding: 0 !important; color: #140749 !important; font: inherit !important; }
-  .facts li + li::before { content: ' · '; color: #fa6d06; }
+  .facts { display: block; font: 600 15px/1.6 var(--sans); color: #fff; padding: 0; }
+  .facts li { display: block; background: none !important; box-shadow: none !important; padding: 0 !important; color: #fff !important; font: inherit !important; }
   #lap { display: none !important; }
   @media (max-width: 860px) {
     .topbar .race { display: none; }
@@ -227,7 +239,7 @@
 { "imports": { "three": "./vendor/three.module.min.js" } }
 </script>
 
-<div class="wm" aria-hidden="true"><b><i>Kolding</i>Half</b><small data-t="kicker"></small></div>
+<div class="wm" aria-hidden="true"><img src="./data/logo.webp" alt="Kolding Half" width="118" height="94"><small data-t="kicker"></small></div>
 <div id="loading"><div class="ring"></div><span data-t="loading">Bygger Kolding</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
@@ -299,9 +311,9 @@
 
 <footer>
   <p data-t="footer"></p>
-  <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
+  <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

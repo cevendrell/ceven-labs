@@ -29,6 +29,9 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 const FOCUS = {
+  eriksdal: { g: 'eriksdal', r: 75, ty: 8, R: 270, Y: 150 },
+  moske: { g: 'moske', r: 40, ty: 14, R: 175, Y: 105 },
+  katarina: { g: 'katarina', r: 50, ty: 30, R: 220, Y: 135 },
   sofia: { g: 'sofia', r: 60, ty: 30, R: 230, Y: 140 },
   mosebacke: { g: 'teatern', r: 45, ty: 12, R: 170, Y: 105 },
   maria: { g: 'maria', r: 45, ty: 18, R: 170, Y: 105 },
@@ -40,7 +43,8 @@ function setupDwells() {
   DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.x, z: sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
-    follow(o.d); o.tIn = wantTgt.clone(); const pIn = wantPos.clone();
+    follow(o.d); o.tIn = wantTgt.clone(); let pIn = wantPos.clone();
+    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P; o.tIn = T; pv.chained = true; } }
     o.aIn = Math.atan2(pIn.z - o.z, pIn.x - o.x); o.rIn = Math.hypot(pIn.x - o.x, pIn.z - o.z); o.yIn = pIn.y;
     follow(Math.min(R.len, o.d + LEAVE)); const aOut = Math.atan2(wantPos.z - o.z, wantPos.x - o.x);
     const turn = Math.atan2(Math.sin(aOut - o.aIn), Math.cos(aOut - o.aIn));
@@ -77,15 +81,15 @@ try { const v = localStorage.getItem('mls-race'); if (v && DISTS[v]) RACE = v; }
 const fmtDec = (n, d = 1) => (LANG === 'da' ? n.toFixed(d).replace('.', ',') : n.toFixed(d));
 const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d % 1 ? 1 : 0); };   // 21,1 km and 10 km, as races write them
 const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));               // the finish shows the exact race distance
-const stopName = (s) => (s.kind === 'start' ? 'Start · Ringvägen' : sight(s));       // the stop list names the start venue; its map label keeps the street
+const stopName = (s) => (s.kind === 'start' ? 'Start på Ringvägen' : sight(s));       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
     'prof.h': 'Höjdprofil',
-    loading: 'Bygger Södermalm', kicker: 'Konceptskiss · Banan',
+    loading: 'Bygger Södermalm', kicker: 'Konceptskiss',
     nav: { hero: 'Start', course: 'Banan', explore: 'Utforska' },
     title: { m: 'Midnattsloppet' }, race: { m: '10 km' },
     sub: 'Stockholms roligaste lopp: tio kilometer runt Södermalm i augustinatten, med musik och publik hela vägen.', big: ['', ''],
-    facts: ['Lördag 14 augusti 2027 · första start 21.10', 'Start på Ringvägen, mål på Hornsgatan'],
+    facts: ['Lördag 14 augusti 2027, första start 21.10', 'Start på Ringvägen, mål på Hornsgatan'],
     'course.h': 'Banan', play: 'Spela', pause: 'Paus', lap1: 'Varv 1', lap2: 'Varv 2',
     'course.m': 'Den klassiska rundan på Södermalm: från Ringvägen vid Zinkensdamm längs Hammarby sjö, upp till Sofia kyrka på Vita bergen, ner genom SoFo och Nytorget, förbi Södra Teatern på Mosebacke och Maria Magdalena kyrka, och i mål på Hornsgatan.',
     'course.h2': '',
@@ -97,11 +101,11 @@ const TEXT = {
   },
   en: {
     'prof.h': 'Elevation',
-    loading: 'Building Södermalm', kicker: 'Concept sketch · The course',
+    loading: 'Building Södermalm', kicker: 'Concept sketch',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { m: 'Midnattsloppet' }, race: { m: '10 km' },
     sub: 'Stockholm\'s most fun race: ten kilometres round Södermalm in the August night, with music and crowds all the way.', big: ['', ''],
-    facts: ['Saturday 14 August 2027 · first start 21:10', 'Start on Ringvägen, finish on Hornsgatan'],
+    facts: ['Saturday 14 August 2027, first start 21:10', 'Start on Ringvägen, finish on Hornsgatan'],
     'course.h': 'The course', play: 'Play', pause: 'Pause', lap1: 'Lap 1', lap2: 'Lap 2',
     'course.m': 'The classic round of Södermalm: from Ringvägen by Zinkensdamm along Hammarby sjö, up to Sofia Church on Vita bergen, down through SoFo and Nytorget, past Södra Teatern on Mosebacke and Maria Magdalena Church, to the finish on Hornsgatan.',
     'course.h2': '',
@@ -176,8 +180,26 @@ function padDist(p, ring) {        // 0 inside the ring, else the distance to it
   }
   return ins ? 0 : best;
 }
+let CORR = null; const CORR_W = 12, CORR_E = 22, CORR_C = 25;
+function setCorridor(c) {
+  CORR = null; if (!c || !c.pts || !TER) return;
+  const P = c.pts, n = P.length / 2, xs = new Float32Array(n), zs = new Float32Array(n), raw = new Float32Array(n), lo = new Float32Array(n), hs = new Float32Array(n), grid = new Map();
+  for (let i = 0; i < n; i++) { xs[i] = P[2 * i] / 10; zs[i] = P[2 * i + 1] / 10; raw[i] = terrainRaw(xs[i], zs[i]); }
+  for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) m = Math.min(m, raw[k]); lo[i] = m; }
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let k = Math.max(0, i - 12); k <= Math.min(n - 1, i + 12); k++) { const q = 1 - Math.abs(k - i) / 13; a += lo[k] * q; w += q; } hs[i] = a / w; }
+  for (let i = 0; i < n; i++) { const key = (Math.floor(xs[i] / CORR_C) + 4096) * 8192 + Math.floor(zs[i] / CORR_C) + 4096; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  CORR = { xs, zs, hs, grid };
+}
+function corrAt(x, z) {        // [smoothed course height, weight] near the course, else null
+  const { xs, zs, hs, grid } = CORR, gx = Math.floor(x / CORR_C) + 4096, gz = Math.floor(z / CORR_C) + 4096; let best = CORR_E * CORR_E, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) * 8192 + gz + b); if (!L) continue;
+    for (const i of L) { const d = (xs[i] - x) ** 2 + (zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } }
+  if (bi < 0) return null; const d = Math.sqrt(best);
+  return [hs[bi], d <= CORR_W ? 1 : smooth(1 - (d - CORR_W) / (CORR_E - CORR_W))];
+}
 function terrainPadded(x, z) {
   let v = terrainRaw(x, z);
+  if (CORR) { const c = corrAt(x, z); if (c) v += (c[0] - v) * c[1]; }
   for (const pd of PADS) {
     if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
     const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
@@ -572,9 +594,13 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
+    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
-      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
+      for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+      city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -646,6 +672,9 @@ function buildLandmarks(m) {
   LM_GROUP = 'sofia'; if (m.sofia) buildSofia(m.sofia);
   LM_GROUP = 'teatern'; if (m.teatern) buildTeatern(m.teatern);
   LM_GROUP = 'maria'; if (m.maria) buildMaria(m.maria);
+  LM_GROUP = 'katarina'; if (m.katarina) buildKatarina(m.katarina);
+  LM_GROUP = 'moske'; if (m.moske) buildMoske(m.moske);
+  LM_GROUP = 'eriksdal'; if (m.eriksdal) buildEriksdal(m.eriksdal);
   LM_GROUP = 'pois'; if (m.pois) buildPois(m.pois);
   LM_GROUP = 'other';
 }
@@ -664,7 +693,21 @@ function gableGeo(L, W, RH) {
 }
 const place = (g, x, y, z, ry = 0) => { g.rotateY(ry); g.translate(x, y, z); return g; };
 // floodlit at night: the stone and plaster glow warmly from below
-const lit = (o) => LM_MAT({ emissive: C('#ffcf8f'), emissiveIntensity: 0.26, ...o });
+let FL = { y: 0, H: 30, c: [0, 0] };          // the floodlights of the model being built: ground height, model height, centre
+const lit = (o) => {
+  const m = LM_MAT({ ...o }), fb = m.onBeforeCompile, U = { uFl: { value: new THREE.Vector4(FL.c[0], FL.y, FL.c[1], FL.H) }, uFlCol: { value: C('#ffdcae') } };
+  m.onBeforeCompile = (sh) => {
+    if (fb) fb(sh); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vFlP; varying vec3 vFlN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vFlP = (modelMatrix * vec4(transformed, 1.0)).xyz; vFlN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = 'uniform vec4 uFl; uniform vec3 uFlCol; varying vec3 vFlP; varying vec3 vFlN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float fu = clamp((vFlP.y - uFl.y) / uFl.w, 0.0, 1.0);
+      vec3 od = vec3(vFlP.x - uFl.x, 0.0, vFlP.z - uFl.z); float ol = length(od); od = ol > 0.01 ? od / ol : vec3(0.0);
+      vec3 nn = normalize(vFlN); float face = max(dot(nn, od), 0.0), upF = max(nn.y, 0.0);
+      totalEmissiveRadiance += diffuseColor.rgb * uFlCol * (mix(0.95, 0.28, fu) * (0.3 + 0.7 * face) * (1.0 - upF) + 0.16 * upF);`);
+  };
+  m.customProgramCacheKey = () => 'flood';
+  return m;
+};
 
 /* the street lamps every ~32 m along the streets near the course: a pool of light on the street under each (that is what
    lights a city seen from above, as in the reference photos) and the lamp itself as a small glowing point. Mostly warm
@@ -720,7 +763,7 @@ function poiTick(reveal) {      // called every frame by the loop, before the la
    in pale stone with copper roofs (OSM: tan walls, copper #6EBE9F) and the 78 m central tower with its copper spire,
    floodlit at night. */
 function buildSofia(flat) {
-  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 17 + rise;
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 17 + rise; FL = { y, H: 78, c: o.c };
   const wallT = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#d8c59d'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let k = 0; k < h; k += 6) g.fillRect(0, k, w, 1);
     g.fillStyle = '#c9b48a'; g.fillRect(0, h * 0.92, w, h * 0.08);
@@ -743,12 +786,18 @@ function buildSofia(flat) {
   lmAt(new THREE.ConeGeometry(T * 0.48, 18, 8).rotateY(o.ry).translate(o.c[0], TH + 15, o.c[1]), copper, y);
   lmAt(new THREE.CylinderGeometry(0.9, 1.1, 3, 8).translate(o.c[0], TH + 25, o.c[1]), copper, y);
   lmAt(new THREE.ConeGeometry(0.9, 3, 8).translate(o.c[0], TH + 28, o.c[1]), LM_MAT({ color: C('#d9b44a'), emissive: C('#d9b44a'), emissiveIntensity: 0.3 }), y);
+  { const tur = [], cap = [], cs = Math.cos(o.ry), sn = Math.sin(o.ry), d = T / 2 + 0.2;      // four corner turrets at the foot of the belfry
+    for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = o.c[0] + (a2 * cs + b2 * sn) * d, pz = o.c[1] + (-a2 * sn + b2 * cs) * d;
+      tur.push(new THREE.CylinderGeometry(1.1, 1.2, 7, 8).translate(px, TH - 3.5, pz).toNonIndexed()); cap.push(new THREE.ConeGeometry(1.3, 4.5, 8).translate(px, TH + 2.2, pz).toNonIndexed()); }
+    lmAt(mergeGeo(tur), stone, y); lmAt(mergeGeo(cap), copper, y);
+    // a band of stone at the eaves and the stone gable ends of the four arms
+    lmAt(wallGeo(scaleRing(ring, 1.01), EAVE - 1, EAVE, 50, 50), stone, y); }
 }
 
 /* Maria Magdalena kyrka (1630s, Tessin): the yellow church on Hornsgatan by the finish (OSM: plaster #EACA91, copper roof),
    a long nave with a copper roof and the west tower with its baroque copper lantern, floodlit. */
 function buildMaria(flat) {
-  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 13 + rise;
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 13 + rise; FL = { y, H: 50, c: o.c };
   const wallT = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#eaca91'; g.fillRect(0, 0, w, h); g.fillStyle = '#f6e6c6'; g.fillRect(0, h * 0.06, w, h * 0.03);
     g.fillStyle = '#ffd99a'; g.beginPath(); g.moveTo(w * 0.36, h * 0.8); g.lineTo(w * 0.36, h * 0.36); g.arc(w * 0.5, h * 0.36, w * 0.14, Math.PI, 0); g.lineTo(w * 0.64, h * 0.8); g.fill(); });
@@ -759,7 +808,15 @@ function buildMaria(flat) {
   const [tx, tz] = toW(o, tu, (o.v0 + o.v1) / 2), nl = o.L - T, nu = sgn < 0 ? (o.u0 + T + o.u1) / 2 : (o.u0 + o.u1 - T) / 2, [nx, nz] = toW(o, nu, (o.v0 + o.v1) / 2);
   lmAt(place(gableGeo(nl, o.W * 0.98, 9), nx, EAVE, nz, o.ry), copper, y);
   const TH = 28 + rise;
-  lmAt(place(new THREE.BoxGeometry(T, TH, T), tx, TH / 2, tz, o.ry), [plaster, plaster, plaster, plaster, plaster, plaster], y);
+  const towT = canvasTex(64, 256, (g, w, h) => {
+    g.fillStyle = '#eaca91'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7ead0'; g.fillRect(0, 0, w * 0.08, h); g.fillRect(w * 0.92, 0, w * 0.08, h);   // pilasters
+    for (const fy of [0.02, 0.3, 0.62]) g.fillRect(0, h * fy, w, h * 0.025);                                                   // cornices
+    g.fillStyle = '#2d2a26'; g.fillRect(w * 0.36, h * 0.08, w * 0.28, h * 0.15); g.beginPath(); g.arc(w / 2, h * 0.08, w * 0.14, Math.PI, 0); g.fill();   // belfry opening
+    g.fillStyle = '#f7ead0'; g.beginPath(); g.arc(w / 2, h * 0.42, w * 0.15, 0, 7); g.fill(); g.fillStyle = '#2d2a26'; g.fillRect(w * 0.49, h * 0.37, w * 0.02, h * 0.05);   // clock
+    g.fillStyle = '#3a342c'; g.fillRect(w * 0.4, h * 0.7, w * 0.2, h * 0.16); g.beginPath(); g.arc(w / 2, h * 0.7, w * 0.1, Math.PI, 0); g.fill(); });
+  const tm = lit({ map: towT });
+  lmAt(place(new THREE.BoxGeometry(T, TH, T), tx, TH / 2, tz, o.ry), [tm, tm, plaster, plaster, tm, tm], y);
+  lmAt(place(new THREE.BoxGeometry(T + 0.8, 0.7, T + 0.8), tx, TH + 0.2, tz, o.ry), plaster, y);
   lmAt(new THREE.CylinderGeometry(T * 0.4, T * 0.5, 4, 8).translate(tx, TH + 2, tz), copper, y);       // the baroque lantern
   lmAt(new THREE.SphereGeometry(T * 0.42, 10, 8).scale(1, 0.8, 1).translate(tx, TH + 6, tz), copper, y);
   lmAt(new THREE.CylinderGeometry(T * 0.16, T * 0.2, 4, 8).translate(tx, TH + 10, tz), copper, y);
@@ -768,14 +825,106 @@ function buildMaria(flat) {
 
 /* Södra Teatern on Mosebacke torg (1859): the theatre and its bars high over Slussen, every window lit on race night */
 function buildTeatern(flat) {
-  const ring = ringOf(flat), [y, rise] = span(ring), H = 18 + rise;
+  const ring = ringOf(flat), [y, rise] = span(ring), H = 18 + rise; FL = { y, H: 22, c: centroid(ring) };
   const face = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#d9c3a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4ab84'; g.fillRect(0, h * 0.9, w, h * 0.1);
     for (const fy of [0.12, 0.4, 0.66]) { g.fillStyle = '#ffd38a'; g.fillRect(w * 0.3, h * fy, w * 0.4, h * 0.18); g.fillStyle = '#f0e2c8'; g.fillRect(w * 0.49, h * fy, w * 0.02, h * 0.18); }
   });
-  lmAt(wallGeo(ring, 0, H, 4.5, H / 3), LM_MAT({ map: face, emissive: C('#ffffff'), emissiveMap: face, emissiveIntensity: 0.55 }), y);
+  lmAt(wallGeo(ring, 0, H, 4.5, H / 3), lit({ map: face, emissive: C('#ffffff'), emissiveMap: face, emissiveIntensity: 0.18 }), y);
   lmAt(capGeo(ring, H), LM_MAT({ color: C('#55565e') }), y);
-  lmAt(wallGeo(ring, H, H + 1.2, 10, 10), LM_MAT({ color: C('#c4ab84'), emissive: C('#ffcf8f'), emissiveIntensity: 0.25 }), y);
+  lmAt(wallGeo(ring, H, H + 1.2, 10, 10), lit({ color: C('#c4ab84') }), y);
+  // the Mosebacke terrace beside it: strings of bulbs over the bar, the summer-night look of the place
+  { const c0 = centroid(ring), pos = [], cols = [], R0 = Math.max(...ring.map(([x, z]) => Math.hypot(x - c0[0], z - c0[1]))) + 10;
+    for (let k = 0; k < 6; k++) { const a0 = 0.9 + k * 0.26; for (let t = 0; t <= 1; t += 0.05) { const a = a0, rr = R0 + t * 26; pos.push(c0[0] + Math.cos(a) * rr, y + 5 - Math.sin(t * Math.PI) * 1.2, c0[1] + Math.sin(a) * rr); cols.push(1, 0.78, 0.45); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
+}
+
+/* Katarina kyrka (Jean de la Vallée, 1656-95, rebuilt after the fire of 1990): the yellow baroque church on a Greek cross,
+   copper roofs, the low central dome on its drum and the lantern in several stages, small pavilions in the inner corners
+   of the arms (OSM: #F4D9A9, 64.5 m). A sea mark for ships coming into Stockholm. */
+function buildKatarina(flat) {
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 15 + rise; FL = { y, H: 66, c: [o.c[0], o.c[1]] };
+  const wallT = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#f2d39d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf2df'; g.fillRect(0, 0, w * 0.09, h); g.fillRect(w * 0.91, 0, w * 0.09, h); g.fillRect(0, 0, w, h * 0.06);
+    g.fillStyle = '#c9b48f'; g.fillRect(0, h * 0.92, w, h * 0.08);
+    g.fillStyle = '#fbf2df'; g.beginPath(); g.moveTo(w * 0.33, h * 0.84); g.lineTo(w * 0.33, h * 0.3); g.arc(w * 0.5, h * 0.3, w * 0.17, Math.PI, 0); g.lineTo(w * 0.67, h * 0.84); g.fill();
+    g.fillStyle = '#4a3f33'; g.beginPath(); g.moveTo(w * 0.37, h * 0.82); g.lineTo(w * 0.37, h * 0.31); g.arc(w * 0.5, h * 0.31, w * 0.13, Math.PI, 0); g.lineTo(w * 0.63, h * 0.82); g.fill();
+    g.fillStyle = 'rgba(255,214,150,.55)'; g.fillRect(w * 0.4, h * 0.36, w * 0.2, h * 0.44); });
+  const ochre = lit({ color: C('#f2d39d') }), white = lit({ color: C('#fbf2df') }), cop = lit({ color: C('#5d6b62'), flatShading: true });
+  lmAt(wallGeo(ring, 0, EAVE, 6.5, EAVE), lit({ map: wallT }), y);
+  lmAt(capGeo(ring, EAVE), ochre, y);
+  lmAt(wallGeo(scaleRing(ring, 1.012), EAVE - 0.9, EAVE, 50, 50), white, y);              // the white cornice
+  const cx = o.c[0], cz = o.c[1], S = Math.min(o.L, o.W), aw = S * 0.4;                        // the arms of the cross
+  lmAt(place(gableGeo(o.L + 0.4, aw, 9), cx, EAVE, cz, o.ry), cop, y);
+  lmAt(place(gableGeo(o.W + 0.4, aw, 9), cx, EAVE, cz, o.ry + Math.PI / 2), cop, y);
+  const B = aw * 0.98, drumR = B * 0.5, z0 = EAVE + 9;
+  const drumT = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f2d39d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf2df'; g.fillRect(0, 0, w * 0.1, h); g.fillRect(0, h * 0.86, w, h * 0.14);
+    g.fillStyle = '#4a3f33'; g.beginPath(); g.moveTo(w * 0.35, h * 0.78); g.lineTo(w * 0.35, h * 0.38); g.arc(w / 2, h * 0.38, w * 0.15, Math.PI, 0); g.lineTo(w * 0.65, h * 0.78); g.fill(); });
+  lmAt(place(new THREE.BoxGeometry(B, 9, B), cx, EAVE + 4.5, cz, o.ry), ochre, y);       // the crossing rises above the roofs
+  lmAt(new THREE.CylinderGeometry(drumR, drumR, 10, 8, 1, true).rotateY(o.ry + Math.PI / 8).translate(cx, z0 + 5, cz), lit({ map: drumT }), y);
+  lmAt(new THREE.CylinderGeometry(drumR + 0.6, drumR + 0.6, 0.8, 8).rotateY(o.ry + Math.PI / 8).translate(cx, z0 + 10.2, cz), white, y);
+  lmAt(new THREE.SphereGeometry(drumR + 0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 1).translate(cx, z0 + 10.6, cz), cop, y);   // the dome
+  let ly = z0 + 10.6 + (drumR + 0.3) * 0.95 - 0.6;                                          // the lantern in stages
+  for (const [r, hh] of [[drumR * 0.3, 5], [drumR * 0.22, 4], [drumR * 0.14, 3.5]]) {
+    lmAt(new THREE.CylinderGeometry(r, r, hh, 8).rotateY(o.ry + Math.PI / 8).translate(cx, ly + hh / 2, cz), white, y);
+    lmAt(new THREE.SphereGeometry(r * 1.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(cx, ly + hh, cz), cop, y); ly += hh + r * 0.6; }
+  { const hS = Math.max(3, 64.5 + rise - ly); lmAt(new THREE.ConeGeometry(0.35, hS, 6).translate(cx, ly + hS / 2, cz), cop, y); }   // the spire to 64.5 m
+  // the four small pavilions in the inner corners of the arms
+  const pv = [], pr = [], cs = Math.cos(o.ry), sn = Math.sin(o.ry), q = aw / 2 + 3.2;
+  for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = cx + (a2 * cs + b2 * sn) * q, pz = cz + (-a2 * sn + b2 * cs) * q;
+    pv.push(new THREE.BoxGeometry(6, EAVE + 2, 6).rotateY(o.ry).translate(px, (EAVE + 2) / 2, pz).toNonIndexed());
+    pr.push(new THREE.ConeGeometry(4.6, 4, 4).rotateY(o.ry + Math.PI / 4).translate(px, EAVE + 4, pz).toNonIndexed()); }
+  lmAt(mergeGeo(pv), lit({ map: wallT }), y); lmAt(mergeGeo(pr), cop, y);
+}
+
+/* Stockholms moské: Ferdinand Boberg's Katarina power station (1903), Moorish in style with tall arched window vaults,
+   a mosque since 2000 with one minaret. Brick, the arched windows lit on race night. */
+function buildMoske(flat) {
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), H = 18 + rise; FL = { y, H: 34, c: [o.c[0], o.c[1]] };
+  const wallT = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#9b5038'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.07)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+    g.fillStyle = '#d9c3a2'; g.fillRect(0, h * 0.04, w, h * 0.03); g.fillRect(0, h * 0.9, w, h * 0.02);
+    g.fillStyle = '#d9c3a2'; g.beginPath(); g.moveTo(w * 0.26, h * 0.86); g.lineTo(w * 0.26, h * 0.32); g.arc(w * 0.5, h * 0.32, w * 0.24, Math.PI, 0); g.lineTo(w * 0.74, h * 0.86); g.fill();
+    g.fillStyle = '#6b4a2f'; g.beginPath(); g.moveTo(w * 0.31, h * 0.84); g.lineTo(w * 0.31, h * 0.33); g.arc(w * 0.5, h * 0.33, w * 0.19, Math.PI, 0); g.lineTo(w * 0.69, h * 0.84); g.fill();
+    g.fillStyle = 'rgba(255,205,130,.75)'; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) g.fillRect(w * (0.34 + c * 0.11), h * (0.36 + r * 0.12), w * 0.08, h * 0.09); });
+  const brick = lit({ color: C('#9b5038') }), stone = lit({ color: C('#d9c3a2') }), dark = lit({ color: C('#4b4f55'), flatShading: true });
+  lmAt(wallGeo(ring, 0, H, 7.5, H), lit({ map: wallT }), y);
+  lmAt(capGeo(ring, H), brick, y);
+  lmAt(place(gableGeo(o.L * 0.92, o.W * 0.9, 5), o.c[0], H, o.c[1], o.ry), dark, y);
+  // a crenellated parapet along the walls
+  const mer = [];
+  for (let i = 0; i < ring.length; i++) { const p0 = ring[i], p1 = ring[(i + 1) % ring.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ery = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    for (let t = 1.2; t < L - 0.6; t += 2.4) { const k = t / L; boxAt(mer, p0[0] + (p1[0] - p0[0]) * k, H + 0.8, p0[1] + (p1[1] - p0[1]) * k, 1.2, 1.6, 0.6, ery); } }
+  lmAt(mergeGeo(mer), stone, y);
+  // the minaret at the far end of the building: a slim brick shaft, a balcony, a lantern and a small dome with a crescent
+  const [mx, mz] = toW(o, o.u1 - 3, o.v0 + 3), MH = 32 + rise;
+  lmAt(new THREE.CylinderGeometry(1.7, 2.0, MH, 10).translate(mx, MH / 2, mz), brick, y);
+  lmAt(new THREE.CylinderGeometry(2.7, 2.2, 1.2, 12).translate(mx, MH - 5, mz), stone, y);
+  lmAt(new THREE.CylinderGeometry(1.4, 1.4, 4, 10).translate(mx, MH + 2, mz), stone, y);
+  lmAt(new THREE.SphereGeometry(1.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.3, 1).translate(mx, MH + 4, mz), lit({ color: C('#6e9b84') }), y);
+  lmAt(new THREE.TorusGeometry(0.6, 0.12, 6, 16, Math.PI * 1.3).translate(mx, MH + 7.2, mz), LM_MAT({ color: C('#e2b84a'), emissive: C('#e2b84a'), emissiveIntensity: 0.4 }), y);
+}
+
+/* Eriksdalsbadet by Årstaviken: the 1999 swimming hall (Björn Thynberger; OSM: salmon walls, light grey roof, 21 m) and the
+   1962 outdoor 50 m pool beside it, lit turquoise under water on a summer night. */
+function buildEriksdal(m) {
+  const ring = ringOf(m.hall), o = obbOf(ring), [y, rise] = span(ring), H = 17 + rise; FL = { y, H: 22, c: [o.c[0], o.c[1]] };
+  const wallT = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#c9826c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5d7f8e'; g.fillRect(0, h * 0.5, w, h * 0.38); g.fillStyle = 'rgba(150,235,255,.55)'; g.fillRect(0, h * 0.52, w, h * 0.34);   // the glazed pool hall
+    g.fillStyle = '#c9826c'; for (let k = 0; k < 4; k++) g.fillRect(w * k / 4, h * 0.5, 2, h * 0.38);
+    g.fillStyle = '#e4d6c8'; g.fillRect(0, h * 0.06, w, h * 0.03); g.fillStyle = '#8d5a4b'; g.fillRect(0, h * 0.94, w, h * 0.06); });
+  const glowT = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#7fe3ff'; g.fillRect(0, h * 0.52, w, h * 0.34); g.fillStyle = '#000'; for (let k = 0; k < 4; k++) g.fillRect(w * k / 4, h * 0.5, 2, h * 0.38); });
+  lmAt(wallGeo(ring, 0, H, 8, H), lit({ map: wallT, emissive: C('#ffffff'), emissiveMap: glowT, emissiveIntensity: 0.75 }), y);   // the pool hall glows through its glass
+  lmAt(capGeo(ring, H), lit({ color: C('#bdbcb8') }), y);
+  lmAt(wallGeo(scaleRing(ring, 1.006), H - 0.8, H + 0.6, 50, 50), lit({ color: C('#e4d6c8') }), y);   // the light roof edge
+  // the outdoor pool: a 50 m basin with lanes in the open stadium beside the hall, its water glowing turquoise
+  const out = ringOf(m.out), q = obbOf(out), py = gnd(q.c[0], q.c[1]) + 0.3;
+  const poolT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#19b9d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#0d7fa8'; for (let k = 1; k < 8; k++) g.fillRect(0, h * k / 8 - 1, w, 2); g.fillRect(w * 0.02, 0, 2, h); g.fillRect(w * 0.98, 0, 2, h); });
+  const PL = Math.min(50, q.L * 0.8), PW = Math.min(21, q.W * 0.7);
+  lmAt(new THREE.BoxGeometry(PL + 8, 0.5, PW + 8).rotateY(q.ry).translate(q.c[0], 0.1, q.c[1]), lit({ color: C('#d9d5cc') }), py);
+  lmAt(new THREE.PlaneGeometry(PL, PW).rotateX(-Math.PI / 2).rotateY(q.ry).translate(q.c[0], 0.4, q.c[1]), LM_MAT({ map: poolT, emissive: C('#ffffff'), emissiveMap: poolT, emissiveIntensity: 0.85 }), py);
 }
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
@@ -1301,12 +1450,12 @@ function chapterState(ch, now) {
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
-      const prev = cs.dw < 0 ? DW.find((o) => d > o.d && d - o.d < LEAVE) : null;
+      const prev = cs.dw < 0 ? DW.findLast((o) => d > o.d && d - o.d < LEAVE) : null;
       if (cs.dw >= 0) {          // a pause at a highlight: from the runners' view, zoom in and arc a little way round the model
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
+        const b = prev.chained ? 0 : smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
         wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
@@ -1593,7 +1742,7 @@ async function main() {
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); setCorridor(route.courses[Object.keys(route.courses)[0]]); }
   NIGHT_ROUTE = route.courses[Object.keys(route.courses)[0]];
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;

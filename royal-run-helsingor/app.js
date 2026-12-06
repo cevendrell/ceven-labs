@@ -166,8 +166,26 @@ function padDist(p, ring) {        // 0 inside the ring, else the distance to it
   }
   return ins ? 0 : best;
 }
+let CORR = null; const CORR_W = 12, CORR_E = 22, CORR_C = 25;
+function setCorridor(c) {
+  CORR = null; if (!c || !c.pts || !TER) return;
+  const P = c.pts, n = P.length / 2, xs = new Float32Array(n), zs = new Float32Array(n), raw = new Float32Array(n), lo = new Float32Array(n), hs = new Float32Array(n), grid = new Map();
+  for (let i = 0; i < n; i++) { xs[i] = P[2 * i] / 10; zs[i] = P[2 * i + 1] / 10; raw[i] = terrainRaw(xs[i], zs[i]); }
+  for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) m = Math.min(m, raw[k]); lo[i] = m; }
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let k = Math.max(0, i - 12); k <= Math.min(n - 1, i + 12); k++) { const q = 1 - Math.abs(k - i) / 13; a += lo[k] * q; w += q; } hs[i] = a / w; }
+  for (let i = 0; i < n; i++) { const key = (Math.floor(xs[i] / CORR_C) + 4096) * 8192 + Math.floor(zs[i] / CORR_C) + 4096; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  CORR = { xs, zs, hs, grid };
+}
+function corrAt(x, z) {        // [smoothed course height, weight] near the course, else null
+  const { xs, zs, hs, grid } = CORR, gx = Math.floor(x / CORR_C) + 4096, gz = Math.floor(z / CORR_C) + 4096; let best = CORR_E * CORR_E, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) * 8192 + gz + b); if (!L) continue;
+    for (const i of L) { const d = (xs[i] - x) ** 2 + (zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } }
+  if (bi < 0) return null; const d = Math.sqrt(best);
+  return [hs[bi], d <= CORR_W ? 1 : smooth(1 - (d - CORR_W) / (CORR_E - CORR_W))];
+}
 function terrainPadded(x, z) {
   let v = terrainRaw(x, z);
+  if (CORR) { const c = corrAt(x, z); if (c) v += (c[0] - v) * c[1]; }
   for (const pd of PADS) {
     if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
     const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
@@ -517,9 +535,13 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
+    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
-      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
+      for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+      city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -1575,7 +1597,7 @@ async function main() {
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); setCorridor(route.courses[Object.keys(route.courses)[0]]); }
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);

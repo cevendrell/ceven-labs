@@ -73,11 +73,11 @@ try { const v = localStorage.getItem('kh-race'); if (v && DISTS[v]) RACE = v; } 
 const fmtDec = (n, d = 1) => (LANG === 'da' ? n.toFixed(d).replace('.', ',') : n.toFixed(d));
 const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d % 1 ? 1 : 0); };   // 21,1 km and 10 km, as races write them
 const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));               // the finish shows the exact race distance
-const stopName = (s) => (s.kind === 'start' ? 'Start · Universitetsparken' : sight(s));       // the stop list names the start venue; its map label keeps the street
+const stopName = (s) => sight(s);       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
     'prof.h': 'Højdeprofil',
-    loading: 'Bygger Kolding', kicker: 'Konceptskitse · Ruten',
+    loading: 'Bygger Kolding', kicker: 'Konceptskitse',
     nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
     title: { m: 'Kolding Half' }, race: { m: 'Halvmaraton' },
     sub: 'En spektakulær og anderledes rute gennem hjertet af Kolding. #awholehalf', big: ['', ''],
@@ -92,7 +92,7 @@ const TEXT = {
   },
   en: {
     'prof.h': 'Elevation',
-    loading: 'Building Kolding', kicker: 'Concept sketch · The course',
+    loading: 'Building Kolding', kicker: 'Concept sketch',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { m: 'Kolding Half' }, race: { m: 'Half marathon' },
     sub: 'A spectacular, different course through the heart of Kolding. #awholehalf', big: ['', ''],
@@ -113,11 +113,12 @@ const PAL = {   // Kolding Half: the logo and route orange #FA6D06 (koldinghalf.
   // deep navy #140749 (site text and footer). blue = ribbon, teal = arch panel / start ring centre, navy = ink (km poles),
   // orange = accent (km caps, labels, compass).
   blue: '#fa6d06', teal: '#140749', navy: '#140749', orange: '#f08300', sand: '#cdbfa9', brown: '#8c7461', red: '#d7141a',
-  skyTop: '#9dbcd9', skyHorizon: '#efe9df', fog: '#ebe5da',
-  land: '#e6dccb', green: '#b4c99a', water: '#a9c6d6', pier: '#dcd1bf', beach: '#e9dfc4',
-  road: ['#f8f3ea', '#f5efe4', '#f1eadd', '#ece3d4'],
-  wall: '#efe6d8', roofFlat: '#cdbfa9', roofTile: '#b4826a', roofSlate: '#8a8580',
-  tree: ['#8aa872', '#779a60', '#9cb783', '#6b8d57'],
+  // dark theme (7 Dec 2026), after koldinghalf.dk's charcoal #2A2A2A footer: a dark map, the orange course on top
+  skyTop: '#25272b', skyHorizon: '#34332f', fog: '#2a2a2a',
+  land: '#3a3834', green: '#45523b', water: '#2a3b46', pier: '#4a4741', beach: '#4b473e',
+  road: ['#66625b', '#5f5b55', '#58554f', '#514e49'],
+  wall: '#8f877d', roofFlat: '#5f5a53', roofTile: '#8c5443', roofSlate: '#4f4d4b',
+  tree: ['#4d6a3c', '#435f35', '#577347', '#3b5530'],
 };
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
@@ -164,8 +165,26 @@ function padDist(p, ring) {        // 0 inside the ring, else the distance to it
   }
   return ins ? 0 : best;
 }
+let CORR = null; const CORR_W = 12, CORR_E = 22, CORR_C = 25;
+function setCorridor(c) {
+  CORR = null; if (!c || !c.pts || !TER) return;
+  const P = c.pts, n = P.length / 2, xs = new Float32Array(n), zs = new Float32Array(n), raw = new Float32Array(n), lo = new Float32Array(n), hs = new Float32Array(n), grid = new Map();
+  for (let i = 0; i < n; i++) { xs[i] = P[2 * i] / 10; zs[i] = P[2 * i + 1] / 10; raw[i] = terrainRaw(xs[i], zs[i]); }
+  for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) m = Math.min(m, raw[k]); lo[i] = m; }
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let k = Math.max(0, i - 12); k <= Math.min(n - 1, i + 12); k++) { const q = 1 - Math.abs(k - i) / 13; a += lo[k] * q; w += q; } hs[i] = a / w; }
+  for (let i = 0; i < n; i++) { const key = (Math.floor(xs[i] / CORR_C) + 4096) * 8192 + Math.floor(zs[i] / CORR_C) + 4096; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  CORR = { xs, zs, hs, grid };
+}
+function corrAt(x, z) {        // [smoothed course height, weight] near the course, else null
+  const { xs, zs, hs, grid } = CORR, gx = Math.floor(x / CORR_C) + 4096, gz = Math.floor(z / CORR_C) + 4096; let best = CORR_E * CORR_E, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) * 8192 + gz + b); if (!L) continue;
+    for (const i of L) { const d = (xs[i] - x) ** 2 + (zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } }
+  if (bi < 0) return null; const d = Math.sqrt(best);
+  return [hs[bi], d <= CORR_W ? 1 : smooth(1 - (d - CORR_W) / (CORR_E - CORR_W))];
+}
 function terrainPadded(x, z) {
   let v = terrainRaw(x, z);
+  if (CORR) { const c = corrAt(x, z); if (c) v += (c[0] - v) * c[1]; }
   for (const pd of PADS) {
     if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
     const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
@@ -253,7 +272,7 @@ async function getJSON(p) {
 }
 
 /* soft edge: the city dissolves into the ground colour towards the edge of the data */
-const FADE = { uFadeC: { value: new THREE.Vector2() }, uFadeR: { value: new THREE.Vector2(1, 1) }, uFadeCol: { value: new THREE.Color('#ebe5da') },
+const FADE = { uFadeC: { value: new THREE.Vector2() }, uFadeR: { value: new THREE.Vector2(1, 1) }, uFadeCol: { value: new THREE.Color('#2a2a2a') },
   uFocA: { value: 0 } };
 function withFade(mat) {
   const keep = { value: 0 }; mat.userData.keep = keep;       // 1 while this material belongs to the highlight in focus
@@ -386,7 +405,7 @@ const REGION_SRC = './data/region.png';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
-  const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false });
+  const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, color: C('#3f3d3a') });   // dark theme tint
   const RC = new THREE.Vector2((x0 + x1) / 2, (z0 + z1) / 2), RR = new THREE.Vector2((x1 - x0) / 2, (z1 - z0) / 2);
   m.onBeforeCompile = (sh) => {            // invisible over the detailed map, fully there just before the map's edge fades, gone at its own edge
     Object.assign(sh.uniforms, { uFadeC: FADE.uFadeC, uFadeR: FADE.uFadeR, uRC: { value: RC }, uRR: { value: RR } });
@@ -515,9 +534,13 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
+    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
-      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
+      for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+      city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -647,7 +670,7 @@ function buildKoldinghus(k) {
   const out = ringOf(k.out), inn = ringOf(k.in), o = obbOf(out), [y, rise] = span(out);
   const EAVE = 15 + rise, RH = 8, plain = LM_MAT({ color: C('#a4503a') }), roof = LM_MAT({ color: C('#4c4f55'), flatShading: true, side: THREE.DoubleSide });
   const per = (r) => r.reduce((a, p, i) => a + Math.hypot(r[(i + 1) % r.length][0] - p[0], r[(i + 1) % r.length][1] - p[1]), 0);
-  const wt = brickTex(3, false), wi = brickTex(3, false);
+  const wt = brickTex(4, false), wi = brickTex(4, false);
   lmAt(wallGeo(out, 0, EAVE, 5, EAVE), LM_MAT({ map: wt }), y);
   lmAt(wallGeo(inn, 0, EAVE, 5, EAVE), LM_MAT({ map: wi }), y);
   const a = ringRoof(out, inn, EAVE, EAVE + RH), b = ringRoof(inn, out, EAVE, EAVE + RH);
@@ -655,6 +678,26 @@ function buildKoldinghus(k) {
   { // a dark cap just under the ridge closes the seams where the two roof slopes meet at the corners
     const sh = new THREE.Shape(out.map(([x, z]) => new THREE.Vector2(x, -z))); sh.holes.push(new THREE.Path(inn.map(([x, z]) => new THREE.Vector2(x, -z))));
     const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, EAVE + RH * 0.8, 0); lmAt(g, roof, y); }
+  { const stoneM = LM_MAT({ color: C('#e3dccd') }), granite = LM_MAT({ color: C('#6f6a66') });
+    lmAt(wallGeo(scaleRing(out, 1.006), EAVE - 0.8, EAVE, 50, 50), stoneM, y);          // the sandstone cornice under the eaves
+    lmAt(wallGeo(scaleRing(out, 1.004), 0, 1.8, 50, 50), granite, y);                     // the granite plinth
+    lmAt(wallGeo(scaleRing(out, 1.004), EAVE * 0.36, EAVE * 0.36 + 0.4, 50, 50), stoneM, y);   // a string course between the floors
+    // dormers on the outer roof slopes, every ~9 m, each with a small gable and a dark window, and chimneys on the ridge
+    const dw = [], dr = [], dg = [], ch = [];
+    for (let i = 0; i < out.length; i++) {
+      const p0 = out[i], p1 = out[(i + 1) % out.length], r0 = a.R[i], r1 = a.R[(i + 1) % out.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      const cnt = Math.floor(L / 9), ery = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      for (let k = 0; k < cnt; k++) {
+        const t = (k + 0.5) / cnt, px = p0[0] + (p1[0] - p0[0]) * t, pz = p0[1] + (p1[1] - p0[1]) * t, rx = r0[0] + (r1[0] - r0[0]) * t, rz = r0[1] + (r1[1] - r0[1]) * t;
+        const dl = Math.hypot(px - rx, pz - rz) || 1, nx = (px - rx) / dl, nz = (pz - rz) / dl, f = 0.3, mx = px + (rx - px) * f, mz = pz + (rz - pz) * f, y0 = EAVE + RH * f - 0.9;
+        boxAt(dw, mx, y0 + 1.3, mz, 2.4, 2.6, 3.0, ery);
+        boxAt(dg, mx + nx * 1.52, y0 + 1.25, mz + nz * 1.52, 1.3, 1.5, 0.12, ery);
+        dr.push(place(gableGeo(3.4, 3.1, 1.5), mx, y0 + 2.6, mz, -Math.atan2(nz, nx)).toNonIndexed());
+      }
+      if (i % 3 === 0) boxAt(ch, r0[0], EAVE + RH + 0.6, r0[1], 1.4, 3.2, 1.0, ery);
+    }
+    if (dw.length) { lmAt(mergeGeo(dw), stoneM, y); lmAt(mergeGeo(dg), LM_MAT({ color: C('#2e3439') }), y); lmAt(mergeGeo(dr), roof, y); }
+    if (ch.length) lmAt(mergeGeo(ch), plain, y); }
   // Kæmpetårnet: on the ridge at the south side (largest z)
   const [tx, tz] = a.R.reduce((m, p) => (p[1] > m[1] ? p : m), a.R[0]), T = 15, TH = 34 + rise;
   const tTex = canvasTex(64, 256, (g, w, h) => {
@@ -688,6 +731,17 @@ function buildNicolai(flat) {
   const tu = ue - sgn * T / 2, vm = (o.v0 + o.v1) / 2, [tx, tz] = toW(o, tu, vm);
   const nl = o.L - T, nu = sgn < 0 ? (o.u0 + T + o.u1) / 2 : (o.u0 + o.u1 - T) / 2, [nx, nz] = toW(o, nu, vm);
   lmAt(place(gableGeo(nl, o.W * 0.98, 9), nx, EAVE, nz, o.ry), roof, y);
+  { const bt = [], c0 = centroid(ring), [tx0, tz0] = toW(o, tu, vm);   // buttresses along the church's own walls (not the tower), every ~5.5 m
+    for (let i = 0; i < ring.length; i++) {
+      const p0 = ring[i], p1 = ring[(i + 1) % ring.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (L < 7) continue;
+      let nx = (p1[1] - p0[1]) / L, nz = -(p1[0] - p0[0]) / L; const mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2;
+      if ((mx - c0[0]) * nx + (mz - c0[1]) * nz < 0) { nx = -nx; nz = -nz; }
+      const cnt = Math.max(1, Math.round(L / 5.5)), ery = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      for (let k = 1; k < cnt; k++) { const t = k / cnt, bx = p0[0] + (p1[0] - p0[0]) * t + nx * 0.45, bz = p0[1] + (p1[1] - p0[1]) * t + nz * 0.45;
+        if (Math.hypot(bx - tx0, bz - tz0) < T * 0.8) continue;
+        boxAt(bt, bx, EAVE * 0.36, bz, 0.9, EAVE * 0.72, 0.9, ery); }
+    }
+    if (bt.length) lmAt(mergeGeo(bt), plain, y); }
   const TH = 30 + rise, tTex = canvasTex(64, 256, (g, w, h) => {
     g.fillStyle = '#a4503a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let q = 0; q < h; q += 4) g.fillRect(0, q, w, 1);
     g.fillStyle = '#3f474f'; for (const x0 of [0.22, 0.56]) { g.fillRect(w * x0, h * 0.08, w * 0.22, h * 0.14); g.beginPath(); g.arc(w * (x0 + 0.11), h * 0.08, w * 0.11, Math.PI, 0); g.fill(); }
@@ -697,6 +751,11 @@ function buildNicolai(flat) {
   lmAt(place(new THREE.BoxGeometry(T, TH, T), tx, TH / 2, tz, o.ry), [tm, tm, plain, plain, tm, tm], y);
   lmAt(new THREE.ConeGeometry(T * 0.72, 22, 4).rotateY(Math.PI / 4 - o.ry).translate(tx, TH + 11, tz), spire, y);
   lmAt(new THREE.SphereGeometry(0.5, 10, 8).translate(tx, TH + 22.3, tz), LM_MAT({ color: C('#d9b44a') }), y);
+  { const pn = [], cs = Math.cos(o.ry), sn = Math.sin(o.ry);       // four small copper pinnacles round the foot of the spire
+    for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = tx + a2 * (T / 2 - 0.4) * cs + b2 * (T / 2 - 0.4) * sn, pz = tz - a2 * (T / 2 - 0.4) * sn + b2 * (T / 2 - 0.4) * cs;
+      pn.push(new THREE.ConeGeometry(0.7, 4.5, 4).rotateY(Math.PI / 4 - o.ry).translate(px, TH + 2.25, pz).toNonIndexed()); }
+    lmAt(mergeGeo(pn), spire, y);
+    lmAt(place(new THREE.BoxGeometry(T + 0.6, 0.6, T + 0.6), tx, TH + 0.3, tz, o.ry), LM_MAT({ color: C('#e3dccd') }), y); }
 }
 
 /* SDU Kolding (Henning Larsen, 2014): the triangular five-storey university building at the start, wrapped in some 1,600
@@ -719,6 +778,9 @@ function buildSDU(flat) {
   lmAt(wallGeo(ring, 0, H, 14, H / 5 * 4), LM_MAT({ map: skin }), y);
   lmAt(capGeo(ring, H), LM_MAT({ color: C('#d9d6cf') }), y);
   lmAt(wallGeo(ring, H, H + 0.8, 10, 10), LM_MAT({ color: C('#c9c4bb') }), y);
+  lmAt(wallGeo(scaleRing(ring, 1.004), 0, 4.2, 50, 50), LM_MAT({ color: C('#33424c') }), y);                 // the glazed ground floor
+  lmAt(wallGeo(scaleRing(ring, 1.006), 4.2, 4.7, 50, 50), LM_MAT({ color: C('#e8e4dc') }), y);
+  lmAt(wallGeo(scaleRing(ring, 0.96), H + 0.8, H + 1.9, 50, 50), LM_MAT({ color: C('#8f9aa1'), transparent: true, opacity: 0.55 }), y);   // the roof-terrace glass rail
 }
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
@@ -1463,7 +1525,7 @@ function updateProfiles() {
     if (!cur) continue;
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
     const show = p.hover >= 0 || (PROF_KM >= 0 && PROF_KM < 90);
-    p.pv.textContent = show ? `km ${fmtDec(km)} · ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
+    p.pv.textContent = show ? `${fmtDec(km)} km, ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
   }
 }
 
@@ -1517,7 +1579,7 @@ async function main() {
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); setCorridor(route.courses[Object.keys(route.courses)[0]]); }
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);
