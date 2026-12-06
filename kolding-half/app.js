@@ -386,8 +386,8 @@ function buildGround(city) {
   add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
   add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
-  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.62 + (3 - k) * 0.14), lambert('#4b4842', -4 - (3 - k)));
-  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.7 + (3 - k) * 0.14), lambert(PAL.road[k], -4 - (3 - k)));
+  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.45 + (3 - k) * 0.05), lambert('#55514b', -4 - (3 - k)));
+  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.95 + (3 - k) * 0.15), lambert(PAL.road[k], -4 - (3 - k)));
   const track = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#9a9086'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(60,50,40,.18)' : 'rgba(255,255,255,.14)'; g.fillRect(hash(i) * w, hash(i + 999) * h, 2, 2); }
@@ -397,7 +397,7 @@ function buildGround(city) {
   });
   track.wrapS = THREE.ClampToEdgeWrapping;
   const tmat = () => withFade(new THREE.MeshLambertMaterial({ map: track, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }));
-  add(trackGeometry(city.rail, u, 3.4, 1.4), tmat());
+  add(trackGeometry(city.rail, u, 3.4, 1.5), tmat());
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 

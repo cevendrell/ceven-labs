@@ -398,15 +398,15 @@ function buildGround(city) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000).rotateX(-Math.PI / 2), lambert(PAL.water, 0, true));   // sea under everything: land polygons from the coastline sit on top
   sea.position.y = -0.4; scene.add(sea);
   add(TER ? terrainGround() : polyGeometry(city.land, u, 0), lambert(PAL.land, -1, true));
-  add(polyGeometry(city.beach, u, 0.08), lambert(PAL.beach, -2));
-  add(polyGeometry(city.green, u, 0.1), lambert(PAL.green, -2));
-  add(polyGeometry(city.railArea, u, 0.12), lambert('#d3cbbd', -2));
-  add(polyGeometry(city.water, u, 0.2), lambert(PAL.water, -3));
-  add(ribbonGeometry(city.rivers, u, 7, 0.2), lambert(PAL.water, -3));
-  add(polyGeometry(city.pier, u, 0.25), lambert(PAL.pier, -3));
+  add(polyGeometry(city.beach, u, 0.15), lambert(PAL.beach, -2));
+  add(polyGeometry(city.green, u, 0.25), lambert(PAL.green, -2));
+  add(polyGeometry(city.railArea, u, 0.35), lambert('#1d1c22', -2));
+  add(polyGeometry(city.water, u, 0.45), lambert(PAL.water, -3));
+  add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
+  add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
-  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.28 + (3 - k) * 0.02), lambert('#d6ccbb', -4 - (3 - k)));
-  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.3 + (3 - k) * 0.02), lambert(PAL.road[k], -4 - (3 - k)));
+  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.45 + (3 - k) * 0.05), lambert('#2a272d', -4 - (3 - k)));
+  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.95 + (3 - k) * 0.15), lambert(PAL.road[k], -4 - (3 - k)));
   const track = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#9a9086'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(60,50,40,.18)' : 'rgba(255,255,255,.14)'; g.fillRect(hash(i) * w, hash(i + 999) * h, 2, 2); }
@@ -416,7 +416,7 @@ function buildGround(city) {
   });
   track.wrapS = THREE.ClampToEdgeWrapping;
   const tmat = () => withFade(new THREE.MeshLambertMaterial({ map: track, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }));
-  add(trackGeometry(city.rail, u, 3.4, 0.42), tmat());
+  add(trackGeometry(city.rail, u, 3.4, 1.5), tmat());
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
@@ -435,7 +435,7 @@ function buildRegion([x0, x1, z0, z1]) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.PlaneGeometry((x1 - x0) * 3, (z1 - z0) * 3).rotateX(-Math.PI / 2);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), 1 - (p.getZ(i) + cz - z0) / (z1 - z0));   // picture row 0 = north
-  const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
+  m.depthTest = false; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
 }
 
 /* ── buildings ────────────────────────────────────────────────────────── */
@@ -720,10 +720,10 @@ function buildLamps(flat) {
   const pool = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (let k = 0; k <= 10; k++) { const t = k / 10; r.addColorStop(t, `rgba(255,255,255,${(Math.exp(-t * t * 4.2) * (1 - t)).toFixed(3)})`); }
     g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const G = 4, pp = [], pu = [], pc = [], pi = [];
+  const G = 6, pp = [], pu = [], pc = [], pi = [];
   for (let k = 0; k < n; k++) {
     const x = flat[2 * k], z = flat[2 * k + 1], sz = 34 + hash(k * 3) * 12, c = colAt(k).multiplyScalar(0.34), b = pp.length / 3;
-    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const px = x + (i / G - 0.5) * sz, pz = z + (j / G - 0.5) * sz; pp.push(px, gnd(px, pz) + 0.9, pz); pu.push(i / G, j / G); pc.push(c.r, c.g, c.b); }
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const px = x + (i / G - 0.5) * sz, pz = z + (j / G - 0.5) * sz; pp.push(px, gnd(px, pz) + 3.2, pz); pu.push(i / G, j / G); pc.push(c.r, c.g, c.b); }
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = b + j * (G + 1) + i; pi.push(a, a + G + 1, a + 1, a + 1, a + G + 1, a + G + 2); }
     const cc = colAt(k); pos.push(x, gnd(x, z) + 7, z); cols.push(cc.r * 0.7, cc.g * 0.7, cc.b * 0.7);
   }
@@ -1739,7 +1739,7 @@ function buildHalo() {
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     for (let s = 0; s < NS; s++) {
       const sg = s / (NS - 1) * 2 - 1, k = i * NS + s, x = R.x[i] - dz * W * sg, z = R.z[i] + dx * W * sg;
-      pos[k * 3] = x; pos[k * 3 + 1] = liftAt(x, z) + 1.1; pos[k * 3 + 2] = z; dist[k] = i * R.step; side[k] = sg;
+      pos[k * 3] = x; pos[k * 3 + 1] = liftAt(x, z) + 2.8; pos[k * 3 + 2] = z; dist[k] = i * R.step; side[k] = sg;
     }
   }
   const idx = []; for (let i = 0; i < n - 1; i++) for (let s = 0; s < NS - 1; s++) { const a = i * NS + s, c = a + NS; idx.push(a, c, a + 1, a + 1, c, c + 1); }
