@@ -229,9 +229,14 @@ function terrainGround() {      // the land itself: one regular mesh over the te
     pos[q] = x; pos[q + 1] = sea ? -3 : terrainH(x, z); pos[q + 2] = z;
     terrainN(x, z, v); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z;
   }
+  if (TER.shore) for (let n = 0; n < TER.shore.length; n += 2) {   // corners near the coast: height from the distance to the real shore
+    const vi = TER.shore[n], i = vi % nx, j = (vi - i) / nx; if (i % k || j % k) continue;
+    const q = ((j / k) * cx + i / k) * 3, sd = TER.shore[n + 1] / 10;
+    pos[q + 1] = sd < 0 ? Math.max(-3, sd * 0.3) : lerp(sd * 0.3, terrainH(pos[q], pos[q + 2]), smooth(clamp(sd / 15, 0, 1)));
+  }
   for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) {
     const a = j * cx + i, b = a + 1, c = a + cx, d = c + 1;
-    if (h[j * k * nx + i * k] < 0 && h[j * k * nx + (i + 1) * k] < 0 && h[(j + 1) * k * nx + i * k] < 0 && h[(j + 1) * k * nx + (i + 1) * k] < 0) continue;   // open water
+    if (pos[a * 3 + 1] < -0.3 && pos[b * 3 + 1] < -0.3 && pos[c * 3 + 1] < -0.3 && pos[d * 3 + 1] < -0.3) continue;   // open water
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -510,6 +515,9 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+    if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
+      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }

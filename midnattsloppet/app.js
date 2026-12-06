@@ -91,6 +91,7 @@ const TEXT = {
     'course.h2': '',
     'ex.h': 'Utforska', 'ex.p': 'Hela banan uppifrån med norr uppåt. Dra i kartan för att flytta den, och dra med höger musknapp (eller håll Shift) för att vrida och luta. Zooma med knapparna eller nyp. Reglaget ritar banan fram till en viss plats.', 'ex.km': 'Km',
     'ex.sights': 'Platser', 'ex.kms': 'Km-skyltar',
+    'poi.fun': 'Musik och hejarop', 'poi.drink': 'Vätska', 'poi.aid': 'Sjukvård', 'poi.info': 'Info', 'poi.transit': 'Kollektivtrafik', 'poi.wc': 'Toaletter', 'poi.recycle': 'Återvinning',
     start: 'Start och mål', finish: 'Mål', music: 'Musik', sketch: 'Konceptskiss',
     footer: 'Konceptskiss från Ceven Labs. Inte en officiell produkt från Midnattsloppet, och den får inte användas eller delas utan överenskommelse. Banan bygger på arrangörens publicerade banfil för 2027; se midnattsloppet.com. Kartdata © OpenStreetMap-bidragsgivare.',
   },
@@ -106,6 +107,7 @@ const TEXT = {
     'course.h2': '',
     'ex.h': 'Explore', 'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The slider draws the course up to any point.', 'ex.km': 'Km',
     'ex.sights': 'Places', 'ex.kms': 'Km markers',
+    'poi.fun': 'Music and cheering', 'poi.drink': 'Drinks', 'poi.aid': 'First aid', 'poi.info': 'Info', 'poi.transit': 'Public transport', 'poi.wc': 'Toilets', 'poi.recycle': 'Recycling',
     start: 'Start and finish', finish: 'Finish', music: 'Music', sketch: 'Concept sketch',
     footer: 'Concept sketch by Ceven Labs. Not an official product of Midnattsloppet; not to be used or shared without agreement. The course is the organiser\'s published 2027 course file; see midnattsloppet.com. Map data © OpenStreetMap contributors.',
   },
@@ -116,7 +118,7 @@ const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 const PAL = {   // Midnattsloppet at night (v2, 6 Dec 2026): the site's night navy #11131B and indigo #3C4785; the course a bright
   // cool white that blooms, lavender #8B96FF (a light tint of their indigo) for small accents; their coral only in the page.
   // blue = ribbon, teal = arch panel / start ring centre, navy = km poles (light, to read in the dark), orange = accent.
-  blue: '#c9d2ff', teal: '#3c4785', navy: '#e9e6f2', orange: '#8b96ff', sand: '#1b1d27', brown: '#2a2833', red: '#c41818',
+  blue: '#8593ff', teal: '#3c4785', navy: '#e9e6f2', orange: '#8b96ff', sand: '#1b1d27', brown: '#2a2833', red: '#c41818',
   skyTop: '#03050c', skyHorizon: '#1a1f3d', fog: '#080a14',
   land: '#0d1018', green: '#0b1411', water: '#040915', pier: '#191b24', beach: '#1c1c22',
   road: ['#2a2626', '#262325', '#222023', '#1e1c20'],
@@ -137,10 +139,10 @@ scene.fog = new THREE.Fog(C(PAL.fog), 15000, 48000);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 20, 70000);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), MOBILE ? 0.4 : 0.5, 0.42, 0.86);   // strength, radius, threshold
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), MOBILE ? 0.28 : 0.34, 0.3, 0.9);   // strength, radius, threshold
 composer.addPass(bloom); composer.addPass(new OutputPass());
 // shared by the building shader and the loop: how far the course is drawn, the light of the course and of the street lamps
-const NIGHT = { uReveal: { value: 1e9 }, uRouteCol: { value: new THREE.Color('#b9c6ff') }, uLamp: { value: new THREE.Color('#ffb877') }, uWin: { value: 1.0 } };
+const NIGHT = { uReveal: { value: 1e9 }, uRouteCol: { value: new THREE.Color('#7d8cff') }, uLamp: { value: new THREE.Color('#ffb877') }, uWin: { value: 0.6 } };
 const SUN_DIR = new THREE.Vector3(0.48, 0.78, 0.40).normalize();
 scene.add(new THREE.HemisphereLight(C('#41528a'), C('#0a0b12'), 0.62));   // night: blue sky light, a dark ground bounce
 const sun = new THREE.DirectionalLight(C('#a9b8ff'), 0.42);           // the moon
@@ -239,9 +241,14 @@ function terrainGround() {      // the land itself: one regular mesh over the te
     pos[q] = x; pos[q + 1] = sea ? -3 : terrainH(x, z); pos[q + 2] = z;
     terrainN(x, z, v); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z;
   }
+  if (TER.shore) for (let n = 0; n < TER.shore.length; n += 2) {   // corners near the coast: height from the distance to the real shore
+    const vi = TER.shore[n], i = vi % nx, j = (vi - i) / nx; if (i % k || j % k) continue;
+    const q = ((j / k) * cx + i / k) * 3, sd = TER.shore[n + 1] / 10;
+    pos[q + 1] = sd < 0 ? Math.max(-3, sd * 0.3) : lerp(sd * 0.3, terrainH(pos[q], pos[q + 2]), smooth(clamp(sd / 15, 0, 1)));
+  }
   for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) {
     const a = j * cx + i, b = a + 1, c = a + cx, d = c + 1;
-    if (h[j * k * nx + i * k] < 0 && h[j * k * nx + (i + 1) * k] < 0 && h[(j + 1) * k * nx + i * k] < 0 && h[(j + 1) * k * nx + (i + 1) * k] < 0) continue;   // open water
+    if (pos[a * 3 + 1] < -0.3 && pos[b * 3 + 1] < -0.3 && pos[c * 3 + 1] < -0.3 && pos[d * 3 + 1] < -0.3) continue;   // open water
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -546,11 +553,11 @@ function buildBuildings(city, models) {
           totalEmissiveRadiance += wc * inWin * lit * inten * (1.0 + shop * 1.2) * uWin * 1.4;
           float shopLit = step(h21(cell + vB.x * 7.0), min(1.0, vB.y * 1.6)) * shop;
           totalEmissiveRadiance += vec3(1.0, 0.84, 0.62) * shopLit * smoothstep(0.08, 0.3, fr.y) * smoothstep(0.92, 0.62, fr.y) * 0.9 * uWin;
-          totalEmissiveRadiance += uLamp * 0.16 * exp(-hgt / 3.2);                 // the street lamps light the lower walls
+          totalEmissiveRadiance += uLamp * 0.09 * exp(-hgt / 3.2);                 // the street lamps light the lower walls
         }
         // the course lights the city as it is drawn: a wave just behind the head of the line, a glow that stays
         float passed = step(vR.x, uReveal), near = smoothstep(130.0, 8.0, vR.y), wave = exp(-max(uReveal - vR.x, 0.0) / 160.0);
-        totalEmissiveRadiance += uRouteCol * passed * near * (0.05 + 0.42 * wave) * exp(-hgt / 20.0);`);
+        totalEmissiveRadiance += uRouteCol * passed * near * (0.02 + 0.1 * wave) * exp(-hgt / 6.0);`);
     }; }
   const tivMat = withFade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); (GROUPS.tivoli ||= []).push(tivMat);
   for (const [key, cell] of cells) {
@@ -565,6 +572,9 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+    if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
+      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -667,34 +677,43 @@ function buildLamps(flat) {
   for (let k = 0; k < n; k++) {
     const x = flat[2 * k], z = flat[2 * k + 1], y = Math.max(gnd(x, z), gnd(x + 8, z), gnd(x - 8, z), gnd(x, z + 8), gnd(x, z - 8)) + 0.4, sz = 32 + hash(k * 3) * 12;
     M.compose(V.set(x, y, z), Q, S.set(sz, 1, sz)); pools.setMatrixAt(k, M);
-    const c = colAt(k); pools.setColorAt(k, c.clone().multiplyScalar(0.62));
-    pos.push(x, y + 7, z); cols.push(c.r, c.g, c.b);
+    const c = colAt(k); pools.setColorAt(k, c.clone().multiplyScalar(0.36));
+    pos.push(x, y + 7, z); cols.push(c.r * 0.7, c.g * 0.7, c.b * 0.7);
   }
   pools.renderOrder = 4; scene.add(pools);
   const glow = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 7, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
   pts.renderOrder = 5; scene.add(pts);
 }
 
 /* the organiser's points of interest on the 10 km (their public course map): music and cheering, drinks, first aid, info,
    transport, toilets, recycling. A glowing point in the colour of its type; the label appears once the course is drawn
    past it (and all of them in Explore). No pause. */
-const POI_COL = { fun: '#ff7ac6', drink: '#5ec8ff', aid: '#5bd47a', info: '#c3c8ff', transit: '#ffffff', wc: '#8d95a8', recycle: '#b4e36b' };
-let POIS = [], POI_LABELS = null;
-function buildPois(list) {
-  POIS = list; const pos = [], cols = [];
-  for (const q of list) { const c = C(POI_COL[q.t] || '#ffffff'); pos.push(q.x, gnd(q.x, q.z) + 10, q.z); cols.push(c.r * 1.6, c.g * 1.6, c.b * 1.6); }
-  const dot = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 16, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
-  pts.renderOrder = 6; scene.add(pts);
+const POI_COL = { fun: '#ff3fb4', drink: '#22e5ff', aid: '#4dff7a', info: '#ffe14d', transit: '#ffffff', wc: '#a9b4cc', recycle: '#b6ff3b' };   // neon, apart from the warm city light
+const POI_TYPES = ['fun', 'drink', 'aid', 'info', 'transit', 'wc', 'recycle'];
+let POIS = [], POI_LABELS = null, POI_PTS = {};
+function buildPois(list) {      // one set of points per type, so Explore can switch each type on and off
+  POIS = list;
+  // a neon ring with a bright core: reads as a sign, not as one more street lamp
+  const dot = canvasTex(64, 64, (g, w, h) => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.22, 'rgba(255,255,255,.55)'); r.addColorStop(0.34, 'rgba(255,255,255,.12)');
+    r.addColorStop(0.5, 'rgba(255,255,255,.9)'); r.addColorStop(0.6, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  for (const t of POI_TYPES) {
+    const pos = [], cols = [], c = C(POI_COL[t]);
+    for (const q of list) if (q.t === t) { pos.push(q.x, gnd(q.x, q.z) + 10, q.z); cols.push(c.r * 2.2, c.g * 2.2, c.b * 2.2); }
+    if (!pos.length) continue;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 20, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+    pts.renderOrder = 6; scene.add(pts); POI_PTS[t] = pts; LAYERS['poi_' + t] = true;
+  }
 }
 function poiTick(reveal) {      // called every frame by the loop, before the labels are placed
   if (!POIS.length) return;
-  if (!POI_LABELS) POI_LABELS = POIS.map((q) => { const L = addLabel(q.x, gnd(q.x, q.z) + 16, q.z, 'poi poi-' + q.t); setLabel(L, q.t === 'wc' ? 'WC' : q.n); L.d = q.d; return L; });   // made after the landmark labels, so those win where they overlap
-  const nav = typeof navActive !== 'undefined' ? navActive : '';
-  for (const L of POI_LABELS) L.on = (nav === 'course' && L.d <= reveal + 5) || nav === 'explore';
+  if (!POI_LABELS) POI_LABELS = POIS.map((q) => { const L = addLabel(q.x, gnd(q.x, q.z) + 16, q.z, 'poi poi-' + q.t); setLabel(L, q.t === 'wc' ? 'WC' : q.n); L.d = q.d; L.t = q.t; return L; });   // made after the landmark labels, so those win where they overlap
+  const nav = typeof navActive !== 'undefined' ? navActive : '', ex = nav === 'explore';
+  for (const t in POI_PTS) POI_PTS[t].visible = !ex || LAYERS['poi_' + t] !== false;   // the type filter applies in Explore
+  for (const L of POI_LABELS) L.on = (nav === 'course' && L.d <= reveal + 5) || (ex && LAYERS['poi_' + L.t] !== false);
 }
 
 /* Sofia kyrka (Gustaf Hermansson, 1906): the big church on Vita bergen, the highest point on the course. A cross church
@@ -1058,7 +1077,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   g.setIndex(mk((d) => !inTun(d)));
-  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#3b4160') }, uGlow: { value: 0.88 } };
+  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#2c3150') }, uGlow: { value: 1.18 } };
   const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
@@ -1511,7 +1530,7 @@ function prepRace(k, data) {        // everything that depends on the course: ro
   const dist = data.dist, c = { k, data, dist };
   MARATHON = dist; routeData = data; R = c.R = makeRoute(data, dist);
   R.lap2 = 1e9;   // one lap
-  c.ribbon = buildRibbon(data.tunnel || [], R.lap2);
+  c.ribbon = buildRibbon(data.tunnel || [], R.lap2); buildHalo();
   const kp = buildKmPosts(); c.kmPosts = kp.grp; c.kmMarks = kp.marks;
   data.lm.forEach((s, j) => { s.j = j; if (s.key === 'odinsbro' && ODINS) { const sm = 0.675 * ODINS.L; s.x = ODINS.A[0] + ODINS.ux * sm; s.z = ODINS.A[1] + ODINS.uz * sm; } }); data.notes.forEach((nn, j) => { nn.i = j; nn.kind = 'note'; });
   c.beacons = buildBeacons([...data.lm, ...data.notes]);
@@ -1550,7 +1569,25 @@ function useRace(k) {
   if (playing) setPlay(false);
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
-let NIGHT_ROUTE = null;
+let NIGHT_ROUTE = null, HALO = null;
+function buildHalo() {
+  const n = R.n, W = 24, S = 6, pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
+    let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    for (let s = 0; s < 2; s++) {
+      const sg = s ? 1 : -1, k = i * 2 + s, x = R.x[i] - dz * W * sg, z = R.z[i] + dx * W * sg;
+      pos[k * 3] = x; pos[k * 3 + 1] = Math.max(liftAt(x, z), liftAt(R.x[i], R.z[i])) + 0.9; pos[k * 3 + 2] = z; dist[k] = i * R.step; side[k] = sg;
+    }
+  }
+  const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aS', new THREE.BufferAttribute(side, 1)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ uniforms: { uReveal: NIGHT.uReveal, uCol: NIGHT.uRouteCol, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: 'attribute float aD; attribute float aS; varying float vD; varying float vS; void main(){ vD = aD; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uReveal; uniform vec3 uCol; uniform float uK; varying float vD; varying float vS; void main(){ float passed = step(vD, uReveal); float wave = exp(-max(uReveal - vD, 0.0) / 220.0); float f = pow(1.0 - abs(vS), 2.4 / uK); gl_FragColor = vec4(uCol * f * passed * (0.34 + 0.9 * wave) * uK, 1.0); }' });
+  if (HALO) scene.remove(HALO); HALO = new THREE.Mesh(g, m); HALO.renderOrder = 7; HALO.frustumCulled = false; scene.add(HALO);
+}
 async function main() {
   const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
@@ -1630,7 +1667,7 @@ function loop(now) {
   scene.fog.near = Math.max(15000, dist * 1.15); scene.fog.far = scene.fog.near + 33000;
   if (st.focus) keepGroup(st.focus.keep);
   FADE.uFocA.value += ((st.focus ? st.focusW : 0) - FADE.uFocA.value) * (1 - Math.exp(-dt * 8));
-  ribbon.material.uniforms.uReveal.value = st.reveal; NIGHT.uReveal.value = st.reveal;
+  ribbon.material.uniforms.uReveal.value = st.reveal; NIGHT.uReveal.value = st.reveal; if (HALO) HALO.material.uniforms.uK.value = Math.min(2.6, Math.max(1, (camera.position.y - 300) / 500 + 1));
   kmPosts.visible = ch.id !== 'hero' && st.km;
   const ps = clamp(dist * 0.014, 6, 120);
   startRing.scale.setScalar(ps);

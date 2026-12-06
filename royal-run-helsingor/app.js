@@ -27,7 +27,7 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 const FOCUS = {
   kronborg: { g: 'kronborg', r: 110, ty: 20, R: 330, Y: 190 },
   vaerftet: { g: 'vaerftet', r: 70, ty: 10, R: 220, Y: 125 },
-  marienlyst: { g: 'marienlyst', r: 45, ty: 10, R: 160, Y: 95 },
+  marienlyst: { g: 'marienlyst', r: 45, ty: 10, R: 170, Y: 85, end: -0.8 },   // the camera ends on the sea side (north-east), facing the palace's front
   olai: { g: 'olai', r: 50, ty: 24, R: 190, Y: 120 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
@@ -37,11 +37,13 @@ function setupDwells() {
   DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.x, z: sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
-    follow(o.d); o.tIn = wantTgt.clone(); const pIn = wantPos.clone();
+    follow(o.d); o.tIn = wantTgt.clone(); let pIn = wantPos.clone();
+    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P; o.tIn = T; pv.chained = true; } }
     o.aIn = Math.atan2(pIn.z - o.z, pIn.x - o.x); o.rIn = Math.hypot(pIn.x - o.x, pIn.z - o.z); o.yIn = pIn.y;
     follow(Math.min(R.len, o.d + LEAVE)); const aOut = Math.atan2(wantPos.z - o.z, wantPos.x - o.x);
     const turn = Math.atan2(Math.sin(aOut - o.aIn), Math.cos(aOut - o.aIn));
     o.A = Math.sign(turn || 1) * clamp(Math.abs(turn), 0.3, 0.7);
+    if (FOCUS[o.key] && FOCUS[o.key].end !== undefined) { const e = FOCUS[o.key].end; o.A = Math.atan2(Math.sin(e - o.aIn), Math.cos(e - o.aIn)); }
     o.R = o.fR ?? o.r * 2.0 + 220; o.Y = o.fY ?? o.r * 1.0 + 170 + o.ty * 0.6; { const ly = liftAt(o.x, o.z); o.Y += ly; o.T = new THREE.Vector3(o.x, o.ty + ly, o.z); }
   }
 }
@@ -229,9 +231,14 @@ function terrainGround() {      // the land itself: one regular mesh over the te
     pos[q] = x; pos[q + 1] = sea ? -3 : terrainH(x, z); pos[q + 2] = z;
     terrainN(x, z, v); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z;
   }
+  if (TER.shore) for (let n = 0; n < TER.shore.length; n += 2) {   // corners near the coast: height from the distance to the real shore
+    const vi = TER.shore[n], i = vi % nx, j = (vi - i) / nx; if (i % k || j % k) continue;
+    const q = ((j / k) * cx + i / k) * 3, sd = TER.shore[n + 1] / 10;
+    pos[q + 1] = sd < 0 ? Math.max(-3, sd * 0.3) : lerp(sd * 0.3, terrainH(pos[q], pos[q + 2]), smooth(clamp(sd / 15, 0, 1)));
+  }
   for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) {
     const a = j * cx + i, b = a + 1, c = a + cx, d = c + 1;
-    if (h[j * k * nx + i * k] < 0 && h[j * k * nx + (i + 1) * k] < 0 && h[(j + 1) * k * nx + i * k] < 0 && h[(j + 1) * k * nx + (i + 1) * k] < 0) continue;   // open water
+    if (pos[a * 3 + 1] < -0.3 && pos[b * 3 + 1] < -0.3 && pos[c * 3 + 1] < -0.3 && pos[d * 3 + 1] < -0.3) continue;   // open water
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -510,6 +517,9 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
+  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks are left out
+    if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
+      for (let i = 0; i < a.length; i += 2) if (!rr.some((r) => pip(a[i] * u, a[i + 1] * u, r))) keep.push(a[i], a[i + 1]); city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -1127,6 +1137,18 @@ function buildLead() {         // the puck at the head of the ribbon while the c
   const grp = new THREE.Group();
   flatDisc(grp, new THREE.CircleGeometry(1.25, 48), PAL.navy); flatDisc(grp, new THREE.CircleGeometry(0.9, 48), '#ffffff');
   grp.userData.pulse = flatDisc(grp, new THREE.RingGeometry(1.25, 1.5, 48), '#ffffff', 0);
+  { const crown = canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = '#29235c'; g.strokeStyle = '#29235c'; g.lineWidth = 5; g.lineJoin = 'round';
+      g.fillRect(30, 84, 68, 12);                                                   // the band
+      for (const x of [34, 48, 64, 80, 94]) { g.beginPath(); g.arc(x, 80, 6, 0, 7); g.fill(); }   // the rim of pearls
+      g.beginPath(); g.moveTo(30, 82); g.bezierCurveTo(28, 50, 52, 44, 64, 46); g.bezierCurveTo(76, 44, 100, 50, 98, 82); g.stroke();   // the outer arches
+      g.beginPath(); g.moveTo(48, 82); g.bezierCurveTo(48, 60, 58, 52, 64, 50); g.moveTo(80, 82); g.bezierCurveTo(80, 60, 70, 52, 64, 50); g.stroke();
+      g.beginPath(); g.moveTo(64, 50); g.lineTo(64, 82); g.stroke();
+      g.beginPath(); g.arc(64, 38, 7, 0, 7); g.fill();                              // the orb
+      g.fillRect(61.5, 14, 5, 20); g.fillRect(55, 20, 18, 5);                       // the cross
+    });
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.86, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: crown, transparent: true, depthTest: false, depthWrite: false }));
+    m.renderOrder = 27; m.position.y = 0.01; grp.add(m); grp.userData.crown = m; }
   grp.position.y = 2.4; grp.visible = false; scene.add(grp); return grp;
 }
 // a beacon for each sight: a column of light and a ring on the ground that wake up when the course reaches it
@@ -1219,7 +1241,7 @@ let CAMH = null;            // the camera's heading along the course, unwrapped 
 function buildCamHeading() {
   const STEP = 10, n = Math.ceil(R.len / STEP) + 1, a = new Float32Array(n);
   for (let i = 0; i < n; i++) { const [hx, hz] = R.heading(i * STEP, 140); a[i] = Math.atan2(hz, hx); if (i) { while (a[i] - a[i - 1] > Math.PI) a[i] -= 2 * Math.PI; while (a[i] - a[i - 1] < -Math.PI) a[i] += 2 * Math.PI; } }
-  let b = a; for (let pass = 0; pass < 4; pass++) { const c = new Float32Array(n); for (let i = 0; i < n; i++) { let sum = 0, cnt = 0; for (let k = -20; k <= 20; k++) { const j = Math.min(n - 1, Math.max(0, i + k)); sum += b[j]; cnt++; } c[i] = sum / cnt; } b = c; }
+  let b = a; for (let pass = 0; pass < 4; pass++) { const c = new Float32Array(n); for (let i = 0; i < n; i++) { let sum = 0, cnt = 0; for (let k = -40; k <= 40; k++) { const j = Math.min(n - 1, Math.max(0, i + k)); sum += b[j]; cnt++; } c[i] = sum / cnt; } b = c; }
   CAMH = { STEP, a: b };
 }
 function camHeading(d) {
@@ -1280,12 +1302,12 @@ function chapterState(ch, now) {
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
-      const prev = cs.dw < 0 ? DW.find((o) => d > o.d && d - o.d < LEAVE) : null;
+      const prev = cs.dw < 0 ? DW.findLast((o) => d > o.d && d - o.d < LEAVE) : null;
       if (cs.dw >= 0) {          // a pause at a highlight: from the runners' view, zoom in and arc a little way round the model
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
+        const b = prev.chained ? 0 : smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
         wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
@@ -1632,7 +1654,7 @@ function loop(now) {
   startRing.scale.setScalar(ps);
   leadPuck.visible = st.lead >= 0;
   if (leadPuck.visible) {
-    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftAt(o.x, o.z), o.z); leadPuck.scale.setScalar(ps);
+    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftAt(o.x, o.z), o.z); leadPuck.scale.setScalar(ps); leadPuck.rotation.y = Math.atan2(camPos.x - camTgt.x, camPos.z - camTgt.z);
     const k2 = (now * 0.0012) % 1; leadPuck.userData.pulse.scale.setScalar(1 + k2 * 1.4); leadPuck.userData.pulse.material.opacity = REDUCED ? 0 : 0.8 * (1 - k2);
   }
   const pulse = 0.5 + 0.5 * Math.sin(now * 0.004);

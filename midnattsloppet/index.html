@@ -207,11 +207,16 @@
   footer { color: #8f8c9c; }
   .lbl .t { background: rgba(10,12,24,.88); color: #eceaf4; box-shadow: 0 3px 14px rgba(0,0,0,.5); }
   .lbl::after { background: linear-gradient(#c9cfff, rgba(0,0,0,0)); }
-  /* the organiser's points of interest: small dark labels with a stripe and stem in the colour of their type */
-  .lbl.poi .t { font-size: 10.5px; padding: 5px 9px 5px 8px; border-radius: 3px; border-left: 3px solid var(--pc); background: rgba(8,10,20,.86); }
-  .lbl.poi::after { height: calc(10px + var(--lift, 0px)); background: linear-gradient(var(--pc), rgba(0,0,0,0)); }
-  .poi-fun { --pc: #ff7ac6; } .poi-drink { --pc: #5ec8ff; } .poi-aid { --pc: #5bd47a; } .poi-info { --pc: #c3c8ff; }
-  .poi-transit { --pc: #ffffff; } .poi-wc { --pc: #8d95a8; } .poi-recycle { --pc: #b4e36b; }
+  /* the organiser's points of interest: neon signs, a glowing outline and text in the colour of their type */
+  .lbl.poi .t { font-size: 10.5px; padding: 4px 8px; border-radius: 3px; border: 1px solid var(--pc); color: var(--pc); background: rgba(6,7,16,.9);
+    box-shadow: 0 0 6px var(--pc), inset 0 0 5px color-mix(in srgb, var(--pc) 45%, transparent); text-shadow: 0 0 6px var(--pc); }
+  .lbl.poi::after { height: calc(10px + var(--lift, 0px)); background: linear-gradient(var(--pc), rgba(0,0,0,0)); box-shadow: 0 0 4px var(--pc); }
+  .poi-fun { --pc: #ff3fb4; } .poi-drink { --pc: #22e5ff; } .poi-aid { --pc: #4dff7a; } .poi-info { --pc: #ffe14d; }
+  .poi-transit { --pc: #ffffff; } .poi-wc { --pc: #a9b4cc; } .poi-recycle { --pc: #b6ff3b; }
+  /* Explore: one switch per type of point, in its colour */
+  .chips.pois { margin-top: 8px; }
+  .chips.pois button { border-color: var(--pc); color: var(--pc); background: transparent; }
+  .chips.pois button[aria-pressed="true"] { background: var(--pc); color: #0a0b14; box-shadow: 0 0 8px var(--pc); }
   @media (max-width: 860px) {
     .topbar .race { display: none; }
     .wm { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); padding: 6px 9px; }
@@ -301,6 +306,15 @@
         <button type="button" data-layer="sights" aria-pressed="true" data-t="ex.sights">Steder</button>
         <button type="button" data-layer="km" aria-pressed="true" data-t="ex.kms">Km-skilte</button>
       </div>
+      <div class="chips pois" role="group" aria-label="Punkter">
+        <button type="button" class="poi-fun" data-layer="poi_fun" aria-pressed="true" data-t="poi.fun">fun</button>
+        <button type="button" class="poi-drink" data-layer="poi_drink" aria-pressed="true" data-t="poi.drink">drink</button>
+        <button type="button" class="poi-aid" data-layer="poi_aid" aria-pressed="true" data-t="poi.aid">aid</button>
+        <button type="button" class="poi-info" data-layer="poi_info" aria-pressed="true" data-t="poi.info">info</button>
+        <button type="button" class="poi-transit" data-layer="poi_transit" aria-pressed="true" data-t="poi.transit">transit</button>
+        <button type="button" class="poi-wc" data-layer="poi_wc" aria-pressed="true" data-t="poi.wc">wc</button>
+        <button type="button" class="poi-recycle" data-layer="poi_recycle" aria-pressed="true" data-t="poi.recycle">recycle</button>
+      </div>
     </div></div>
   </section>
 </main>
@@ -310,6 +324,6 @@
   <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
