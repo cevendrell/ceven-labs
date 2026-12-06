@@ -9,6 +9,10 @@
                     street half-width, sights with km, resident notes, landmark models
    ══════════════════════════════════════════════════════════════════════════ */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -109,15 +113,15 @@ const TEXT = {
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 
 /* ── palette ──────────────────────────────────────────────────────────── */
-const PAL = {   // Midnattsloppet at night: the site's coral #EE7550 (buttons, accents on midnattsloppet.com) as the course,
-  // night navy #11131B (site text and footer) for the dark, red #C41818 and indigo #3C4785 from the site as secondary.
+const PAL = {   // Midnattsloppet at night (v2, 6 Dec 2026): the site's night navy #11131B and indigo #3C4785; the course a bright
+  // cool white that blooms, lavender #8B96FF (a light tint of their indigo) for small accents; their coral only in the page.
   // blue = ribbon, teal = arch panel / start ring centre, navy = km poles (light, to read in the dark), orange = accent.
-  blue: '#ee7550', teal: '#3c4785', navy: '#e9e6f2', orange: '#ee7550', sand: '#3a3b4a', brown: '#4a4653', red: '#c41818',
-  skyTop: '#05070f', skyHorizon: '#232848', fog: '#0f1222',
-  land: '#1a1d29', green: '#17241f', water: '#0b1424', pier: '#262833', beach: '#2a2a31',
-  road: ['#3a3637', '#353234', '#302e31', '#2b2a2f'],
-  wall: '#cfc6b8', roofFlat: '#8f8a86', roofTile: '#8a5a4a', roofSlate: '#6a6870',
-  tree: ['#1f3a2c', '#1a3226', '#24412f', '#173022'],
+  blue: '#c9d2ff', teal: '#3c4785', navy: '#e9e6f2', orange: '#8b96ff', sand: '#1b1d27', brown: '#2a2833', red: '#c41818',
+  skyTop: '#03050c', skyHorizon: '#1a1f3d', fog: '#080a14',
+  land: '#0d1018', green: '#0b1411', water: '#040915', pier: '#191b24', beach: '#1c1c22',
+  road: ['#2a2626', '#262325', '#222023', '#1e1c20'],
+  wall: '#a39a8d', roofFlat: '#6f6c6a', roofTile: '#6e4a3e', roofSlate: '#545260',
+  tree: ['#0f2219', '#0c1d15', '#12271c', '#0a1912'],
 };
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
@@ -131,9 +135,15 @@ $('#stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(C(PAL.fog), 15000, 48000);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 20, 70000);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), MOBILE ? 0.4 : 0.5, 0.42, 0.86);   // strength, radius, threshold
+composer.addPass(bloom); composer.addPass(new OutputPass());
+// shared by the building shader and the loop: how far the course is drawn, the light of the course and of the street lamps
+const NIGHT = { uReveal: { value: 1e9 }, uRouteCol: { value: new THREE.Color('#b9c6ff') }, uLamp: { value: new THREE.Color('#ffb877') }, uWin: { value: 1.0 } };
 const SUN_DIR = new THREE.Vector3(0.48, 0.78, 0.40).normalize();
-scene.add(new THREE.HemisphereLight(C('#5b6aa8'), C('#14151f'), 1.0));   // night: a blue sky light, a dark ground bounce
-const sun = new THREE.DirectionalLight(C('#9fb2ff'), 0.85);           // the moon
+scene.add(new THREE.HemisphereLight(C('#41528a'), C('#0a0b12'), 0.62));   // night: blue sky light, a dark ground bounce
+const sun = new THREE.DirectionalLight(C('#a9b8ff'), 0.42);           // the moon
 sun.castShadow = true;
 sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
 sun.shadow.bias = -0.0012; sun.shadow.normalBias = 2.4;
@@ -248,7 +258,7 @@ async function getJSON(p) {
 }
 
 /* soft edge: the city dissolves into the ground colour towards the edge of the data */
-const FADE = { uFadeC: { value: new THREE.Vector2() }, uFadeR: { value: new THREE.Vector2(1, 1) }, uFadeCol: { value: new THREE.Color('#0d1020') },
+const FADE = { uFadeC: { value: new THREE.Vector2() }, uFadeR: { value: new THREE.Vector2(1, 1) }, uFadeCol: { value: new THREE.Color('#05070e') },
   uFocA: { value: 0 } };
 function withFade(mat) {
   const keep = { value: 0 }; mat.userData.keep = keep;       // 1 while this material belongs to the highlight in focus
@@ -277,7 +287,12 @@ function buildSky() {
     uniforms: { uTop: { value: C(PAL.skyTop) }, uHor: { value: C(PAL.skyHorizon) } },
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: `uniform vec3 uTop, uHor; varying vec3 vDir;
-      void main(){ float h = clamp(vDir.y, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(smoothstep(0.0, 0.6, h), 0.8)); gl_FragColor = vec4(c, 1.0); ${OUTPUT} }`,
+      float hs(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      void main(){ float h = clamp(vDir.y, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(smoothstep(0.0, 0.5, h), 0.7));
+        c += vec3(0.16, 0.12, 0.26) * exp(-h * 18.0);                          // the city's glow on the haze
+        vec3 q = floor(vDir * 520.0); float st = step(0.9975, hs(q)) * smoothstep(0.08, 0.45, h);
+        c += vec3(0.85, 0.9, 1.0) * st * (0.4 + 0.6 * hs(q + 3.1));
+        gl_FragColor = vec4(c, 1.0); ${OUTPUT} }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(60000, 32, 16), m);
   sky.renderOrder = -10; scene.add(sky);
@@ -381,7 +396,7 @@ const REGION_SRC = './data/region.png';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
-  const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, color: C('#3c4260') });   // night tint
+  const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, color: C('#1c2236') });   // night tint
   const RC = new THREE.Vector2((x0 + x1) / 2, (z0 + z1) / 2), RR = new THREE.Vector2((x1 - x0) / 2, (z1 - z0) / 2);
   m.onBeforeCompile = (sh) => {            // invisible over the detailed map, fully there just before the map's edge fades, gone at its own edge
     Object.assign(sh.uniforms, { uFadeC: FADE.uFadeC, uFadeR: FADE.uFadeR, uRC: { value: RC }, uRR: { value: RR } });
@@ -424,9 +439,19 @@ function buildBuildings(city, models) {
   for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
   const radhus = null, stadNear = null, tivPark = null, TIV = [];
   const marble = C('#d9d6cd'), copper = C('#8fb3a1'), leadGrey = C('#9a9c9e');
-  const cells = new Map(); let pos, col, uvs;     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
+  const cells = new Map(); let pos, col, uvs, ab, ar;
+  // the course, for the light it casts: a grid of course points (every ~25 m) with their distance along the course
+  const RG = new Map(); let rstep = 5;
+  if (typeof NIGHT_ROUTE !== 'undefined' && NIGHT_ROUTE) {
+    const P = NIGHT_ROUTE.pts; rstep = NIGHT_ROUTE.step;
+    for (let i = 0; i < P.length / 2; i += 5) { const x = P[2 * i] / 10, z = P[2 * i + 1] / 10, k = Math.floor(x / 120) + ',' + Math.floor(z / 120); if (!RG.has(k)) RG.set(k, []); RG.get(k).push([x, z, i * rstep]); }
+  }
+  const nearCourse = (x, z) => { let best = [1e9, 1e9]; const gx = Math.floor(x / 120), gz = Math.floor(z / 120);
+    for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) for (const [px, pz, d] of RG.get((gx + a) + ',' + (gz + b2)) || []) { const dd = Math.hypot(px - x, pz - z); if (dd < best[1]) best = [d, dd]; }
+    return best; };
+  let curB = [0, 0, 0, 0], curR = [1e9, 1e9];     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
   let GY = 0;          // the ground under the building (its lowest corner)
-  const push = (x, y, z, c, u = 0.02, v = 0.02) => { pos.push(x, y + GY, z); col.push(c.r, c.g, c.b); uvs.push(u, v); };   // roofs map to a dark texel
+  const push = (x, y, z, c, u = -1, v = -1) => { pos.push(x, y + GY, z); col.push(c.r, c.g, c.b); uvs.push(u, v); ab.push(...curB); ar.push(...curR); };   // u < 0: a roof
   const tri = (a, b, c, k) => { push(a[0], a[1], a[2], k); push(b[0], b[1], b[2], k); push(c[0], c[1], c[2], k); };
   for (let bi = 0; bi < city.b.length; bi++) {
     const b = city.b[bi];
@@ -438,8 +463,13 @@ function buildBuildings(city, models) {
     GY = TER ? Math.min(...pts.map((q2) => terrainH(q2[0], q2[1]))) : 0;
     if (replaced.some((r) => pip(ctr[0], ctr[1], r) || pts.filter((q2) => pip(q2[0], q2[1], r)).length * 2 >= n)) continue;   // inside a hand-built model, or mostly
     const ck = tivPark && pip(ctr[0], ctr[1], tivPark) ? 'tivoli' : Math.floor(ctr[0] / 700) + ',' + Math.floor(ctr[1] / 700);
-    if (!cells.has(ck)) cells.set(ck, { pos: [], col: [], uvs: [] });
-    ({ pos, col, uvs } = cells.get(ck));
+    if (!cells.has(ck)) cells.set(ck, { pos: [], col: [], uvs: [], ab: [], ar: [] });
+    ({ pos, col, uvs, ab, ar } = cells.get(ck));
+    // this building's windows: a seed, the share of lit windows (a few buildings dark), how many warm vs cool, the style
+    // (0-1 old town, 2 modern block, 3 office), and its distance to the course
+    { const r1 = hash(bi * 19 + 2), dark = hash(bi * 41 + 9) < 0.1, tall = b[0] * u > 21;
+      curB = [hash(bi * 13 + 1), dark ? 0.03 : 0.14 + 0.5 * r1, hash(bi * 23 + 5) * (tall ? 1.6 : 0.8), tall ? (hash(bi * 7 + 3) < 0.5 ? 2 : 3) : Math.floor(hash(bi * 31 + 7) * 2)];
+      curR = nearCourse(ctr[0], ctr[1]); }
     const inRadhus = radhus && pip(ctr[0], ctr[1], radhus);
     const jitter = (hash(bi) - 0.5) * 0.06;
     let roof;
@@ -455,11 +485,11 @@ function buildBuildings(city, models) {
     if (inRadhus) wall = marble.clone();
     if (tivPark && pip(ctr[0], ctr[1], tivPark)) { wall = C(TIV[bi % TIV.length]); roof = C(TIV[(bi * 3 + 2) % TIV.length]).lerp(C('#ffffff'), 0.15); }   // Tivoli Friheden: lively colours
     if (stadNear && h > 6 && pip(ctr[0], ctr[1], stadNear)) { wall = C('#a5503a'); roof = C('#8d9094'); }   // the old brick stand halls beside the stadium
-    wall.multiplyScalar(0.34); roof.multiplyScalar(0.26);   // night: the walls and roofs in the dark
+    roof.multiplyScalar(0.5);   // night: dark roofs
     const wallLo = mh < 0.5 ? wall.clone().multiplyScalar(0.8) : wall;
     const gable = rc === 1 && n === 4 && rh > 0.3;
     const eave = rc === 0 || rh <= 0.3 ? h : (rc === 1 && !gable ? h - rh * 0.6 : h - rh);
-    let run = hash(bi * 5 + 1) * 57.6;   // each building starts at a different place in the window pattern
+    let run = hash(bi * 5 + 1) * 57.6;   // each building starts somewhere else in its window grid
     for (let i = 0; i < n; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % n];
       const L = Math.hypot(bx - ax, bz - az), u0 = run / 3.6, u1 = (run + L) / 3.6, v0 = mh / 3.1, v1 = eave / 3.1; run += L;
@@ -491,21 +521,44 @@ function buildBuildings(city, models) {
       for (const t of tris) tri([pts[t[0]][0], eave, pts[t[0]][1]], [pts[t[1]][0], eave, pts[t[1]][1]], [pts[t[2]][0], eave, pts[t[2]][1]], roof);
     }
   }
-  const WIN = canvasTex(256, 256, (g, w, h) => {      // 8 x 8 windows; about a third lit, warm, a few cooler
-    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); let r = 7;
-    const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
-    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
-      const q = rnd(); g.fillStyle = q < 0.26 ? '#ffd79a' : q < 0.34 ? '#ffe9c8' : q < 0.38 ? '#bcd2ff' : '#07080d';
-      g.fillRect(i * 32 + 10, j * 32 + 9, 12, 15);
-    }
-  });
-  const mat = withFade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: C('#ffffff'), emissiveMap: WIN, emissiveIntensity: 0.85 }));
+  const mat = withFade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  { const fadeCompile = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh) => {
+      fadeCompile(sh); Object.assign(sh.uniforms, NIGHT);
+      sh.vertexShader = 'attribute vec2 aUv; attribute vec4 aB; attribute vec2 aR; varying vec2 vWin; varying vec4 vB; varying vec2 vR;\n' +
+        sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWin = aUv; vB = aB; vR = aR;');
+      sh.fragmentShader = 'uniform float uReveal; uniform vec3 uRouteCol; uniform vec3 uLamp; uniform float uWin; varying vec2 vWin; varying vec4 vB; varying vec2 vR;\n' +
+        'float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+        sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float hgt = 40.0;
+        if (vWin.x > -0.5) {
+          hgt = vWin.y * 3.1;
+          float cols = vB.w > 2.5 ? 1.7 : (vB.w > 1.5 ? 1.25 : 0.9);              // window columns per 3.6 m bay
+          vec2 g = vec2(vWin.x * cols, vWin.y), cell = floor(g), fr = fract(g);
+          float ww = vB.w > 2.5 ? 0.12 : (vB.w > 1.5 ? 0.2 : 0.3), hh = vB.w > 2.5 ? 0.16 : 0.24;
+          float inWin = step(ww, fr.x) * step(fr.x, 1.0 - ww) * step(hh, fr.y) * step(fr.y, 1.0 - hh * 0.7);
+          float r = h21(cell + vB.x * 91.7), lit = step(r, vB.y);
+          float shop = 1.0 - step(0.999, cell.y);                                  // the ground floor
+          float pick = h21(cell * 1.7 + vB.x * 13.1);
+          vec3 wc = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.86, 0.66), pick);    // tungsten to warm white
+          wc = mix(wc, vec3(0.72, 0.82, 1.0), step(pick, vB.z * 0.45));            // some cool screens and LED
+          float inten = 0.5 + 1.5 * h21(cell * 3.1 + vB.x);
+          totalEmissiveRadiance += wc * inWin * lit * inten * (1.0 + shop * 1.2) * uWin * 1.4;
+          float shopLit = step(h21(cell + vB.x * 7.0), min(1.0, vB.y * 1.6)) * shop;
+          totalEmissiveRadiance += vec3(1.0, 0.84, 0.62) * shopLit * smoothstep(0.08, 0.3, fr.y) * smoothstep(0.92, 0.62, fr.y) * 0.9 * uWin;
+          totalEmissiveRadiance += uLamp * 0.16 * exp(-hgt / 3.2);                 // the street lamps light the lower walls
+        }
+        // the course lights the city as it is drawn: a wave just behind the head of the line, a glow that stays
+        float passed = step(vR.x, uReveal), near = smoothstep(130.0, 8.0, vR.y), wave = exp(-max(uReveal - vR.x, 0.0) / 160.0);
+        totalEmissiveRadiance += uRouteCol * passed * near * (0.05 + 0.42 * wave) * exp(-hgt / 20.0);`);
+    }; }
   const tivMat = withFade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); (GROUPS.tivoli ||= []).push(tivMat);
   for (const [key, cell] of cells) {
     if (!cell.pos.length) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(cell.pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cell.col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(cell.uvs, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cell.col, 3));
+    g.setAttribute('aUv', new THREE.Float32BufferAttribute(cell.uvs, 2)); g.setAttribute('aB', new THREE.Float32BufferAttribute(cell.ab, 4)); g.setAttribute('aR', new THREE.Float32BufferAttribute(cell.ar, 2));
     g.computeVertexNormals(); g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, key === 'tivoli' ? tivMat : mat); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
   }
@@ -583,6 +636,7 @@ function buildLandmarks(m) {
   LM_GROUP = 'sofia'; if (m.sofia) buildSofia(m.sofia);
   LM_GROUP = 'teatern'; if (m.teatern) buildTeatern(m.teatern);
   LM_GROUP = 'maria'; if (m.maria) buildMaria(m.maria);
+  LM_GROUP = 'pois'; if (m.pois) buildPois(m.pois);
   LM_GROUP = 'other';
 }
 const gnd = (x, z) => ((typeof terrainH === 'function' && typeof TER !== 'undefined' && TER) ? terrainH(x, z) : 0);
@@ -600,15 +654,47 @@ function gableGeo(L, W, RH) {
 }
 const place = (g, x, y, z, ry = 0) => { g.rotateY(ry); g.translate(x, y, z); return g; };
 // floodlit at night: the stone and plaster glow warmly from below
-const lit = (o) => LM_MAT({ emissive: C('#ffcf8f'), emissiveIntensity: 0.32, ...o });
+const lit = (o) => LM_MAT({ emissive: C('#ffcf8f'), emissiveIntensity: 0.26, ...o });
 
-/* the street lamps: a warm glow every ~32 m along the streets near the course (drawn as soft points) */
+/* the street lamps every ~32 m along the streets near the course: a pool of light on the street under each (that is what
+   lights a city seen from above, as in the reference photos) and the lamp itself as a small glowing point. Mostly warm
+   white, some old sodium orange, some cool LED. */
 function buildLamps(flat) {
-  const pos = []; for (let i = 0; i < flat.length; i += 2) pos.push(flat[i], gnd(flat[i], flat[i + 1]) + 7, flat[i + 1]);
-  const glow = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,226,170,1)'); r.addColorStop(0.18, 'rgba(255,200,120,.75)'); r.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ map: glow, size: 15, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: C('#ffd9a0') });
-  const pts = new THREE.Points(geo, mat); pts.renderOrder = 5; scene.add(pts);
+  const n = flat.length / 2, pos = [], cols = [], colAt = (k) => { const r = hash(k * 7 + 3); return C(r < 0.22 ? '#ffa45a' : r < 0.82 ? '#ffd29e' : '#d6e2ff'); };
+  const pool = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const pm = new THREE.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pm, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+  for (let k = 0; k < n; k++) {
+    const x = flat[2 * k], z = flat[2 * k + 1], y = Math.max(gnd(x, z), gnd(x + 8, z), gnd(x - 8, z), gnd(x, z + 8), gnd(x, z - 8)) + 0.4, sz = 32 + hash(k * 3) * 12;
+    M.compose(V.set(x, y, z), Q, S.set(sz, 1, sz)); pools.setMatrixAt(k, M);
+    const c = colAt(k); pools.setColorAt(k, c.clone().multiplyScalar(0.62));
+    pos.push(x, y + 7, z); cols.push(c.r, c.g, c.b);
+  }
+  pools.renderOrder = 4; scene.add(pools);
+  const glow = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 7, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+  pts.renderOrder = 5; scene.add(pts);
+}
+
+/* the organiser's points of interest on the 10 km (their public course map): music and cheering, drinks, first aid, info,
+   transport, toilets, recycling. A glowing point in the colour of its type; the label appears once the course is drawn
+   past it (and all of them in Explore). No pause. */
+const POI_COL = { fun: '#ff7ac6', drink: '#5ec8ff', aid: '#5bd47a', info: '#c3c8ff', transit: '#ffffff', wc: '#8d95a8', recycle: '#b4e36b' };
+let POIS = [], POI_LABELS = null;
+function buildPois(list) {
+  POIS = list; const pos = [], cols = [];
+  for (const q of list) { const c = C(POI_COL[q.t] || '#ffffff'); pos.push(q.x, gnd(q.x, q.z) + 10, q.z); cols.push(c.r * 1.6, c.g * 1.6, c.b * 1.6); }
+  const dot = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: dot, size: 16, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+  pts.renderOrder = 6; scene.add(pts);
+}
+function poiTick(reveal) {      // called every frame by the loop, before the labels are placed
+  if (!POIS.length) return;
+  if (!POI_LABELS) POI_LABELS = POIS.map((q) => { const L = addLabel(q.x, gnd(q.x, q.z) + 16, q.z, 'poi poi-' + q.t); setLabel(L, q.t === 'wc' ? 'WC' : q.n); L.d = q.d; return L; });   // made after the landmark labels, so those win where they overlap
+  const nav = typeof navActive !== 'undefined' ? navActive : '';
+  for (const L of POI_LABELS) L.on = (nav === 'course' && L.d <= reveal + 5) || nav === 'explore';
 }
 
 /* Sofia kyrka (Gustaf Hermansson, 1906): the big church on Vita bergen, the highest point on the course. A cross church
@@ -972,17 +1058,17 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   g.setIndex(mk((d) => !inTun(d)));
-  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
+  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#3b4160') }, uGlow: { value: 0.88 } };
   const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
     vertexShader: `attribute float aDist; attribute float aSide; varying float vD; varying float vS;
       void main(){ vD = aDist; vS = aSide; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; varying float vD; varying float vS;
+    fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; uniform float uGlow; varying float vD; varying float vS;
       void main(){
         vec3 col = vD > uLap ? uNavy : uBlue;
         if (vD > uReveal) { ${dash === 0 ? 'discard;' : ''} if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
-        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
+        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} float head = exp(-max(uReveal - vD, 0.0) / 60.0); gl_FragColor = vec4(col * (0.75 + 0.25 * edge) * uGlow * (1.0 + head * 0.9), ${tun ? '0.8' : '1.0'}); }
         ${OUTPUT} }`,
   });
   const mesh = new THREE.Mesh(g, mat(false)); mesh.renderOrder = 20; scene.add(mesh);
@@ -1464,12 +1550,14 @@ function useRace(k) {
   if (playing) setPlay(false);
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
+let NIGHT_ROUTE = null;
 async function main() {
   const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
   if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
+  NIGHT_ROUTE = route.courses[Object.keys(route.courses)[0]];
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);
@@ -1501,7 +1589,7 @@ function adaptQuality(dt) {
   qFrames++; qTime += dt; if (qTime < 2) return;
   const fps = qFrames / qTime; qFrames = 0; qTime = 0;
   const np = fps < 42 ? Math.max(1, pr - 0.25) : fps > 57 ? Math.min(PR_MAX, pr + 0.25) : pr;
-  if (np !== pr) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
+  if (np !== pr) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); }
 }
 function loop(now) {
   updateProfiles();
@@ -1542,7 +1630,7 @@ function loop(now) {
   scene.fog.near = Math.max(15000, dist * 1.15); scene.fog.far = scene.fog.near + 33000;
   if (st.focus) keepGroup(st.focus.keep);
   FADE.uFocA.value += ((st.focus ? st.focusW : 0) - FADE.uFocA.value) * (1 - Math.exp(-dt * 8));
-  ribbon.material.uniforms.uReveal.value = st.reveal;
+  ribbon.material.uniforms.uReveal.value = st.reveal; NIGHT.uReveal.value = st.reveal;
   kmPosts.visible = ch.id !== 'hero' && st.km;
   const ps = clamp(dist * 0.014, 6, 120);
   startRing.scale.setScalar(ps);
@@ -1559,12 +1647,13 @@ function loop(now) {
   }
   const heading = Math.atan2(camPos.x - camTgt.x, camPos.z - camTgt.z);
   if (Math.abs(heading - compassSet) > 0.01) { compassSet = heading; needle.style.transform = `rotate(${heading}rad)`; }
+  if (typeof poiTick === 'function') poiTick(st.reveal);
   updateLabels();
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 /* ── interactions ─────────────────────────────────────────────────────── */
-function onResize() { camera.aspect = innerWidth / innerHeight; appliedX = appliedY = 1e9; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+function onResize() { camera.aspect = innerWidth / innerHeight; appliedX = appliedY = 1e9; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bloom.resolution.set(innerWidth, innerHeight); }
 addEventListener('resize', onResize);
 let dragging = false, dragX = 0, dragY = 0, dragId = null, dragMouse = false;
 const cv = renderer.domElement;

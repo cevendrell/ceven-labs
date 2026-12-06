@@ -12,12 +12,12 @@
   @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../media/fonts/montserrat-latin.woff2) format('woff2'); }
   :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* A fixed 3D map of Södermalm at night behind scrolling story cards, in the Midnattsloppet look (midnattsloppet.com):
-     coral #EE7550 on night navy #11131B, Geomanist on their site (Montserrat here), the ultra-heavy wordmark (Anton). Concept sketch. */
+     night navy #11131B and indigo #3C4785 (a lavender tint #8B96FF for accents; their coral only as a small touch), Geomanist on their site (Montserrat here), the ultra-heavy wordmark (Anton). Concept sketch. */
   :root {
-    --teal: #ee7550;
-    --teal-d: #ff9b7c;
+    --teal: #8b96ff;
+    --teal-d: #b4bcff;
     --navy: #f1eff6;
-    --orange: #ee7550;
+    --orange: #8b96ff;
     --cream: #0d1020;
     --white: #171a27;
     --text: #e6e3ee;
@@ -47,7 +47,7 @@
   .lbl::after { content: ''; display: block; width: 2px; height: calc(20px + var(--lift, 0px)); margin: 0 auto; background: linear-gradient(var(--navy), rgba(0,0,0,0)); }
   .lbl.lit .t { background: var(--teal); color: var(--white); }
   .lbl.lit .t small { color: rgba(255,255,255,.85); }
-  .lbl.lit::after { background: linear-gradient(var(--teal), rgba(238,117,80,0)); }
+  .lbl.lit::after { background: linear-gradient(var(--teal), rgba(139,150,255,0)); }
   .lbl.note .t { background: var(--white); color: var(--red); border-top: 5px solid var(--red); border-image: repeating-linear-gradient(-45deg, var(--red) 0 5px, var(--white) 5px 10px) 5 0 0 0; border-radius: 0 0 4px 4px; }
   .lbl.note .t small { color: var(--navy); }
   .lbl.note::after { background: linear-gradient(var(--red), rgba(215,20,26,0)); }
@@ -58,13 +58,13 @@
   .lbl.dep .t { font-size: 10.5px; padding: 5px 9px; align-items: center; }
   .lbl.dep .t i, #depots li b i { display: inline-block; width: 9px; height: 9px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--teal); flex: none; }
   .lbl.dep.big .t i, #depots li.big b i { border-radius: 2px; transform: none; background: var(--orange); }
-  .lbl.dep::after { height: 14px; background: linear-gradient(var(--teal), rgba(238,117,80,0)); }
-  .lbl.dep.big::after { background: linear-gradient(var(--orange), rgba(238,117,80,0)); }
+  .lbl.dep::after { height: 14px; background: linear-gradient(var(--teal), rgba(139,150,255,0)); }
+  .lbl.dep.big::after { background: linear-gradient(var(--orange), rgba(139,150,255,0)); }
   .lbl.dep.lit .t { background: var(--orange); color: var(--white); }
   .lbl.dep.lit .t i { background: var(--white); }
   .lbl.dep.lit .t small { color: rgba(255,255,255,.9); }
   .lbl.mus .t { padding: 4px 7px; font-size: 13px; background: var(--orange); color: var(--white); border-radius: 50%; min-width: 24px; justify-content: center; }
-  .lbl.mus::after { height: 10px; background: linear-gradient(var(--orange), rgba(238,117,80,0)); }
+  .lbl.mus::after { height: 10px; background: linear-gradient(var(--orange), rgba(139,150,255,0)); }
 
   .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 12; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 14px max(18px, env(safe-area-inset-left, 0px)); pointer-events: none; }
   .prof { margin: 10px 0 4px; }
@@ -135,7 +135,7 @@
   .stops li em { display: block; font-style: normal; font-size: .72rem; color: var(--grey); }
   .stops li.lit { color: var(--navy); }
   .stops li.lit span { color: var(--orange); }
-  .stops li.on { background: rgba(238,117,80,.13); font-size: .86rem; padding: 3px 8px; }
+  .stops li.on { background: rgba(139,150,255,.13); font-size: .86rem; padding: 3px 8px; }
   .stops li.on b { color: var(--teal-d); font-weight: 600; }
   .stops li.again b { font-weight: 400; }
   .stops li.half { border-top: 1px dashed rgba(0,0,0,.3); margin-top: 3px; padding-top: 4px; }
@@ -187,24 +187,31 @@
   /* Midnattsloppet at night: dark panels, light text, coral for the course and actions, the heavy wordmark in white */
   .hero h1, .card h2, .wm b { font-family: 'Anton', 'Montserrat', sans-serif !important; font-weight: 400 !important; }
   .hero h1 { color: #fff; letter-spacing: .01em !important; line-height: .92 !important; font-size: clamp(3.4rem, 9vw, 7.6rem) !important; text-shadow: 0 0 0 #000, 3px 3px 0 #11131b; }
-  .hero .dist { color: #ee7550; }
+  .hero .dist { color: #b9c2ff; }
   .hero .sub { color: #e6e3ee; font-weight: 500; }
   .hero .kicker { visibility: hidden; height: 0; margin: 0 !important; overflow: hidden; }
   .facts { display: block; font: 600 15px/1.6 var(--sans); color: #e6e3ee; }
   .facts li { display: inline; background: none !important; box-shadow: none !important; padding: 0 !important; color: #e6e3ee !important; font: inherit !important; }
-  .facts li + li::before { content: ' · '; color: #ee7550; }
+  .facts li + li::before { content: ' · '; color: #8b96ff; }
   .card { border: 1px solid rgba(255,255,255,.08); }
-  .card h2 { font-size: 28px; letter-spacing: .01em; color: #fff; border-bottom: 3px solid #ee7550; }
+  .card h2 { font-size: 28px; letter-spacing: .01em; color: #fff; border-bottom: 3px solid #8b96ff; }
   .card p { color: #c9c6d6; }
   .wm { background: #11131b; border: 2px solid #fff; padding: 7px 12px; }
   .wm b { color: #fff; font-size: 22px; letter-spacing: .01em; }
-  .topbar .sketch { background: rgba(17,19,27,.85) !important; border-color: #ee7550 !important; color: #ee7550 !important; }
-  .chnav button.on, .lang button[aria-pressed="true"] { background: #ee7550; color: #11131b; }
-  #playBtn { background: #ee7550; color: #11131b; } #playBtn:hover { background: #ff8a66; }
-  .stops li.on { background: rgba(238,117,80,.14); } .stops li.on b { color: #ee7550; }
+  .topbar .sketch { background: rgba(17,19,27,.85) !important; border-color: #8b96ff !important; color: #c9cfff !important; }
+  .chnav button.on, .lang button[aria-pressed="true"] { background: #e9e6f2; color: #11131b; }
+  #playBtn { background: #e9e6f2; color: #11131b; } #playBtn:hover { background: #fff; }
+  .stops li.on { background: rgba(139,150,255,.14); } .stops li.on b { color: #c9cfff; }
   .lbl.lit .t { color: #11131b; }
   #lap { display: none !important; }
   footer { color: #8f8c9c; }
+  .lbl .t { background: rgba(10,12,24,.88); color: #eceaf4; box-shadow: 0 3px 14px rgba(0,0,0,.5); }
+  .lbl::after { background: linear-gradient(#c9cfff, rgba(0,0,0,0)); }
+  /* the organiser's points of interest: small dark labels with a stripe and stem in the colour of their type */
+  .lbl.poi .t { font-size: 10.5px; padding: 5px 9px 5px 8px; border-radius: 3px; border-left: 3px solid var(--pc); background: rgba(8,10,20,.86); }
+  .lbl.poi::after { height: calc(10px + var(--lift, 0px)); background: linear-gradient(var(--pc), rgba(0,0,0,0)); }
+  .poi-fun { --pc: #ff7ac6; } .poi-drink { --pc: #5ec8ff; } .poi-aid { --pc: #5bd47a; } .poi-info { --pc: #c3c8ff; }
+  .poi-transit { --pc: #ffffff; } .poi-wc { --pc: #8d95a8; } .poi-recycle { --pc: #b4e36b; }
   @media (max-width: 860px) {
     .topbar .race { display: none; }
     .wm { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); padding: 6px 9px; }
@@ -225,7 +232,7 @@
 </head>
 <body>
 <script type="importmap">
-{ "imports": { "three": "./vendor/three.module.min.js" } }
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
 
 <div class="wm" aria-hidden="true"><b>Midnattsloppet</b><small data-t="kicker"></small></div>
@@ -246,7 +253,7 @@
 
 <nav class="chnav" id="chnav" aria-label="Kapitel"></nav>
 <div class="zoom" role="group" aria-label="Zoom">
-  <button type="button" id="compass" aria-label="Norr upp / North up" title="Norr upp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L16 12 L12 10.5 L8 12 Z" fill="#ee7550"/><path d="M12 22 L8 12 L12 13.5 L16 12 Z" fill="#9a9aa3"/><text x="12" y="8.4" text-anchor="middle" font-size="5" font-weight="700" fill="#fff" font-family="Montserrat, Arial, sans-serif">N</text></svg></button>
+  <button type="button" id="compass" aria-label="Norr upp / North up" title="Norr upp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L16 12 L12 10.5 L8 12 Z" fill="#8b96ff"/><path d="M12 22 L8 12 L12 13.5 L16 12 Z" fill="#9a9aa3"/><text x="12" y="8.4" text-anchor="middle" font-size="5" font-weight="700" fill="#fff" font-family="Montserrat, Arial, sans-serif">N</text></svg></button>
   <button type="button" id="zoomIn" aria-label="Zooma in">+</button>
   <button type="button" id="zoomOut" aria-label="Zooma ut">−</button>
 </div>
@@ -303,6 +310,6 @@
   <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
