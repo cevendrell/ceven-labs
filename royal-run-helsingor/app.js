@@ -28,6 +28,7 @@ const FOCUS = {
   kronborg: { g: 'kronborg', r: 110, ty: 20, R: 330, Y: 190 },
   vaerftet: { g: 'vaerftet', r: 70, ty: 10, R: 220, Y: 125 },
   marienlyst: { g: 'marienlyst', r: 45, ty: 10, R: 160, Y: 95 },
+  olai: { g: 'olai', r: 50, ty: 24, R: 190, Y: 120 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
@@ -79,31 +80,31 @@ const TEXT = {
     'prof.h': 'Højdeprofil',
     loading: 'Bygger Helsingør', kicker: 'Konceptskitse · Ruten 2026',
     nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
-    title: { m: 'Royal Run Helsingør' }, race: { m: '10 km' },
+    title: { m: 'Royal Run<br><span class="place">Helsingør</span>' }, race: { m: '10 km' },
     sub: 'Kongens møde med danskerne: en motionsfest i kondisko fra Kronborg, langs Øresund og hjem gennem byen.', big: ['', ''],
     facts: ['2. pinsedag, mandag 25. maj 2026', 'Start ved Kronborg, mål i Havnegade'],
     'course.h': 'Ruten', play: 'Afspil', pause: 'Pause', lap1: '1. omgang', lap2: '2. omgang',
-    'course.m': 'Fra Ny Kronborgvej rundt om Kronborg og gennem porten til ravelinen, forbi M/S Museet for Søfart og Kulturværftet, gennem Kasernebyen og Nordhavnen, forbi Gummistranden og ud ad Nordre Strandvej langs Øresund. Tilbage forbi Marienlyst Slot og gennem byen til målet i Havnegade.',
+    'course.m': 'Fra Ny Kronborgvej rundt om Kronborg, forbi Kulturværftet og Øresundsakvariet og ud langs Øresund ad Nordre Strandvej med en sløjfe ved Marienlyst. Ved Hellebæk ind i landet og hjem over bakkerne ad Gammel Hellebækvej gennem skoven, gennem Kongenshave og forbi Marienlyst Slot, og til sidst gennem den gamle bydel forbi Sankt Olai Domkirke til målet i Havnegade.',
     'course.h2': '',
     'ex.h': 'Udforsk', 'ex.p': 'Hele ruten set oppefra med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Skyderen tegner ruten frem til et bestemt sted.', 'ex.km': 'Km',
     'ex.sights': 'Steder', 'ex.kms': 'Km-skilte',
     start: 'Start og mål', finish: 'Mål', music: 'Musik', sketch: 'Konceptskitse',
-    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Royal Run, DIF eller DGI, og den må ikke bruges eller deles uden aftale. 10 km-ruten for Helsingør 2026 er tegnet efter Royal Runs offentliggjorte beskrivelse og start- og målkort og kan afvige fra den faktiske rute. Kortdata © OpenStreetMap-bidragydere.',
+    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Royal Run og den må ikke bruges eller deles uden aftale. Kortdata © OpenStreetMap-bidragydere.',
   },
   en: {
     'prof.h': 'Elevation',
     loading: 'Building Helsingør', kicker: 'Concept sketch · The 2026 course',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
-    title: { m: 'Royal Run Helsingør' }, race: { m: '10 km' },
+    title: { m: 'Royal Run<br><span class="place">Helsingør</span>' }, race: { m: '10 km' },
     sub: 'The King meets the Danes: a fun run in trainers from Kronborg, along the Øresund and home through the town.', big: ['', ''],
     facts: ['Whit Monday, 25 May 2026', 'Start by Kronborg, finish in Havnegade'],
     'course.h': 'The course', play: 'Play', pause: 'Pause', lap1: 'Lap 1', lap2: 'Lap 2',
-    'course.m': 'From Ny Kronborgvej round Kronborg Castle and through the gate to the ravelin, past the Maritime Museum and Kulturværftet, through Kasernebyen and Nordhavnen, past Gummistranden and out along the Øresund on Nordre Strandvej. Back past Marienlyst Palace and through the town to the finish in Havnegade.',
+    'course.m': 'From Ny Kronborgvej round Kronborg Castle, past Kulturværftet and the Øresund Aquarium and out along the Øresund on Nordre Strandvej, with a loop by Marienlyst. At Hellebæk inland and home over the hills on Gammel Hellebækvej through the woods, through Kongenshave and past Marienlyst Palace, and last through the old town past Helsingør Cathedral to the finish in Havnegade.',
     'course.h2': '',
     'ex.h': 'Explore', 'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The slider draws the course up to any point.', 'ex.km': 'Km',
     'ex.sights': 'Places', 'ex.kms': 'Km markers',
     start: 'Start and finish', finish: 'Finish', music: 'Music', sketch: 'Concept sketch',
-    footer: 'Concept sketch by Ceven Labs. Not an official product of Royal Run, DIF or DGI; not to be used or shared without agreement. The 2026 Helsingør 10 km course is drawn from Royal Run\'s published description and start and finish map and may differ from the actual course. Map data © OpenStreetMap contributors.',
+    footer: 'Concept sketch by Ceven Labs. Not an official product of Royal Run; not to be used or shared without agreement. Map data © OpenStreetMap contributors.',
   },
 };
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
@@ -152,7 +153,36 @@ function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the
   const e = Math.min(x - WIN[0], WIN[1] - x, z - WIN[2], WIN[3] - z);
   return Math.max(0, v) * smooth(clamp(e / 600, 0, 1));
 }
-const terrainH = (x, z) => terrainRaw(x, z) * EXAG;
+let PADS = []; const PAD_EDGE = 16;     // level pads under the hand-built landmarks (see setPads)
+function padDist(p, ring) {        // 0 inside the ring, else the distance to its edge
+  let ins = false, best = 1e18;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i];
+    if ((bz > p[1]) !== (az > p[1]) && p[0] < (ax - bx) * (p[1] - bz) / (az - bz) + bx) ins = !ins;
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / L));
+    best = Math.min(best, Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz));
+  }
+  return ins ? 0 : best;
+}
+function terrainPadded(x, z) {
+  let v = terrainRaw(x, z);
+  for (const pd of PADS) {
+    if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
+    const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
+    const w = smooth(1 - d / PAD_EDGE); v = v + (pd.h - v) * w;
+  }
+  return v;
+}
+function setPads(models) {         // one pad per hand-built landmark footprint
+  PADS = [];
+  for (const flat of (models && models.replace) || []) {
+    const ring = ringOf(flat); if (ring.length < 3) continue;
+    const c = centroid(ring), hs = [...ring, c].map(([x, z]) => terrainRaw(x, z)), h = hs.reduce((a, b) => a + b, 0) / hs.length;
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    PADS.push({ ring, h, b: [Math.min(...xs) - PAD_EDGE, Math.max(...xs) + PAD_EDGE, Math.min(...zs) - PAD_EDGE, Math.max(...zs) + PAD_EDGE] });
+  }
+}
+const terrainH = (x, z) => terrainPadded(x, z) * EXAG;
 function terrainN(x, z, o) {      // slope shading, softened (half way to flat) so exaggerated hills read without dark smudges
   const e = 5, gx = (terrainH(x + e, z) - terrainH(x - e, z)) / (2 * e), gz = (terrainH(x, z + e) - terrainH(x, z - e)) / (2 * e); return o.set(-gx * 0.55, 1, -gz * 0.55).normalize();
 }
@@ -388,6 +418,14 @@ function satRoof(hex, fallback) {      // a roof colour from satellite imagery, 
 function buildBuildings(city, models) {
   const u = city.unit, cols = (city.cols || []).map((h) => C(h));
   const wallBase = C(PAL.wall), flatBase = C(PAL.roofFlat), tile = C(PAL.roofTile), slate = C(PAL.roofSlate);
+  // a Danish town from the air: [colour, share], picked per building by a fixed hash
+  const pick = (list, r) => { let a = 0; for (const [c, w] of list) { a += w; if (r < a) return C(c); } return C(list[list.length - 1][0]); };
+  const ROOF_PITCH = [['#b75a3d', 0.42], ['#a04b36', 0.16], ['#c46a47', 0.1], ['#4b4d53', 0.2], ['#64666b', 0.12]];
+  const ROOF_SMALL = [['#b75a3d', 0.36], ['#a04b36', 0.14], ['#c46a47', 0.08], ['#4b4d53', 0.18], ['#6a6c70', 0.12], ['#8c8780', 0.12]];
+  const ROOF_FLAT = [['#a7a29a', 0.38], ['#8f8b85', 0.32], ['#bcb5a9', 0.2], ['#77746f', 0.1]];
+  const WALL_OLD = [['#e3c57e', 0.2], ['#eee7da', 0.26], ['#d2a273', 0.1], ['#c9785b', 0.1], ['#a85a44', 0.2], ['#ddd0b6', 0.14]];
+  const WALL_NEW = [['#dedad2', 0.4], ['#cbc6bd', 0.3], ['#e9e5dd', 0.2], ['#a85a44', 0.1]];
+  const fpArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; a += p[i][0] * p[j][1] - p[j][0] * p[i][1]; } return Math.abs(a) / 2; };
   const replaced = [];
   for (const d of Object.values(models.detail || {})) replaced.push(ringOf(d.out));
   if (models.stadium) replaced.push(scaleRing(ringOf(models.stadium.out), 1.08));      // the hand-built athletics stadium and its stand
@@ -415,12 +453,13 @@ function buildBuildings(city, models) {
     let roof;
     if (inRadhus) roof = (h >= 54 ? copper : leadGrey).clone();
     else if (rcol >= 0) roof = flatBase.clone().lerp(cols[rcol], 0.7);
-    else if (rc === 1 || rc === 2) roof = (hash(bi * 3 + 1) < 0.62 ? tile : slate).clone();
-    else roof = flatBase.clone();
+    else if (rc === 1 || rc === 2) roof = pick(ROOF_PITCH, hash(bi * 3 + 1));
+    else if (h < 13 && fpArea(pts) < 450) roof = pick(ROOF_SMALL, hash(bi * 3 + 1));   // small houses: mostly tile, seen as flat in OSM
+    else roof = pick(ROOF_FLAT, hash(bi * 11));
     const sat = !inRadhus && city.sat ? satRoof(city.sat[bi], roof) : null;
     if (sat) roof = sat;
     roof.offsetHSL(0, 0, jitter);
-    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : wallBase.clone()).offsetHSL(0, 0, jitter);
+    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : pick(h > 18 ? WALL_NEW : WALL_OLD, hash(bi * 7 + 5))).offsetHSL(0, 0, jitter);
     if (sat && wc < 0) wall.lerp(sat, 0.14);
     if (inRadhus) wall = marble.clone();
     if (tivPark && pip(ctr[0], ctr[1], tivPark)) { wall = C(TIV[bi % TIV.length]); roof = C(TIV[(bi * 3 + 2) % TIV.length]).lerp(C('#ffffff'), 0.15); }   // Tivoli Friheden: lively colours
@@ -541,6 +580,7 @@ function buildLandmarks(m) {
   LM_GROUP = 'kronborg'; if (m.kronborg) buildKronborg(m.kronborg);
   LM_GROUP = 'vaerftet'; if (m.vaerftet) buildVaerftet(m.vaerftet);
   LM_GROUP = 'marienlyst'; if (m.marienlyst) buildMarienlyst(m.marienlyst);
+  LM_GROUP = 'olai'; if (m.olai) buildOlai(m.olai);
   LM_GROUP = 'other';
 }
 const gnd = (x, z) => ((typeof terrainH === 'function' && typeof TER !== 'undefined' && TER) ? terrainH(x, z) : 0);
@@ -585,64 +625,136 @@ const winTex = (base, frame, rows, arch) => canvasTex(64, 128, (g, w, h) => {
 });
 
 /* Kronborg: Frederik II's Renaissance castle (1574-85) on the point at the Øresund, four wings of pale sandstone round a
-   square courtyard (OSM outline and courtyard) under green copper roofs. The massive Kanontårnet stands at the south-west
-   corner, slim spired bay towers at the other corners, and the tall Trompetertårnet rises from the courtyard: the
-   silhouette everyone knows from the water. */
+   square courtyard (OSM outline and courtyard) under green copper roofs, with the curly Dutch gables of its dormers along
+   the roofs. The massive Kanontårnet stands at the south-west corner, slim bay towers with copper bulbs and spires at the
+   other corners, and the tall Trompetertårnet rises from the courtyard: the silhouette everyone knows from the water. */
 function buildKronborg(k) {
   const out = ringOf(k.out), inn = ringOf(k.in), o = obbOf(out), [y, rise] = span(out);
-  const EAVE = 17 + rise, RH = 9, sand = '#d6ccb4';
-  const copper = LM_MAT({ color: C('#6fa28d'), flatShading: true, side: THREE.DoubleSide }), stone = LM_MAT({ color: C(sand) }), dark = LM_MAT({ color: C('#4f5a56') });
-  lmAt(wallGeo(out, 0, EAVE, 5, EAVE / 3), LM_MAT({ map: winTex(sand, '#efe9db', 1, false) }), y);
-  lmAt(wallGeo(inn, 0, EAVE, 5, EAVE / 3), LM_MAT({ map: winTex(sand, '#efe9db', 1, false) }), y);
+  const EAVE = 17 + rise, RH = 9, sand = '#d9cfb6';
+  const copper = LM_MAT({ color: C('#7db39a'), flatShading: true, side: THREE.DoubleSide }), copperD = LM_MAT({ color: C('#5f957f'), flatShading: true });
+  const stone = LM_MAT({ color: C(sand) }), trim = LM_MAT({ color: C('#efe8d6') }), dark = LM_MAT({ color: C('#4f5a56') }), plinth = LM_MAT({ color: C('#b9ae95') });
+  const walls = () => LM_MAT({ map: winTex(sand, '#efe9db', 3, false) });
+  lmAt(wallGeo(out, 0, EAVE, 5, EAVE), walls(), y); lmAt(wallGeo(inn, 0, EAVE, 5, EAVE), walls(), y);
+  lmAt(wallGeo(scaleRing(out, 1.004), 0, 1.8, 10, 10), plinth, y);
+  lmAt(wallGeo(scaleRing(out, 1.006), EAVE - 0.6, EAVE, 10, 10), trim, y);          // the cornice under the roof
   const a = ringRoof(out, inn, EAVE, EAVE + RH), b = ringRoof(inn, out, EAVE, EAVE + RH);
   lmAt(a.g, copper, y); lmAt(b.g, copper, y);
   { const sh = new THREE.Shape(out.map(([x, z]) => new THREE.Vector2(x, -z))); sh.holes.push(new THREE.Path(inn.map(([x, z]) => new THREE.Vector2(x, -z))));
     const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, EAVE + RH * 0.8, 0); lmAt(g, copper, y); }
+  // the dormers: curly Renaissance gables standing on the outer roof slopes, every ~15 m along each long wall
+  const gab = [];
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i], q = out[(i + 1) % out.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 24) continue;
+    const ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+    let nx = -uz, nz = ux; if ((o.c[0] - mx) * nx + (o.c[1] - mz) * nz < 0) { nx = -nx; nz = -nz; }     // inward
+    const ry = -Math.atan2(uz, ux), n = Math.floor((L - 10) / 15);
+    for (let k2 = 0; k2 <= n; k2++) {
+      const t = (L - n * 15) / 2 + k2 * 15, cx = p[0] + ux * t + nx * 1.6, cz = p[1] + uz * t + nx * 0 + nz * 1.6;
+      for (const [w, h, y0] of [[4.6, 3.4, 0], [3.4, 2.2, 3.4], [2.0, 1.8, 5.6]]) gab.push(new THREE.BoxGeometry(w, h, 0.7).rotateY(ry).translate(cx, EAVE + y0 + h / 2, cz).toNonIndexed());
+      gab.push(new THREE.SphereGeometry(0.42, 8, 6).translate(cx, EAVE + 7.8, cz).toNonIndexed());
+      for (const sg of [-1, 1]) gab.push(new THREE.SphereGeometry(0.5, 8, 6).scale(1, 0.7, 1).translate(cx + ux * sg * 2.0, EAVE + 3.6, cz + uz * sg * 2.0).toNonIndexed());   // the scrolls
+    }
+  }
+  if (gab.length) lmAt(mergeGeo(gab), stone, y);
   // the four corners of the castle, by compass (z points south)
   const C4 = [toW(o, o.u0, o.v0), toW(o, o.u1, o.v0), toW(o, o.u1, o.v1), toW(o, o.u0, o.v1)];
   const pick = (f) => C4.reduce((m, p) => (f(p) > f(m) ? p : m), C4[0]);
   const SW = pick(([x, z]) => -x + z), NW = pick(([x, z]) => -x - z), NE = pick(([x, z]) => x - z), SE = pick(([x, z]) => x + z);
   const inward = (p, d) => { const dx = o.c[0] - p[0], dz = o.c[1] - p[1], L = Math.hypot(dx, dz); return [p[0] + dx / L * d, p[1] + dz / L * d]; };
   // Kanontårnet: the broad, squat gun tower, its flat top behind a parapet, a small lantern
-  { const [tx, tz] = inward(SW, 6), T = 17, TH = EAVE + 12;
-    lmAt(new THREE.BoxGeometry(T, TH, T).rotateY(o.ry).translate(tx, TH / 2, tz), [stone, stone, stone, stone, stone, stone].map(() => LM_MAT({ map: winTex(sand, '#efe9db', 3, false) })), y);
-    lmAt(new THREE.BoxGeometry(T + 0.6, 1.6, T + 0.6).rotateY(o.ry).translate(tx, TH + 0.8, tz), dark, y);
+  { const [tx, tz] = inward(SW, 6), T = 17, TH = EAVE + 12, tm = LM_MAT({ map: winTex(sand, '#efe9db', 3, false) });
+    lmAt(new THREE.BoxGeometry(T, TH, T).rotateY(o.ry).translate(tx, TH / 2, tz), [tm, tm, stone, stone, tm, tm], y);
+    lmAt(new THREE.BoxGeometry(T + 0.8, 1.6, T + 0.8).rotateY(o.ry).translate(tx, TH + 0.8, tz), dark, y);
+    lmAt(new THREE.BoxGeometry(T + 1.2, 0.6, T + 1.2).rotateY(o.ry).translate(tx, TH - 0.6, tz), trim, y);
     lmAt(new THREE.CylinderGeometry(2.4, 2.8, 4, 8).translate(tx, TH + 3.6, tz), copper, y);
-    lmAt(new THREE.ConeGeometry(2.6, 5, 8).translate(tx, TH + 8, tz), copper, y); }
-  // the slim bay towers with tall copper spires at the other three corners
+    lmAt(new THREE.SphereGeometry(2.6, 10, 8).scale(1, 0.8, 1).translate(tx, TH + 6.4, tz), copper, y);
+    lmAt(new THREE.ConeGeometry(0.9, 4, 8).translate(tx, TH + 10, tz), copperD, y); }
+  // the slim bay towers at the other three corners: octagonal, a copper bulb, a lantern and a tall needle
   for (const p of [NW, NE, SE]) {
     const [tx, tz] = inward(p, 4.5), TH = EAVE + 8;
     lmAt(new THREE.CylinderGeometry(3.8, 4.2, TH, 8).translate(tx, TH / 2, tz), LM_MAT({ map: winTex(sand, '#efe9db', 4, false) }), y);
-    lmAt(new THREE.CylinderGeometry(2.2, 4.0, 5, 8).translate(tx, TH + 2.5, tz), copper, y);
-    lmAt(new THREE.ConeGeometry(2.2, 16, 8).translate(tx, TH + 13, tz), copper, y);
+    lmAt(new THREE.CylinderGeometry(4.3, 4.3, 0.6, 8).translate(tx, TH - 0.3, tz), trim, y);
+    lmAt(new THREE.SphereGeometry(3.6, 12, 10).scale(1, 0.85, 1).translate(tx, TH + 2.2, tz), copper, y);
+    lmAt(new THREE.CylinderGeometry(1.3, 1.5, 3, 8).translate(tx, TH + 6.2, tz), copperD, y);
+    lmAt(new THREE.SphereGeometry(1.5, 10, 8).scale(1, 0.9, 1).translate(tx, TH + 8.2, tz), copper, y);
+    lmAt(new THREE.ConeGeometry(0.9, 10, 8).translate(tx, TH + 14, tz), copper, y);
   }
   // Trompetertårnet: rising from the courtyard by its north-east corner, the tallest spire (~57 m above the sea)
   { const ci = inn.reduce((m, p) => ((p[0] - p[1]) > (m[0] - m[1]) ? p : m), inn[0]), [tx, tz] = inward(ci, 4), TH = EAVE + 15;
     lmAt(new THREE.CylinderGeometry(3.4, 3.6, TH, 8).translate(tx, TH / 2, tz), LM_MAT({ map: winTex(sand, '#efe9db', 5, true) }), y);
-    lmAt(new THREE.CylinderGeometry(1.6, 3.4, 6, 8).translate(tx, TH + 3, tz), copper, y);
-    lmAt(new THREE.CylinderGeometry(1.4, 1.6, 4, 8).translate(tx, TH + 8, tz), copper, y);
-    lmAt(new THREE.ConeGeometry(1.5, 17, 8).translate(tx, TH + 18.5, tz), copper, y);
-    lmAt(new THREE.SphereGeometry(0.5, 10, 8).translate(tx, TH + 27.3, tz), LM_MAT({ color: C('#d9b44a') }), y); }
+    lmAt(new THREE.CylinderGeometry(3.9, 3.9, 0.6, 8).translate(tx, TH - 0.3, tz), trim, y);
+    lmAt(new THREE.SphereGeometry(3.2, 12, 10).scale(1, 0.9, 1).translate(tx, TH + 2.4, tz), copper, y);
+    lmAt(new THREE.CylinderGeometry(1.4, 1.7, 4, 8).translate(tx, TH + 6.6, tz), copperD, y);
+    lmAt(new THREE.SphereGeometry(1.7, 10, 8).translate(tx, TH + 9.3, tz), copper, y);
+    lmAt(new THREE.CylinderGeometry(0.9, 1.1, 2.6, 8).translate(tx, TH + 12, tz), copperD, y);
+    lmAt(new THREE.ConeGeometry(1.1, 15, 8).translate(tx, TH + 20.6, tz), copper, y);
+    lmAt(new THREE.SphereGeometry(0.5, 10, 8).translate(tx, TH + 28.4, tz), LM_MAT({ color: C('#d9b44a') }), y); }
 }
 
-/* Kulturværftet (AART, 2010): the culture yard in the old shipyard by the harbour, a long faceted glass hall on the old
-   brick shipyard buildings; M/S Museet for Søfart lies underground in the dry dock beside it. */
+/* Kulturværftet (AART, 2010): the culture yard in the old shipyard by the harbour: the restored red-brick shipyard halls
+   at the foot, and the long glass hall above with its faceted, folded roof of steel and glass. M/S Museet for Søfart lies
+   underground in the dry dock beside it. */
 function buildVaerftet(flat) {
-  const ring = ringOf(flat), [y, rise] = span(ring), H = 15 + rise;
-  const glass = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#7f98a6'; g.fillRect(0, 0, w, h); g.fillStyle = '#a9bfcb'; g.fillRect(0, 0, w, h * 0.45);
-    g.fillStyle = '#5b6770'; for (let k = 0; k <= 4; k++) { g.fillRect(k * w / 4 - 1, 0, 2, h); } g.fillRect(0, h / 2 - 1, w, 2); });
-  lmAt(wallGeo(ring, 0, H, 6, H / 2), LM_MAT({ map: glass }), y);
-  lmAt(capGeo(ring, H), LM_MAT({ color: C('#6a6f74') }), y);
-  lmAt(wallGeo(ring, 0, 3.2, 6, 3.2), LM_MAT({ map: winTex('#9d5a42', '#c8b9a2', 1, false) }), y);
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), H = 15 + rise, base = 5 + rise;
+  const glass = canvasTex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#b7cad4'); gr.addColorStop(1, '#6e8794'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#4f5b63'; for (let k = 0; k <= 4; k++) g.fillRect(k * w / 4 - 1, 0, 2, h); g.fillRect(0, h / 2 - 1, w, 2);
+    g.strokeStyle = '#5c6870'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h); g.lineTo(w / 2, 0); g.lineTo(w, h); g.stroke(); });
+  lmAt(wallGeo(ring, 0, base, 6, base), LM_MAT({ map: winTex('#a55c43', '#d3c4ab', 1, true) }), y);   // the old shipyard brick
+  lmAt(wallGeo(ring, base, H, 6, H - base), LM_MAT({ map: glass }), y);
+  // the folded roof: a row of shallow ridges across the hall, alternately high and low
+  const top = [], n = Math.max(3, Math.round(o.L / 9)), steel = LM_MAT({ color: C('#7a8086'), flatShading: true, side: THREE.DoubleSide });
+  for (let k = 0; k < n; k++) {
+    const u0 = o.u0 + o.L * k / n, u1 = o.u0 + o.L * (k + 1) / n, um = (u0 + u1) / 2, hi = H + (k % 2 ? 1.2 : 3.4), pos = [];
+    const P = (u, v, yy) => { const [x, z] = toW(o, u, v); return [x, yy, z]; };
+    for (const [aa, bb, cc] of [[P(u0, o.v0, H), P(u1, o.v0, H), P(um, (o.v0 + o.v1) / 2, hi)], [P(u1, o.v0, H), P(u1, o.v1, H), P(um, (o.v0 + o.v1) / 2, hi)], [P(u1, o.v1, H), P(u0, o.v1, H), P(um, (o.v0 + o.v1) / 2, hi)], [P(u0, o.v1, H), P(u0, o.v0, H), P(um, (o.v0 + o.v1) / 2, hi)]]) pos.push(...aa, ...bb, ...cc);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); top.push(g);
+  }
+  for (const g of top) lmAt(g, steel, y);
+  lmAt(capGeo(ring, H - 0.2), LM_MAT({ color: C('#6a6f74') }), y);
 }
 
 /* Marienlyst Slot (1588, rebuilt 1759 in Louis Seize style): the pale yellow summer palace above the Øresund with white
-   pilasters and a dark hipped roof. */
+   pilasters, a white cornice and a blue-grey slate hipped roof. */
 function buildMarienlyst(flat) {
   const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 12 + rise;
-  lmAt(wallGeo(ring, 0, EAVE, 4.2, EAVE / 2), LM_MAT({ map: winTex('#e5cf8c', '#f6efdd', 1, false) }), y);
-  lmAt(capGeo(ring, EAVE), LM_MAT({ color: C('#e5cf8c') }), y);
-  lmAt(hipRoof(o, EAVE, Math.min(7, o.W * 0.45)), LM_MAT({ color: C('#585b61'), flatShading: true, side: THREE.DoubleSide }), y);
+  const face = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#e6cf8a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, w * 0.1, h); g.fillRect(w * 0.9, 0, w * 0.1, h);   // pilasters
+    g.fillRect(0, h * 0.48, w, h * 0.03);
+    for (const fy of [0.14, 0.58]) { g.fillStyle = '#f7f1e2'; g.fillRect(w * 0.3, h * fy - 2, w * 0.4, h * 0.28 + 4); g.fillStyle = '#3b434b'; g.fillRect(w * 0.34, h * fy, w * 0.32, h * 0.28); g.fillStyle = '#f7f1e2'; g.fillRect(w * 0.49, h * fy, w * 0.02, h * 0.28); }
+    g.fillStyle = '#d7bf7a'; g.fillRect(0, h * 0.93, w, h * 0.07); });
+  lmAt(wallGeo(ring, 0, EAVE, 4.2, EAVE), LM_MAT({ map: face }), y);
+  lmAt(wallGeo(scaleRing(ring, 1.012), EAVE - 0.7, EAVE, 10, 10), LM_MAT({ color: C('#f7f1e2') }), y);
+  lmAt(capGeo(ring, EAVE), LM_MAT({ color: C('#e6cf8a') }), y);
+  lmAt(hipRoof(o, EAVE, Math.min(7, o.W * 0.45)), LM_MAT({ color: C('#6b7380'), flatShading: true, side: THREE.DoubleSide }), y);
+}
+
+/* Sankt Olai Domkirke: Helsingør Cathedral, the late-Gothic red-brick church in the old town (finished 1559), a long nave
+   under a steep tiled roof and the west tower with its slender copper spire (1904), floodlit green over the roofs. */
+function buildOlai(flat) {
+  const ring = ringOf(flat), o = obbOf(ring), [y, rise] = span(ring), EAVE = 14 + rise;
+  const brick = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#a5503a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+    g.fillStyle = '#e9e0cf'; g.beginPath(); g.moveTo(w * 0.34, h * 0.86); g.lineTo(w * 0.34, h * 0.34); g.lineTo(w * 0.5, h * 0.16); g.lineTo(w * 0.66, h * 0.34); g.lineTo(w * 0.66, h * 0.86); g.fill();   // pointed Gothic window
+    g.fillStyle = '#3f474f'; g.beginPath(); g.moveTo(w * 0.38, h * 0.84); g.lineTo(w * 0.38, h * 0.35); g.lineTo(w * 0.5, h * 0.2); g.lineTo(w * 0.62, h * 0.35); g.lineTo(w * 0.62, h * 0.84); g.fill();
+    g.fillStyle = '#e9e0cf'; g.fillRect(w * 0.49, h * 0.25, w * 0.02, h * 0.6); g.fillStyle = '#7e3a2a'; g.fillRect(0, h * 0.94, w, h * 0.06); });
+  const plain = LM_MAT({ color: C('#a5503a') }), tile = LM_MAT({ color: C('#8e4b3a'), flatShading: true }), copper = LM_MAT({ color: C('#7db39a'), flatShading: true });
+  lmAt(wallGeo(ring, 0, EAVE, 6, EAVE), LM_MAT({ map: brick }), y);
+  lmAt(capGeo(ring, EAVE), plain, y);
+  const sgn = o.ux > 0 ? -1 : 1, T = Math.min(10, o.W * 0.55), ue = sgn < 0 ? o.u0 : o.u1, tu = ue - sgn * T / 2, vm = (o.v0 + o.v1) / 2;
+  const [tx, tz] = toW(o, tu, vm), nl = o.L - T, nu = sgn < 0 ? (o.u0 + T + o.u1) / 2 : (o.u0 + o.u1 - T) / 2, [nx, nz] = toW(o, nu, vm);
+  const gableGeo2 = (L, W, RH) => { const s2 = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, RH)]); const g = new THREE.ExtrudeGeometry(s2, { depth: L, bevelEnabled: false }); g.translate(0, 0, -L / 2); g.rotateY(Math.PI / 2); return g; };
+  lmAt(gableGeo2(nl, o.W * 0.98, 12).rotateY(o.ry).translate(nx, EAVE, nz), tile, y);
+  const TH = 30 + rise, tTex = canvasTex(64, 256, (g, w, h) => {
+    g.fillStyle = '#a5503a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+    g.fillStyle = '#3f474f'; for (const x0 of [0.2, 0.56]) { g.beginPath(); g.moveTo(w * x0, h * 0.22); g.lineTo(w * x0, h * 0.1); g.lineTo(w * (x0 + 0.12), h * 0.05); g.lineTo(w * (x0 + 0.24), h * 0.1); g.lineTo(w * (x0 + 0.24), h * 0.22); g.fill(); }
+    g.fillStyle = '#e9e0cf'; for (let k = 0; k < 6; k++) g.fillRect(w * (k / 6 + 0.03), h * 0.26, w * 0.1, h * 0.02);   // a blind-arch frieze
+    g.fillStyle = '#7e3a2a'; g.fillRect(0, h * 0.96, w, h * 0.04); });
+  const tm = LM_MAT({ map: tTex });
+  lmAt(new THREE.BoxGeometry(T, TH, T).rotateY(o.ry).translate(tx, TH / 2, tz), [tm, tm, plain, plain, tm, tm], y);
+  lmAt(new THREE.ConeGeometry(T * 0.66, 5, 4).rotateY(Math.PI / 4 - o.ry).translate(tx, TH + 2.5, tz), copper, y);
+  lmAt(new THREE.CylinderGeometry(T * 0.2, T * 0.26, 4, 8).translate(tx, TH + 6.5, tz), copper, y);
+  lmAt(new THREE.ConeGeometry(T * 0.2, 20, 8).translate(tx, TH + 18.5, tz), copper, y);
+  lmAt(new THREE.SphereGeometry(0.45, 10, 8).translate(tx, TH + 28.8, tz), LM_MAT({ color: C('#d9b44a') }), y);
 }
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
@@ -1309,7 +1421,7 @@ function applyLang() {
   $$('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
   $$('.race button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.race === RACE)));
   $$('[data-t]').forEach((el) => { el.textContent = T(el.dataset.t); });
-  $('#h1').textContent = TEXT[LANG].title[RACE];
+  $('#h1').innerHTML = TEXT[LANG].title[RACE];   // our own fixed text: 'Royal Run<br><span class="place">Helsingør</span>'
   $('#dist').textContent = `${distTxt()} km`;
   $$('.race button').forEach((b) => { b.textContent = TEXT[LANG].race[b.dataset.race]; });
   $('#courseP').textContent = T(RACE === 'm' ? 'course.m' : 'course.h2');
@@ -1441,7 +1553,7 @@ async function main() {
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) await loadTerrain(route.terrain);
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);

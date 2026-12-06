@@ -195,9 +195,18 @@
   .facts li + li::before { content: ' · '; }
   .card h2 { text-transform: uppercase; font-weight: 900; letter-spacing: -.01em; font-size: 22px; background: #29235c; color: #fff; }
   .card { border-radius: 4px; }
-  .wm { background: #29235c; padding: 9px 13px; border-radius: 2px; }
-  .wm b { display: flex; flex-direction: column; color: #fff; font-weight: 900; text-transform: uppercase; font-size: 19px; line-height: .95; letter-spacing: -.01em; }
-  .wm b i { font-style: normal; font-weight: 600; text-transform: none; font-size: 12px; letter-spacing: 0; color: #cadada; margin-top: 3px; }
+  /* the wordmark in the style of the Royal Run '26 town lockup: ROYAL RUN stacked, a light '26, a thin rule, the castle and the town (no crown: that is Royal Run's own mark) */
+  .wm { background: #29235c; padding: 10px 14px; border-radius: 0; flex-direction: row; align-items: center; gap: 11px; }
+  .wm small { display: none; }
+  .wm .rr { display: flex; align-items: flex-end; gap: 3px; }
+  .wm .rr b { font: 900 21px/.84 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: -.01em; color: #fff; }
+  .wm .rr em { font: 300 25px/.8 'Montserrat', sans-serif; font-style: normal; color: #fff; letter-spacing: -.02em; }
+  .wm .bar { width: 1.5px; align-self: stretch; background: #fff; }
+  .wm .town { display: flex; flex-direction: column; color: #fff; line-height: 1.05; }
+  .wm .town svg { width: 34px; height: 21px; margin-bottom: 3px; }
+  .wm .town b { font: 800 13px/1.05 'Montserrat', sans-serif; }
+  .wm .town small { display: block; font: 800 12px/1.1 'Montserrat', sans-serif; color: #fff; }
+  .hero h1 .place { color: #c1cbcb; }      /* the town in the pale mint-grey of the Royal Run palette */
   .topbar .sketch { border-radius: 2px !important; border: 1.5px solid #29235c !important; color: #29235c !important; background: #dfeaea !important; }
   .chnav button.on, .lang button[aria-pressed="true"] { background: #29235c; color: #fff; }
   #playBtn { background: #29235c; } #playBtn:hover { background: #1d1945; }
@@ -226,7 +235,7 @@
 { "imports": { "three": "./vendor/three.module.min.js" } }
 </script>
 
-<div class="wm" aria-hidden="true"><b>Royal Run<i>Helsingør</i></b><small data-t="kicker"></small></div>
+<div class="wm" aria-hidden="true"><span class="rr"><b>Royal<br>Run</b><em>&rsquo;26</em></span><span class="bar"></span><span class="town"><svg viewBox="0 0 64 40" aria-hidden="true"><path fill="#fff" d="M2 40V22h3v-3h3v-3h3v-3h3v3h3v3h3v3h3V14h4v-3l2-1v-4l2-4 2 4v4l2 1v3h4v8h7v-2h3v2h3v18Z"/><path fill="#29235c" d="M6 29h3v4H6zm5 0h3v4h-3zm5 0h3v4h-3zm7 1h2v3h-2zm5 0h2v3h-2zm5 0h2v3h-2zm5 0h2v3h-2zm5 0h2v3h-2zm5 0h2v3h-2zm-25-9h2v3h-2zm4 0h2v3h-2zM28 37a2 2 0 0 1 4 0v3h-4Zm-19 0a1.5 1.5 0 0 1 3 0v3H9Zm44 0a1.5 1.5 0 0 1 3 0v3h-3Z"/></svg><b>Helsingør</b><small>25. maj</small></span><small data-t="kicker"></small></div>
 <div id="loading"><div class="ring"></div><span data-t="loading">Bygger Helsingør</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
@@ -301,6 +310,6 @@
   <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

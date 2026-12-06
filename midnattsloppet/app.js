@@ -153,7 +153,36 @@ function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the
   const e = Math.min(x - WIN[0], WIN[1] - x, z - WIN[2], WIN[3] - z);
   return Math.max(0, v) * smooth(clamp(e / 600, 0, 1));
 }
-const terrainH = (x, z) => terrainRaw(x, z) * EXAG;
+let PADS = []; const PAD_EDGE = 16;     // level pads under the hand-built landmarks (see setPads)
+function padDist(p, ring) {        // 0 inside the ring, else the distance to its edge
+  let ins = false, best = 1e18;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i];
+    if ((bz > p[1]) !== (az > p[1]) && p[0] < (ax - bx) * (p[1] - bz) / (az - bz) + bx) ins = !ins;
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / L));
+    best = Math.min(best, Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz));
+  }
+  return ins ? 0 : best;
+}
+function terrainPadded(x, z) {
+  let v = terrainRaw(x, z);
+  for (const pd of PADS) {
+    if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
+    const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
+    const w = smooth(1 - d / PAD_EDGE); v = v + (pd.h - v) * w;
+  }
+  return v;
+}
+function setPads(models) {         // one pad per hand-built landmark footprint
+  PADS = [];
+  for (const flat of (models && models.replace) || []) {
+    const ring = ringOf(flat); if (ring.length < 3) continue;
+    const c = centroid(ring), hs = [...ring, c].map(([x, z]) => terrainRaw(x, z)), h = hs.reduce((a, b) => a + b, 0) / hs.length;
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    PADS.push({ ring, h, b: [Math.min(...xs) - PAD_EDGE, Math.max(...xs) + PAD_EDGE, Math.min(...zs) - PAD_EDGE, Math.max(...zs) + PAD_EDGE] });
+  }
+}
+const terrainH = (x, z) => terrainPadded(x, z) * EXAG;
 function terrainN(x, z, o) {      // slope shading, softened (half way to flat) so exaggerated hills read without dark smudges
   const e = 5, gx = (terrainH(x + e, z) - terrainH(x - e, z)) / (2 * e), gz = (terrainH(x, z + e) - terrainH(x, z - e)) / (2 * e); return o.set(-gx * 0.55, 1, -gz * 0.55).normalize();
 }
@@ -1440,7 +1469,7 @@ async function main() {
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) await loadTerrain(route.terrain);
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); }
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);
