@@ -192,12 +192,13 @@
   .hero .kicker { visibility: hidden; height: 0; margin: 0 !important; overflow: hidden; }
   .facts { display: block; font: 600 15px/1.6 var(--sans); color: #e6e3ee; }
   .facts li { display: inline; background: none !important; box-shadow: none !important; padding: 0 !important; color: #e6e3ee !important; font: inherit !important; }
-  .facts li + li::before { content: ' · '; color: #8b96ff; }
+  .facts li { display: block !important; } .facts li + li::before { content: none !important; }
   .card { border: 1px solid rgba(255,255,255,.08); }
   .card h2 { font-size: 28px; letter-spacing: .01em; color: #fff; border-bottom: 3px solid #8b96ff; }
   .card p { color: #c9c6d6; }
-  .wm { background: #11131b; border: 2px solid #fff; padding: 7px 12px; }
-  .wm b { color: #fff; font-size: 22px; letter-spacing: .01em; }
+  .wm { background: none; border: 0; padding: 0; box-shadow: none; border-radius: 0; }
+  .wm img { display: block; width: 168px; height: auto; } .wm small { display: none; }
+  @media (max-width: 860px) { .wm img { width: 120px; } }
   .topbar .sketch { background: rgba(17,19,27,.85) !important; border-color: #8b96ff !important; color: #c9cfff !important; }
   .chnav button.on, .lang button[aria-pressed="true"] { background: #e9e6f2; color: #11131b; }
   #playBtn { background: #e9e6f2; color: #11131b; } #playBtn:hover { background: #fff; }
@@ -240,7 +241,7 @@
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
 
-<div class="wm" aria-hidden="true"><b>Midnattsloppet</b><small data-t="kicker"></small></div>
+<div class="wm" aria-hidden="true"><img src="./data/logo.png" alt="Midnattsloppet" width="168" height="44"><small data-t="kicker"></small></div>
 <div id="loading"><div class="ring"></div><span data-t="loading">Bygger Södermalm</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
@@ -321,9 +322,9 @@
 
 <footer>
   <p data-t="footer"></p>
-  <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
+  <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

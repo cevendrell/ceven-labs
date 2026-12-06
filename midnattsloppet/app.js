@@ -29,7 +29,6 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 const FOCUS = {
-  eriksdal: { g: 'eriksdal', r: 75, ty: 8, R: 270, Y: 150 },
   moske: { g: 'moske', r: 40, ty: 14, R: 175, Y: 105 },
   katarina: { g: 'katarina', r: 50, ty: 30, R: 220, Y: 135 },
   sofia: { g: 'sofia', r: 60, ty: 30, R: 230, Y: 140 },
@@ -44,7 +43,7 @@ function setupDwells() {
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
     follow(o.d); o.tIn = wantTgt.clone(); let pIn = wantPos.clone();
-    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P; o.tIn = T; pv.chained = true; } }
+    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P.lerp(pIn, 0.5); pv.chained = true; } }
     o.aIn = Math.atan2(pIn.z - o.z, pIn.x - o.x); o.rIn = Math.hypot(pIn.x - o.x, pIn.z - o.z); o.yIn = pIn.y;
     follow(Math.min(R.len, o.d + LEAVE)); const aOut = Math.atan2(wantPos.z - o.z, wantPos.x - o.x);
     const turn = Math.atan2(Math.sin(aOut - o.aIn), Math.cos(aOut - o.aIn));
@@ -594,12 +593,14 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
-    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
-    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+  { // trees inside or within 10 m of a hand-built landmark (a crown is up to ~13 m across) and trees in the water are left out
+    const rr = [], gap = [];
+    for (const r of models.replace || []) { rr.push(ringOf(r)); gap.push(10); }
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) { rr.push(r); gap.push(0); } }
+    const bb = rr.map((r, k) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs) - gap[k], Math.max(...xs) + gap[k], Math.min(...zs) - gap[k], Math.max(...zs) + gap[k]]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
       for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
-        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && (gap[k] ? padDist([x, z], r) < gap[k] : pip(x, z, r)))) keep.push(a[i], a[i + 1]); }
       city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
@@ -714,16 +715,21 @@ const lit = (o) => {
    white, some old sodium orange, some cool LED. */
 function buildLamps(flat) {
   const n = flat.length / 2, pos = [], cols = [], colAt = (k) => { const r = hash(k * 7 + 3); return C(r < 0.22 ? '#ffa45a' : r < 0.82 ? '#ffd29e' : '#d6e2ff'); };
-  const pool = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
-  const pm = new THREE.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pm, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+  // the pool of light under each lamp: a soft gaussian falloff, laid on the ground as a small draped grid (a flat quad cut
+  // through the sloping streets in jagged shards); pools that meet add up smoothly
+  const pool = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (let k = 0; k <= 10; k++) { const t = k / 10; r.addColorStop(t, `rgba(255,255,255,${(Math.exp(-t * t * 4.2) * (1 - t)).toFixed(3)})`); }
+    g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const G = 4, pp = [], pu = [], pc = [], pi = [];
   for (let k = 0; k < n; k++) {
-    const x = flat[2 * k], z = flat[2 * k + 1], y = Math.max(gnd(x, z), gnd(x + 8, z), gnd(x - 8, z), gnd(x, z + 8), gnd(x, z - 8)) + 0.4, sz = 32 + hash(k * 3) * 12;
-    M.compose(V.set(x, y, z), Q, S.set(sz, 1, sz)); pools.setMatrixAt(k, M);
-    const c = colAt(k); pools.setColorAt(k, c.clone().multiplyScalar(0.36));
-    pos.push(x, y + 7, z); cols.push(c.r * 0.7, c.g * 0.7, c.b * 0.7);
+    const x = flat[2 * k], z = flat[2 * k + 1], sz = 34 + hash(k * 3) * 12, c = colAt(k).multiplyScalar(0.34), b = pp.length / 3;
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const px = x + (i / G - 0.5) * sz, pz = z + (j / G - 0.5) * sz; pp.push(px, gnd(px, pz) + 0.9, pz); pu.push(i / G, j / G); pc.push(c.r, c.g, c.b); }
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = b + j * (G + 1) + i; pi.push(a, a + G + 1, a + 1, a + 1, a + G + 1, a + G + 2); }
+    const cc = colAt(k); pos.push(x, gnd(x, z) + 7, z); cols.push(cc.r * 0.7, cc.g * 0.7, cc.b * 0.7);
   }
-  pools.renderOrder = 4; scene.add(pools);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); pg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3)); pg.setIndex(pi);
+  const pools = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: pool, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  pools.renderOrder = 4; pools.frustumCulled = false; scene.add(pools);
   const glow = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
@@ -1421,13 +1427,13 @@ function fitDist() {      // camera distance that fits the whole course beside t
   const W = innerWidth, H = innerHeight, card = RECT.explore || { left: W * 0.6 };
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  return 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  return 1.62 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
 }
 function birdsEye() {      // the whole course from above (tilted ~7 degrees), north at the top, fitted to the space beside the card
   const W = innerWidth, H = innerHeight, card = RECT.explore;
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  const D = 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  const D = 1.62 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
   wantTgt.set((RBOX[0] + RBOX[1]) / 2 + PAN.x, 0, (RBOX[2] + RBOX[3]) / 2 + PAN.z);
   wantPos.set(wantTgt.x, D * Math.cos(0.12), wantTgt.z + D * Math.sin(0.12));
 }
@@ -1455,8 +1461,14 @@ function chapterState(ch, now) {
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = prev.chained ? 0 : smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
-        wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
+        const nx = prev.chained ? DW[DW.indexOf(prev) + 1] : null;
+        dwellPose(prev, 1, _fp, _ft); follow(d);
+        if (nx) {          // between two close pauses: half way back towards the runners' view, eyes on the pointer; the next pause starts there
+          const t = clamp((d - prev.d) / Math.max(1, nx.d - prev.d), 0, 1);
+          wantPos.lerpVectors(_fp, wantPos, 0.5 * smooth(t)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp(t * 2.5, 0, 1)));
+        } else {           // after a pause: turn to the runners within ~130 m, pull back over the whole hand-back
+          wantPos.lerpVectors(_fp, wantPos, smooth((d - prev.d) / LEAVE)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp((d - prev.d) / (LEAVE * 0.3), 0, 1)));
+        }
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
       else if (p < HOLD) {     // the start: the stadium and the arch on Stadionvej, the stadium highlighted, then easing down into the runners' view
@@ -1669,7 +1681,7 @@ function updateProfiles() {
     if (!cur) continue;
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
     const show = p.hover >= 0 || (PROF_KM >= 0 && PROF_KM < 90);
-    p.pv.textContent = show ? `km ${fmtDec(km)} · ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
+    p.pv.textContent = show ? `${fmtDec(km)} km, ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
   }
 }
 
@@ -1720,16 +1732,17 @@ function useRace(k) {
 }
 let NIGHT_ROUTE = null, HALO = null;
 function buildHalo() {
-  const n = R.n, W = 24, S = 6, pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2);
+  // draped across its width (nine points following the ground), so the glow lies on the street instead of cutting through it
+  const n = R.n, W = 24, S = 6, NS = 9, pos = new Float32Array(n * NS * 3), dist = new Float32Array(n * NS), side = new Float32Array(n * NS);
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    for (let s = 0; s < 2; s++) {
-      const sg = s ? 1 : -1, k = i * 2 + s, x = R.x[i] - dz * W * sg, z = R.z[i] + dx * W * sg;
-      pos[k * 3] = x; pos[k * 3 + 1] = Math.max(liftAt(x, z), liftAt(R.x[i], R.z[i])) + 0.9; pos[k * 3 + 2] = z; dist[k] = i * R.step; side[k] = sg;
+    for (let s = 0; s < NS; s++) {
+      const sg = s / (NS - 1) * 2 - 1, k = i * NS + s, x = R.x[i] - dz * W * sg, z = R.z[i] + dx * W * sg;
+      pos[k * 3] = x; pos[k * 3 + 1] = liftAt(x, z) + 1.1; pos[k * 3 + 2] = z; dist[k] = i * R.step; side[k] = sg;
     }
   }
-  const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const idx = []; for (let i = 0; i < n - 1; i++) for (let s = 0; s < NS - 1; s++) { const a = i * NS + s, c = a + NS; idx.push(a, c, a + 1, a + 1, c, c + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aS', new THREE.BufferAttribute(side, 1)); g.setIndex(idx);
   const m = new THREE.ShaderMaterial({ uniforms: { uReveal: NIGHT.uReveal, uCol: NIGHT.uRouteCol, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,

@@ -116,7 +116,7 @@ const PAL = {   // Kolding Half: the logo and route orange #FA6D06 (koldinghalf.
   // dark theme (7 Dec 2026), after koldinghalf.dk's charcoal #2A2A2A footer: a dark map, the orange course on top
   skyTop: '#25272b', skyHorizon: '#34332f', fog: '#2a2a2a',
   land: '#3a3834', green: '#45523b', water: '#2a3b46', pier: '#4a4741', beach: '#4b473e',
-  road: ['#66625b', '#5f5b55', '#58554f', '#514e49'],
+  road: ['#625e58', '#5e5a54', '#5a5650', '#56524d'],
   wall: '#8f877d', roofFlat: '#5f5a53', roofTile: '#8c5443', roofSlate: '#4f4d4b',
   tree: ['#4d6a3c', '#435f35', '#577347', '#3b5530'],
 };
@@ -379,15 +379,15 @@ function buildGround(city) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000).rotateX(-Math.PI / 2), lambert(PAL.water, 0, true));   // sea under everything: land polygons from the coastline sit on top
   sea.position.y = -0.4; scene.add(sea);
   add(TER ? terrainGround() : polyGeometry(city.land, u, 0), lambert(PAL.land, -1, true));
-  add(polyGeometry(city.beach, u, 0.08), lambert(PAL.beach, -2));
-  add(polyGeometry(city.green, u, 0.1), lambert(PAL.green, -2));
-  add(polyGeometry(city.railArea, u, 0.12), lambert('#d3cbbd', -2));
-  add(polyGeometry(city.water, u, 0.2), lambert(PAL.water, -3));
-  add(ribbonGeometry(city.rivers, u, 7, 0.2), lambert(PAL.water, -3));
-  add(polyGeometry(city.pier, u, 0.25), lambert(PAL.pier, -3));
+  add(polyGeometry(city.beach, u, 0.15), lambert(PAL.beach, -2));
+  add(polyGeometry(city.green, u, 0.25), lambert(PAL.green, -2));
+  add(polyGeometry(city.railArea, u, 0.35), lambert('#45423d', -2));
+  add(polyGeometry(city.water, u, 0.45), lambert(PAL.water, -3));
+  add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
+  add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
-  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.28 + (3 - k) * 0.02), lambert('#d6ccbb', -4 - (3 - k)));
-  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.3 + (3 - k) * 0.02), lambert(PAL.road[k], -4 - (3 - k)));
+  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.62 + (3 - k) * 0.14), lambert('#4b4842', -4 - (3 - k)));
+  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.7 + (3 - k) * 0.14), lambert(PAL.road[k], -4 - (3 - k)));
   const track = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#9a9086'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(60,50,40,.18)' : 'rgba(255,255,255,.14)'; g.fillRect(hash(i) * w, hash(i + 999) * h, 2, 2); }
@@ -397,7 +397,7 @@ function buildGround(city) {
   });
   track.wrapS = THREE.ClampToEdgeWrapping;
   const tmat = () => withFade(new THREE.MeshLambertMaterial({ map: track, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }));
-  add(trackGeometry(city.rail, u, 3.4, 0.42), tmat());
+  add(trackGeometry(city.rail, u, 3.4, 1.4), tmat());
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
@@ -416,7 +416,7 @@ function buildRegion([x0, x1, z0, z1]) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.PlaneGeometry((x1 - x0) * 3, (z1 - z0) * 3).rotateX(-Math.PI / 2);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), 1 - (p.getZ(i) + cz - z0) / (z1 - z0));   // picture row 0 = north
-  const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
+  m.depthTest = false; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
 }
 
 /* ── buildings ────────────────────────────────────────────────────────── */
@@ -534,12 +534,14 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
-    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
-    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+  { // trees inside or within 10 m of a hand-built landmark (a crown is up to ~13 m across) and trees in the water are left out
+    const rr = [], gap = [];
+    for (const r of models.replace || []) { rr.push(ringOf(r)); gap.push(10); }
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) { rr.push(r); gap.push(0); } }
+    const bb = rr.map((r, k) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs) - gap[k], Math.max(...xs) + gap[k], Math.min(...zs) - gap[k], Math.max(...zs) + gap[k]]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
       for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
-        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && (gap[k] ? padDist([x, z], r) < gap[k] : pip(x, z, r)))) keep.push(a[i], a[i + 1]); }
       city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
@@ -1311,8 +1313,14 @@ function chapterState(ch, now) {
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
-        wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
+        const nx = prev.chained ? DW[DW.indexOf(prev) + 1] : null;
+        dwellPose(prev, 1, _fp, _ft); follow(d);
+        if (nx) {          // between two close pauses: half way back towards the runners' view, eyes on the pointer; the next pause starts there
+          const t = clamp((d - prev.d) / Math.max(1, nx.d - prev.d), 0, 1);
+          wantPos.lerpVectors(_fp, wantPos, 0.5 * smooth(t)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp(t * 2.5, 0, 1)));
+        } else {           // after a pause: turn to the runners within ~130 m, pull back over the whole hand-back
+          wantPos.lerpVectors(_fp, wantPos, smooth((d - prev.d) / LEAVE)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp((d - prev.d) / (LEAVE * 0.3), 0, 1)));
+        }
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
       else if (p < HOLD) {     // the start: the stadium and the arch on Stadionvej, the stadium highlighted, then easing down into the runners' view

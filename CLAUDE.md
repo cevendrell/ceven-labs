@@ -44,6 +44,9 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   Swedish first, Anton + Montserrat; the organiser's 2027 GPX), Royal Run Helsingør 2026 (Montserrat, indigo; course
   reconstructed from Royal Run's description). Built by `Races/<race>/build/scripts/make_cevenlabs_page.py` from each
   race's site/ (rebuild with make_site.sh first); do not hand-edit. Bump VERSION in that script when app.js changes.
+- `reykjavik-marathon/` — UNLISTED concept sketch of the Reykjavík Marathon half (Dec 2026; Barlow swapped for the hosted
+  Inter Tight, three.js served locally). Built by `Races/reykjavik-marathon-2027/build/scripts/make_cevenlabs_page.py` from
+  that race's site/ (no make_site.sh there: the site files are edited in place); do not hand-edit.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.

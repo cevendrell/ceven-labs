@@ -38,7 +38,7 @@ function setupDwells() {
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
     follow(o.d); o.tIn = wantTgt.clone(); let pIn = wantPos.clone();
-    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P; o.tIn = T; pv.chained = true; } }
+    { const pv = DW[DW.indexOf(o) - 1]; if (pv && o.d - pv.d < LEAVE) { const P = new THREE.Vector3(), T = new THREE.Vector3(); dwellPose(pv, 1, P, T); pIn = P.lerp(pIn, 0.5); pv.chained = true; } }
     o.aIn = Math.atan2(pIn.z - o.z, pIn.x - o.x); o.rIn = Math.hypot(pIn.x - o.x, pIn.z - o.z); o.yIn = pIn.y;
     follow(Math.min(R.len, o.d + LEAVE)); const aOut = Math.atan2(wantPos.z - o.z, wantPos.x - o.x);
     const turn = Math.atan2(Math.sin(aOut - o.aIn), Math.cos(aOut - o.aIn));
@@ -76,11 +76,11 @@ try { const v = localStorage.getItem('rrh-race'); if (v && DISTS[v]) RACE = v; }
 const fmtDec = (n, d = 1) => (LANG === 'da' ? n.toFixed(d).replace('.', ',') : n.toFixed(d));
 const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d % 1 ? 1 : 0); };   // 21,1 km and 10 km, as races write them
 const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));               // the finish shows the exact race distance
-const stopName = (s) => (s.kind === 'start' ? 'Start · Ny Kronborgvej' : sight(s));       // the stop list names the start venue; its map label keeps the street
+const stopName = (s) => sight(s);       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
     'prof.h': 'Højdeprofil',
-    loading: 'Bygger Helsingør', kicker: 'Konceptskitse · Ruten 2026',
+    loading: 'Bygger Helsingør', kicker: 'Konceptskitse, ruten 2026',
     nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
     title: { m: 'Royal Run<br><span class="place">Helsingør</span>' }, race: { m: '10 km' },
     sub: 'Kongens møde med danskerne: en motionsfest i kondisko fra Kronborg, langs Øresund og hjem gennem byen.', big: ['', ''],
@@ -95,7 +95,7 @@ const TEXT = {
   },
   en: {
     'prof.h': 'Elevation',
-    loading: 'Building Helsingør', kicker: 'Concept sketch · The 2026 course',
+    loading: 'Building Helsingør', kicker: 'Concept sketch, the 2026 course',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { m: 'Royal Run<br><span class="place">Helsingør</span>' }, race: { m: '10 km' },
     sub: 'The King meets the Danes: a fun run in trainers from Kronborg, along the Øresund and home through the town.', big: ['', ''],
@@ -535,12 +535,14 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
-  { const rr = (models.replace || []).map((r) => scaleRing(ringOf(r), 1.3));   // trees inside hand-built landmarks and in the water are left out
-    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) rr.push(r); }
-    const bb = rr.map((r) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+  { // trees inside or within 10 m of a hand-built landmark (a crown is up to ~13 m across) and trees in the water are left out
+    const rr = [], gap = [];
+    for (const r of models.replace || []) { rr.push(ringOf(r)); gap.push(10); }
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) { rr.push(r); gap.push(0); } }
+    const bb = rr.map((r, k) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs) - gap[k], Math.max(...xs) + gap[k], Math.min(...zs) - gap[k], Math.max(...zs) + gap[k]]; });
     if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
       for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
-        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && pip(x, z, r))) keep.push(a[i], a[i + 1]); }
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && (gap[k] ? padDist([x, z], r) < gap[k] : pip(x, z, r)))) keep.push(a[i], a[i + 1]); }
       city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
@@ -1329,8 +1331,14 @@ function chapterState(ch, now) {
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = prev.chained ? 0 : smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
-        wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
+        const nx = prev.chained ? DW[DW.indexOf(prev) + 1] : null;
+        dwellPose(prev, 1, _fp, _ft); follow(d);
+        if (nx) {          // between two close pauses: half way back towards the runners' view, eyes on the pointer; the next pause starts there
+          const t = clamp((d - prev.d) / Math.max(1, nx.d - prev.d), 0, 1);
+          wantPos.lerpVectors(_fp, wantPos, 0.5 * smooth(t)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp(t * 2.5, 0, 1)));
+        } else {           // after a pause: turn to the runners within ~130 m, pull back over the whole hand-back
+          wantPos.lerpVectors(_fp, wantPos, smooth((d - prev.d) / LEAVE)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp((d - prev.d) / (LEAVE * 0.3), 0, 1)));
+        }
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
       else if (p < HOLD) {     // the start: the stadium and the arch on Stadionvej, the stadium highlighted, then easing down into the runners' view
@@ -1543,7 +1551,7 @@ function updateProfiles() {
     if (!cur) continue;
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
     const show = p.hover >= 0 || (PROF_KM >= 0 && PROF_KM < 90);
-    p.pv.textContent = show ? `km ${fmtDec(km)} · ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
+    p.pv.textContent = show ? `${fmtDec(km)} km, ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
   }
 }
 

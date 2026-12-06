@@ -192,7 +192,7 @@
   .hero .kicker { visibility: hidden; height: 0; margin: 0 !important; overflow: hidden; }
   .facts { display: block; font: 700 15px/1.6 var(--sans); color: #29235c; }
   .facts li { display: inline; background: none !important; box-shadow: none !important; padding: 0 !important; color: #29235c !important; font: inherit !important; }
-  .facts li + li::before { content: ' · '; }
+  .facts li { display: block !important; } .facts li + li::before { content: none !important; }
   .card h2 { text-transform: uppercase; font-weight: 900; letter-spacing: -.01em; font-size: 22px; background: #29235c; color: #fff; }
   .card { border-radius: 4px; }
   /* the wordmark in the style of the Royal Run '26 town lockup: ROYAL RUN stacked, a light '26, a thin rule, the castle and the town (no crown: that is Royal Run's own mark) */
@@ -307,9 +307,9 @@
 
 <footer>
   <p data-t="footer"></p>
-  <p class="by">Ceven Labs · Carlos Ebrahim Vendrell</p>
+  <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
