@@ -393,6 +393,9 @@ function buildGround(city) {
   sea.position.y = -0.4; scene.add(sea);
   add(TER ? terrainGround() : polyGeometry(city.land, u, 0), contour(lambert(PAL.land, -1, true)));
   add(polyGeometry(city.forest || [], u, 0.3), contour(lambert(PAL.forest, -2)));
+  { const F = city.fields || [], tones = ['#c4cd8c', '#b2c27b', '#d1d29d'];   // farm fields in late May: young crops in three greens (they meet the forest only at edges, so 0.3 m like it)
+    tones.forEach((t, k) => add(polyGeometry(F.filter((_, i) => i % 3 === k), u, 0.3), contour(lambert(t, -2)))); }
+  if ((city.tram || []).length) add(ribbonGeometry(city.tram, u, 1.6, 0.6), lambert('#93a45a', -2));   // tramlines across the fields
   add(polyGeometry(city.beach, u, 0.45), lambert(PAL.beach, -2));
   add(polyGeometry(city.green, u, 0.6), contour(lambert(PAL.green, -2)));
   add(polyGeometry(city.heath || [], u, 0.6), contour(lambert(PAL.heath, -2)));
