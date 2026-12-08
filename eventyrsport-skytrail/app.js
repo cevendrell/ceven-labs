@@ -1338,7 +1338,7 @@ function chapterState(ch, now) {
   for (const m of kmMarks) m.L.on = (!focus || leaving) && ch.id !== 'hero' && ch.id !== 'depots' && (!ex || LAYERS.km) && m.k <= litKm;
   const lap = R.lap2 < R.len && litKm > R.dToKm(R.lap2) && ch.id === 'course' ? 2 : 1;
   if (lapEl && lap !== lapShown) { lapShown = lap; lapEl.textContent = T(lap === 2 ? 'lap2' : 'lap1'); lapEl.classList.toggle('l2', lap === 2); }
-  PROF_KM = ch.id === 'hero' ? -1 : litKm;
+  PROF_KM = ch.id === 'hero' ? -1 : lead >= 0 ? R.dToKm(lead) : ch.id === 'course' ? Math.min(litKm, MARATHON) : litKm;   // the pointer's own km, not the stop list's 150 m look-ahead
   return { reveal, lead, km: (!ex || LAYERS.km) && ch.id !== 'depots', focus, focusW, depots: ch.id !== 'hero' && (!ex || LAYERS.depots) };
 }
 let depOnEl = null, noteOnEl = null, lapShown = 0; const lapEl = document.getElementById('lap');
@@ -1517,7 +1517,7 @@ function updateProfiles() {
   if (!ELEV) return;
   for (const p of PROF) {
     const km = clamp(p.hover >= 0 ? p.hover : PROF_KM, 0, MARATHON);
-    if (Math.abs(km - p.km) < 0.02) continue; p.km = km;
+    if (Math.abs(km - p.km) < 0.001) continue; p.km = km;
     const x = km / MARATHON * 300, e = elevAt(km), y = 62 - e / p.top * 54, cur = p.svg.querySelector('.cur'), dot = p.svg.querySelector('.dot'), done = p.svg.querySelector('.done');
     if (!cur) continue;
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
@@ -1591,7 +1591,7 @@ async function main() {
   pinLabel = addLabel(0, 40, 0, 'pin');
   buildNav(); buildProfiles(); useRace(RACE); onResize();
   overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
-  window.__dbg = { scene, camera, THREE };
+  window.__dbg = { scene, camera, THREE, liftAt, elevAt, get R() { return R; }, get PROF_KM() { return PROF_KM; }, get puck() { return leadPuck; } };
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
 }
@@ -1617,7 +1617,6 @@ function adaptQuality(dt) {
   if (np !== pr) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
 }
 function loop(now) {
-  updateProfiles();
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advancePlay(dt);
@@ -1625,7 +1624,7 @@ function loop(now) {
   if (playing && ch.id === 'course') ch.p = clamp((playY + innerHeight * 0.5 - (RECT.course.top + scrollY)) / courseSec.offsetHeight, 0, 1);
   const [fx, fy] = frameShift(ch);
   updateNav(ch.id);
-  const st = chapterState(ch, now);
+  const st = chapterState(ch, now); updateProfiles();   // same frame as the pointer
   for (const o of Object.values(COURSES)) if (o.k === RACE) o.depotGrp.visible = st.depots;
   const hf = ch.id === 'hero' ? (1 - smooth(clamp((ch.p - 0.25) / 0.3, 0, 1))).toFixed(3) : '0';
   const lift = MOBILE ? 0 : Math.max(0, Math.round(innerHeight - 14 - RECT.footer));          // keep the logo above the footer
