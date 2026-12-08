@@ -314,7 +314,7 @@ function buildSky() {
   sky.renderOrder = -10; scene.add(sky);
 }
 function lambert(hex, off = 0, fade = true) {
-  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off * 1.5, polygonOffsetUnits: off * 6 });
+  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off * 0.3, polygonOffsetUnits: off * 6 });
   return fade ? withFade(m) : m;
 }
 function upTri(pos, ax, az, bx, bz, cx, cz, y) {
@@ -734,13 +734,20 @@ function buildStadion(s) {
   // how deep the stands go at each point: to just inside the wall, the distances smoothed along the ring so the rows run
   // in even curves (the old rays straight to the jagged outline made them ripple)
   const base = sh(R1 + 3.2);
-  const hit = base.map((q) => { const d = rayRing([q[0], q[1]], [q[2], q[3]], out); return d === null ? 20 : d; });
+  const hit0 = base.map((q) => { const d = rayRing([q[0], q[1]], [q[2], q[3]], out); return d === null ? 1e9 : d; });
+  // a ray that slips past a jog in the outline lands on a far wall: cap every distance at its neighbours' median + 3 m
+  const hit = hit0.map((h, i) => { const w = []; for (let k = -6; k <= 6; k++) w.push(hit0[(i + k + N) % N]); w.sort((a, b) => a - b); return Math.min(h, w[6] + 3, 60); });
   const avg = (a, w) => a.map((_, i) => { let t = 0; for (let k = -w; k <= w; k++) t += a[(i + k + N) % N]; return t / (2 * w + 1); });
   const DS = avg(avg(hit, 14).map((v, i) => Math.min(v, hit[i])), 10).map((v) => Math.max(8, v - 0.9));
   const H0 = 2.7, HT = WALL - 1.2, STEPS = 18, rTop = R1 + 3.2;
   const P = (i, t, h) => { const q = base[i], d = t * DS[i]; return [q[0] + q[2] * d, h, q[1] + q[3] * d]; };
   const ringT = (t, h) => base.map((_, i) => P(i, t, h));
-  const grand = base.map((q) => uOf(q) > uT);                                         // the rows between the towers
+  const grand = base.map((q) => uOf(q) > uT);
+  UNDER_STAND = (x, z) => {               // under the stand: inside the outer wall, outside the track (the ribbon hides there)
+    if (!pip(x, z, out)) return false;
+    const dx = x - c[0], dz = z - c[1], u = dx * ux + dz * uz, v = -dx * uz + dz * ux, r = R1 + 1.2;
+    return Math.abs(u) <= A ? Math.abs(v) > r : Math.hypot(Math.abs(u) - A, v) > r;
+  };                                         // the rows between the towers
   // the outer wall: brick, one tier of tall round arches at street level, small paired windows above, a stone band
   const wallT = canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = brickC; g.fillRect(0, 0, w, h);
@@ -753,7 +760,7 @@ function buildStadion(s) {
   });
   const brick = LM_MAT({ color: C(brickD) }), stone = LM_MAT({ color: C('#a89886') });
   lmAt(wallGeo(out, 0, WALL, 7, WALL), LM_MAT({ map: wallT }), y);
-  lmAt(wallGeo(scaleRing(out, 1.002), WALL, WALL + 0.5, 50, 50), stone, y);           // the coping
+  lmAt(wallGeo(scaleRing(out, 1.002), WALL - 0.4, WALL + 0.3, 50, 50), LM_MAT({ color: C('#4a3029') }), y);   // the coping, dark and below the roof edge
   // the track: red all over the infield ends too, white lane lines, the grass and a marked pitch with mowing stripes
   lmAt(capGeo(sh(R1 + 1.2).map((q) => [q[0], q[1]]), G), LM_MAT({ color: C('#c0503a') }), y);
   { const ln = []; for (let k = 0; k <= LN; k++) ln.push(stripGeo(sh(R0 + k * LW - 0.05).map(Y(G + 0.05)), sh(R0 + k * LW + 0.05).map(Y(G + 0.05))));
@@ -778,19 +785,19 @@ function buildStadion(s) {
       const t0 = k / STEPS, t1 = (k + 1) / STEPS, h0 = lerp(H0, HT, t0), h1 = lerp(H0, HT, t1);
       push(ringT(t0, h0), ringT(t0, h1), riser, riser); push(ringT(t0, h1), ringT(t1, h1), k % 2 ? s1 : s2, k % 2 ? g1 : g2);
     }
-    push(ringT(1, HT), base.map((q, i) => { const d = Math.max(DS[i] + 0.4, hit[i] + 0.3); return [q[0] + q[2] * d, HT, q[1] + q[3] * d]; }), riser, riser);   // the walkway along the wall
+    push(ringT(1, HT), base.map((q, i) => { const d = Math.max(DS[i] + 0.4, hit[i] + 0.3); return [q[0] + q[2] * d, HT, q[1] + q[3] * d]; }), C(brickD), C(brickD));   // the walkway along the wall (dark: it can peek past the wall where the outline jogs in)
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     lmAt(g, LM_MAT({ vertexColors: true }), y); }
   // the roofs over the top rows, from the wall out over the last 8 m: orange tiles on slim posts round the horseshoe,
   // a light canopy over the grandstand
   { const tile = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c46a42'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(255,255,255,.06)'; for (let r = 0; r < h; r += 8) g.fillRect(0, r, w, 2); });
-    const tIn = (i) => Math.max(0.35, 1 - 8 / DS[i]), outer = (i) => { const q = base[i], d = Math.max(DS[i], hit[i]) + 0.3; return [q[0] + q[2] * d, WALL + 0.2, q[1] + q[3] * d]; };
+    const tIn = (i) => Math.max(0.35, 1 - 8 / DS[i]), outer = (i) => { const q = base[i], d = Math.max(DS[i], hit[i]) + 0.9; return [q[0] + q[2] * d, WALL + 1.0, q[1] + q[3] * d]; };
     const tl = [], gl = [], posts = [];
-    for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = P(i, tIn(i), WALL - 1.6), b = P(j, tIn(j), WALL - 1.6), cc = outer(j), d = outer(i);
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = P(i, tIn(i), HT + 1.2), b = P(j, tIn(j), HT + 1.2), cc = outer(j), d = outer(i);
       const gs = grand[i] && grand[j], L = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...cc, ...a, ...cc, ...d], 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, L / 4, 0, L / 4, 2, 0, 0, L / 4, 2, 0, 2], 2)); (gs ? gl : tl).push(g);
-      if (i % 5 === 0) { const t = tIn(i) + 0.03, q = P(i, t, 0), hb = lerp(H0, HT, t); posts.push(new THREE.CylinderGeometry(0.18, 0.18, WALL - 1.6 - hb, 6).translate(q[0], (WALL - 1.6 + hb) / 2, q[2]).toNonIndexed()); } }
+      if (i % 5 === 0) { const t = tIn(i) + 0.03, q = P(i, t, 0), hb = lerp(H0, HT, t); posts.push(new THREE.CylinderGeometry(0.18, 0.18, HT + 1.2 - hb, 6).translate(q[0], (HT + 1.2 + hb) / 2, q[2]).toNonIndexed()); } }
     if (tl.length) { const g = mergeGeo(tl); g.computeVertexNormals(); lmAt(g, LM_MAT({ map: tile }), y); }
     if (gl.length) { const g = mergeGeo(gl); g.computeVertexNormals(); lmAt(g, LM_MAT({ color: C('#e4e2dc') }), y); }
     if (posts.length) lmAt(mergeGeo(posts), LM_MAT({ color: C('#3b3d40') }), y); }
@@ -1322,6 +1329,7 @@ function makeRoute(route, DIST) {
   function heading(d, span = 160) { const a = at(d - span), b = at(d + span); const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; }
   return { n, x, z, step, len, at, heading, kmToD: (km) => km / DIST * len, dToKm: (d) => d / len * DIST };
 }
+let UNDER_STAND = null;
 function buildRibbon(tunnel, lap2) {      // one band, constant width, edges turned over ~50 m so it never twists; teal on lap 1, navy on lap 2
   const n = R.n, W = 5.2, S = 6;
   const pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2);
@@ -1340,7 +1348,8 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   const inTun = (d) => tunnel.some(([a, b]) => d >= a && d <= b);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
-  g.setIndex(mk((d) => !inTun(d)));
+  const hid = (d) => { const i = Math.round(d / R.step); return !!UNDER_STAND && UNDER_STAND(R.x[i], R.z[i]); };
+  g.setIndex(mk((d) => !inTun(d) && !hid(d)));
   const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
   const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
