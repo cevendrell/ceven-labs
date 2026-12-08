@@ -423,7 +423,7 @@ function buildRegion([x0, x1, z0, z1]) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.PlaneGeometry((x1 - x0) * 3, (z1 - z0) * 3).rotateX(-Math.PI / 2);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), 1 - (p.getZ(i) + cz - z0) / (z1 - z0));   // picture row 0 = north
-  m.depthTest = false; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
+  m.polygonOffset = true; m.polygonOffsetFactor = -14; m.polygonOffsetUnits = -60; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
 }
 
 /* ── buildings ────────────────────────────────────────────────────────── */
@@ -716,95 +716,104 @@ function stripGeo(A, B, closed = true) {     // quads between two point lists [x
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 function buildStadion(s) {
-  const out = ringOf(s.out), [y] = span(out), H = 15, brickC = '#8f4a36';
-  const pf = ringOf(s.pitch), po = obbOf(pf), c = toW(po, (po.u0 + po.u1) / 2, (po.v0 + po.v1) / 2), ux = po.ux, uz = po.uz;
-  const A = 42.2, R0 = 36.5, LN = 8, LW = 1.22, R1 = R0 + LN * LW, G = 1.1;   // a 400 m track, eight lanes
-  // the outer wall: patterned brick, two tiers of round arches (the arcade on the curve), buttresses and battlements
-  const wallT = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = brickC; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.09)'; for (let k = 0; k < h; k += 3) g.fillRect(0, k, w, 1);
-    g.fillStyle = '#a65a42'; for (let k = 0; k < w; k += 8) for (let r = 0; r < 3; r++) g.fillRect(k + (r % 2) * 4, h * (0.47 + r * 0.025), 4, 3);   // the patterned band
-    g.fillStyle = '#d9cbb3'; g.fillRect(0, h * 0.05, w, h * 0.025); g.fillRect(0, h * 0.53, w, h * 0.02);
-    for (const [y0, y1] of [[0.14, 0.42], [0.6, 0.94]]) for (const x0 of [0.12, 0.62]) {
-      g.fillStyle = '#d0bea2'; g.beginPath(); g.moveTo(w * x0 - 3, h * y1); g.lineTo(w * x0 - 3, h * (y0 + 0.08)); g.arc(w * (x0 + 0.13), h * (y0 + 0.08), w * 0.13 + 3, Math.PI, 0); g.lineTo(w * (x0 + 0.26) + 3, h * y1); g.fill();
-      g.fillStyle = '#2c2422'; g.beginPath(); g.moveTo(w * x0, h * y1); g.lineTo(w * x0, h * (y0 + 0.08)); g.arc(w * (x0 + 0.13), h * (y0 + 0.08), w * 0.13, Math.PI, 0); g.lineTo(w * (x0 + 0.26), h * y1); g.fill(); }
-  });
-  const brick = LM_MAT({ color: C(brickC) }), stone = LM_MAT({ color: C('#d9cbb3') }), cop = LM_MAT({ color: C('#6f9d86'), flatShading: true });
-  lmAt(wallGeo(out, 0, H, 9, H), LM_MAT({ map: wallT }), y);
-  lmAt(wallGeo(scaleRing(out, 1.003), H - 0.7, H, 50, 50), stone, y);
-  { const mer = [], but = [];
-    for (let i = 0; i < out.length; i++) {
-      const p0 = out[i], p1 = out[(i + 1) % out.length], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), ery = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-      for (let t = 1; t < L - 0.5; t += 2.6) { const k = t / L; boxAt(mer, p0[0] + (p1[0] - p0[0]) * k, H + 0.9, p0[1] + (p1[1] - p0[1]) * k, 1.3, 1.8, 0.7, ery); }
-      for (let t = 4; t < L - 2; t += 13) { const k = t / L, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L, ins = pip(p0[0] + (p1[0] - p0[0]) * k + nx * 2, p0[1] + (p1[1] - p0[1]) * k + nz * 2, out) ? -1 : 1;
-        boxAt(but, p0[0] + (p1[0] - p0[0]) * k + nx * ins * 0.6, H / 2 - 0.5, p0[1] + (p1[1] - p0[1]) * k + nz * ins * 0.6, 1.4, H - 1, 1.2, ery); }
-    }
-    lmAt(mergeGeo(mer), brick, y); lmAt(mergeGeo(but), brick, y); }
-  // the track: red, white lane lines, the grass inside it and a marked pitch with mowing stripes
+  // Rebuilt 8 Dec 2026 from photos: the stands follow the track all round in even rows (no more rays to the outline),
+  // dark brown-grey brick with one tier of tall arches, an orange tiled roof over the top rows, the light rebuilt
+  // grandstand between the towers, and plain square towers with flat crenellated tops (no spires or turrets).
+  const raw = ringOf(s.out), [y] = span(raw), WALL = 15, brickC = '#6b4639', brickD = '#5a3b31';
+  const pf = ringOf(s.pitch), po = obbOf(pf), c = toW(po, (po.u0 + po.u1) / 2, (po.v0 + po.v1) / 2);
+  let ux = po.ux, uz = po.uz;
+  const tws = s.towers.map((f) => centroid(ringOf(f))), tm0 = [(tws[0][0] + tws[1][0]) / 2, (tws[0][1] + tws[1][1]) / 2];
+  if ((tm0[0] - c[0]) * ux + (tm0[1] - c[1]) * uz < 0) { ux = -ux; uz = -uz; }       // +u points to the towers' end
+  const uOf = (p) => (p[0] - c[0]) * ux + (p[1] - c[1]) * uz, uT = Math.min(...tws.map(uOf)) - 6;
+  // the outline: resampled every 2 m and lightly smoothed, so the wall runs straight instead of in 1 m jogs
+  const out = (() => { const pts = []; for (let i = 0; i < raw.length; i++) { const a = raw[i], b = raw[(i + 1) % raw.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2));
+      for (let k = 0; k < n; k++) pts.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); }
+    return pts.map((_, i) => { let sx = 0, sz = 0; for (let k = -2; k <= 2; k++) { const q = pts[(i + k + pts.length) % pts.length]; sx += q[0]; sz += q[1]; } return [sx / 5, sz / 5]; }); })();
+  const A = 42.2, R0 = 36.5, LN = 8, LW = 1.22, R1 = R0 + LN * LW, G = 1.8;     // a 400 m track, eight lanes, above the footpaths drawn under it
   const N = 240, sh = (r) => stadiumShape(c, ux, uz, A, r, N), Y = (h) => (q) => [q[0], h, q[1]];
-  lmAt(stripGeo(sh(R0 - 0.4).map(Y(G)), sh(R1 + 1.2).map(Y(G))), LM_MAT({ color: C('#b8432f') }), y);
-  { const ln = []; for (let k = 0; k <= LN; k++) { const g = stripGeo(sh(R0 + k * LW - 0.05).map(Y(G + 0.05)), sh(R0 + k * LW + 0.05).map(Y(G + 0.05))); ln.push(g.toNonIndexed ? g : g); }
+  // how deep the stands go at each point: to just inside the wall, the distances smoothed along the ring so the rows run
+  // in even curves (the old rays straight to the jagged outline made them ripple)
+  const base = sh(R1 + 3.2);
+  const hit = base.map((q) => { const d = rayRing([q[0], q[1]], [q[2], q[3]], out); return d === null ? 20 : d; });
+  const avg = (a, w) => a.map((_, i) => { let t = 0; for (let k = -w; k <= w; k++) t += a[(i + k + N) % N]; return t / (2 * w + 1); });
+  const DS = avg(avg(hit, 14).map((v, i) => Math.min(v, hit[i])), 10).map((v) => Math.max(8, v - 0.9));
+  const H0 = 2.7, HT = WALL - 1.2, STEPS = 18, rTop = R1 + 3.2;
+  const P = (i, t, h) => { const q = base[i], d = t * DS[i]; return [q[0] + q[2] * d, h, q[1] + q[3] * d]; };
+  const ringT = (t, h) => base.map((_, i) => P(i, t, h));
+  const grand = base.map((q) => uOf(q) > uT);                                         // the rows between the towers
+  // the outer wall: brick, one tier of tall round arches at street level, small paired windows above, a stone band
+  const wallT = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = brickC; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < h; r += 3) for (let x = (r / 3) % 2 ? 0 : 4; x < w; x += 8) { g.fillStyle = `rgba(${hash(r * 31 + x) < 0.5 ? '0,0,0' : '255,240,225'},${(0.03 + hash(r * 7 + x * 3) * 0.07).toFixed(3)})`; g.fillRect(x, r, 7, 2); }
+    g.fillStyle = 'rgba(0,0,0,.18)'; for (let r = 0; r < h; r += 3) g.fillRect(0, r + 2, w, 1);
+    g.fillStyle = '#9b8a78'; g.fillRect(0, h * 0.06, w, h * 0.03); g.fillRect(0, h * 0.5, w, h * 0.022);
+    g.fillStyle = '#7d5a4a'; g.beginPath(); g.moveTo(w * 0.2, h); g.lineTo(w * 0.2, h * 0.7); g.arc(w * 0.5, h * 0.7, w * 0.3, Math.PI, 0); g.lineTo(w * 0.8, h); g.fill();
+    g.fillStyle = '#2a2220'; g.beginPath(); g.moveTo(w * 0.25, h); g.lineTo(w * 0.25, h * 0.7); g.arc(w * 0.5, h * 0.7, w * 0.25, Math.PI, 0); g.lineTo(w * 0.75, h); g.fill();
+    for (const x0 of [0.34, 0.54]) g.fillRect(w * x0, h * 0.2, w * 0.12, h * 0.17);
+  });
+  const brick = LM_MAT({ color: C(brickD) }), stone = LM_MAT({ color: C('#a89886') });
+  lmAt(wallGeo(out, 0, WALL, 7, WALL), LM_MAT({ map: wallT }), y);
+  lmAt(wallGeo(scaleRing(out, 1.002), WALL, WALL + 0.5, 50, 50), stone, y);           // the coping
+  // the track: red all over the infield ends too, white lane lines, the grass and a marked pitch with mowing stripes
+  lmAt(capGeo(sh(R1 + 1.2).map((q) => [q[0], q[1]]), G), LM_MAT({ color: C('#c0503a') }), y);
+  { const ln = []; for (let k = 0; k <= LN; k++) ln.push(stripGeo(sh(R0 + k * LW - 0.05).map(Y(G + 0.05)), sh(R0 + k * LW + 0.05).map(Y(G + 0.05))));
     lmAt(mergeGeo(ln), LM_MAT({ color: C('#f4f1ea') }), y); }
-  { const inner = sh(R0 - 0.4); const g = capGeo(inner.map((q) => [q[0], q[1]]), G + 0.02); lmAt(g, LM_MAT({ color: C('#5f9447') }), y); }
-  { const PL = 105, PW = 68;
-    const pt = canvasTex(256, 168, (g, w, h) => {
+  const ry = -Math.atan2(uz, ux), PL = 105, PW = 68;
+  lmAt(new THREE.PlaneGeometry(PL + 10, PW + 6).rotateX(-Math.PI / 2).rotateY(ry).translate(c[0], G + 0.08, c[1]), LM_MAT({ color: C('#5c9446') }), y);
+  { const pt = canvasTex(256, 168, (g, w, h) => {
       for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#6aa652' : '#5d9848'; g.fillRect(i * w / 12, 0, w / 12 + 1, h); }
       g.strokeStyle = '#ffffff'; g.lineWidth = 2; const m = 6, X = (u) => m + u / PL * (w - 2 * m), Z = (v) => m + v / PW * (h - 2 * m);
       g.strokeRect(X(0), Z(0), X(PL) - X(0), Z(PW) - Z(0)); g.beginPath(); g.moveTo(X(PL / 2), Z(0)); g.lineTo(X(PL / 2), Z(PW)); g.stroke();
       g.beginPath(); g.arc(X(PL / 2), Z(PW / 2), 9.15 / PL * (w - 2 * m), 0, 7); g.stroke();
       for (const e of [0, 1]) { const x0 = e ? X(PL - 16.5) : X(0), x1 = e ? X(PL - 5.5) : X(0); g.strokeRect(x0, Z(PW / 2 - 20.16), X(16.5) - X(0), Z(40.32) - Z(0)); g.strokeRect(x1, Z(PW / 2 - 9.16), X(5.5) - X(0), Z(18.32) - Z(0)); }
     });
-    lmAt(new THREE.PlaneGeometry(PL, PW).rotateX(-Math.PI / 2).rotateY(-Math.atan2(uz, ux)).translate(c[0], G + 0.06, c[1]), LM_MAT({ map: pt }), y); }
-  // the stands: stepped rows from the track up to the wall, all round the inside of the horseshoe
-  const base = sh(R1 + 3.2), STEPS = 16, H0 = 1.4, HT = H - 2.2;
-  const wallD = base.map((q) => { const d = rayRing([q[0], q[1]], [q[2], q[3]], out); return d === null ? 4 : Math.max(4, d - 0.8); });
-  const ringAt = (t, h) => base.map((q, i) => [q[0] + q[2] * wallD[i] * t, h, q[1] + q[3] * wallD[i] * t]);
-  { const pos = [], col = [], wood = C('#a3907b'), wood2 = C('#8c7a66'), riser = C('#d8d0c2');
-    const push = (Ra, Rb, cc) => { const n = Ra.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (const v of [Ra[i], Ra[j], Rb[j], Ra[i], Rb[j], Rb[i]]) { pos.push(...v); col.push(cc.r, cc.g, cc.b); } } };
-    push(sh(R1 + 1.2).map(Y(G)), sh(R1 + 1.2).map(Y(H0)), riser);                                // the low wall round the track
-    push(sh(R1 + 1.2).map(Y(H0)), ringAt(0, H0), riser);
+    lmAt(new THREE.PlaneGeometry(PL, PW).rotateX(-Math.PI / 2).rotateY(ry).translate(c[0], G + 0.14, c[1]), LM_MAT({ map: pt }), y); }
+  // the stands: rows parallel to the track all the way round, back to the wall; grey seats, the grandstand between the towers lighter
+  { const pos = [], col = [], riser = C('#cfc8bc'), s1 = C('#7c8084'), s2 = C('#6d7175'), g1 = C('#c9c6bf'), g2 = C('#b9b6ae');
+    const push = (Ra, Rb, ca, cb) => { const n = Ra.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n, cc = grand[i] && grand[j] ? cb : ca; for (const v of [Ra[i], Ra[j], Rb[j], Ra[i], Rb[j], Rb[i]]) { pos.push(...v); col.push(cc.r, cc.g, cc.b); } } };
+    const ring = (r, h) => sh(r).map(Y(h));
+    push(ring(R1 + 1.2, G), ring(R1 + 1.2, H0), riser, riser);                                   // the low wall round the track
+    push(ring(R1 + 1.2, H0), ringT(0, H0), riser, riser);
     for (let k = 0; k < STEPS; k++) {
-      const t0 = 0.9 * k / STEPS, t1 = 0.9 * (k + 1) / STEPS, h0 = lerp(H0, HT, k / STEPS), h1 = lerp(H0, HT, (k + 1) / STEPS);
-      push(ringAt(t0, h0), ringAt(t0, h1), riser); push(ringAt(t0, h1), ringAt(t1, h1), k % 2 ? wood : wood2);
+      const t0 = k / STEPS, t1 = (k + 1) / STEPS, h0 = lerp(H0, HT, t0), h1 = lerp(H0, HT, t1);
+      push(ringT(t0, h0), ringT(t0, h1), riser, riser); push(ringT(t0, h1), ringT(t1, h1), k % 2 ? s1 : s2, k % 2 ? g1 : g2);
     }
-    push(ringAt(0.9, HT), ringAt(1.02, HT), riser);                                                // the walkway along the top
+    push(ringT(1, HT), base.map((q, i) => { const d = Math.max(DS[i] + 0.4, hit[i] + 0.3); return [q[0] + q[2] * d, HT, q[1] + q[3] * d]; }), riser, riser);   // the walkway along the wall
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     lmAt(g, LM_MAT({ vertexColors: true }), y); }
-  // the roofed stand between the towers: a dark roof on slim posts over the rows next to the OSM grandstand
-  { const gs = ringOf(s.grand), near = base.map((q, i) => { const w = [q[0] + q[2] * wallD[i], q[1] + q[3] * wallD[i]], nq = nearestOn(gs, w); return Math.hypot(nq[0] - w[0], nq[1] - w[1]) < 14 || pip(w[0], w[1], gs); });
-    const roof = [], posts = [];
-    for (let i = 0; i < base.length; i++) { const j = (i + 1) % base.length; if (!near[i] || !near[j]) continue;
-      const P = (k, t, h) => { const q = base[k]; return [q[0] + q[2] * wallD[k] * t, h, q[1] + q[3] * wallD[k] * t]; };
-      const a = P(i, 1.02, H + 3.2), b = P(j, 1.02, H + 3.2), cc = P(j, 0.35, H + 1.4), d = P(i, 0.35, H + 1.4);
-      roof.push(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...cc, ...a, ...cc, ...d], 3)));
-      if (i % 4 === 0) { const q = P(i, 0.4, 0); posts.push(new THREE.CylinderGeometry(0.25, 0.25, H + 1.4 - lerp(H0, HT, 0.44), 6).translate(q[0], (H + 1.4 + lerp(H0, HT, 0.44)) / 2, q[2]).toNonIndexed()); } }
-    if (roof.length) { const g = mergeGeo(roof); g.computeVertexNormals(); lmAt(g, LM_MAT({ color: C('#4b5054') }), y); }
-    if (posts.length) lmAt(mergeGeo(posts), LM_MAT({ color: C('#e9e4da') }), y); }
-  // the towers: square brick shafts with slit windows and pilasters, a battlemented gallery with four corner turrets, an
-  // upper stage (the clock on Klocktornet) and a steep copper roof with a lantern and a flag
+  // the roofs over the top rows, from the wall out over the last 8 m: orange tiles on slim posts round the horseshoe,
+  // a light canopy over the grandstand
+  { const tile = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c46a42'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(255,255,255,.06)'; for (let r = 0; r < h; r += 8) g.fillRect(0, r, w, 2); });
+    const tIn = (i) => Math.max(0.35, 1 - 8 / DS[i]), outer = (i) => { const q = base[i], d = Math.max(DS[i], hit[i]) + 0.3; return [q[0] + q[2] * d, WALL + 0.2, q[1] + q[3] * d]; };
+    const tl = [], gl = [], posts = [];
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = P(i, tIn(i), WALL - 1.6), b = P(j, tIn(j), WALL - 1.6), cc = outer(j), d = outer(i);
+      const gs = grand[i] && grand[j], L = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...cc, ...a, ...cc, ...d], 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, L / 4, 0, L / 4, 2, 0, 0, L / 4, 2, 0, 2], 2)); (gs ? gl : tl).push(g);
+      if (i % 5 === 0) { const t = tIn(i) + 0.03, q = P(i, t, 0), hb = lerp(H0, HT, t); posts.push(new THREE.CylinderGeometry(0.18, 0.18, WALL - 1.6 - hb, 6).translate(q[0], (WALL - 1.6 + hb) / 2, q[2]).toNonIndexed()); } }
+    if (tl.length) { const g = mergeGeo(tl); g.computeVertexNormals(); lmAt(g, LM_MAT({ map: tile }), y); }
+    if (gl.length) { const g = mergeGeo(gl); g.computeVertexNormals(); lmAt(g, LM_MAT({ color: C('#e4e2dc') }), y); }
+    if (posts.length) lmAt(mergeGeo(posts), LM_MAT({ color: C('#3b3d40') }), y); }
+  // the towers: plain square brick shafts with slit windows, a small arcade under the top, the clock on Klocktornet,
+  // a stone band on corbels and a flat crenellated top
   for (const [k, f] of s.towers.entries()) {
-    const r = ringOf(f), tc = centroid(r), q = obbOf(r), T = Math.max(8, Math.min(11, (q.L + q.W) / 2)), TH = 28;
-    const tt = canvasTex(64, 256, (g, w, h) => { g.fillStyle = brickC; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.09)'; for (let i = 0; i < h; i += 3) g.fillRect(0, i, w, 1);
-      g.fillStyle = '#7c3f2e'; g.fillRect(0, 0, w * 0.1, h); g.fillRect(w * 0.9, 0, w * 0.1, h);                           // pilasters at the corners
-      g.fillStyle = '#d9cbb3'; for (const fy of [0.18, 0.55]) g.fillRect(0, h * fy, w, h * 0.012);
-      g.fillStyle = '#2c2422'; for (let i = 0; i < 5; i++) g.fillRect(w * 0.46, h * (0.24 + i * 0.13), w * 0.08, h * 0.07);   // arrow slits
-      g.beginPath(); g.moveTo(w * 0.32, h); g.lineTo(w * 0.32, h * 0.9); g.arc(w / 2, h * 0.9, w * 0.18, Math.PI, 0); g.lineTo(w * 0.68, h); g.fill();   // the gate
-      g.fillStyle = '#a65a42'; for (let i = 0; i < 8; i++) g.fillRect(w * (0.12 + i * 0.1), h * 0.08, w * 0.05, h * 0.05); });
+    const r = ringOf(f), tc = centroid(r), q = obbOf(r), T = Math.max(8, Math.min(11, (q.L + q.W) / 2)), TH = 34;
+    const tt = canvasTex(64, 256, (g, w, h) => { g.fillStyle = brickC; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < h; i += 3) { g.fillStyle = `rgba(0,0,0,${(0.05 + hash(i * 13 + k) * 0.08).toFixed(3)})`; g.fillRect(0, i + 2, w, 1); }
+      g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, w * 0.08, h); g.fillRect(w * 0.92, 0, w * 0.08, h);       // shallow corner pilasters
+      g.fillStyle = '#2a2220'; for (let i = 0; i < 4; i++) g.fillRect(w * 0.46, h * (0.34 + i * 0.12), w * 0.08, h * 0.06);   // slit windows
+      for (let i = 0; i < 3; i++) { const x = w * (0.22 + i * 0.22); g.beginPath(); g.moveTo(x, h * 0.13); g.lineTo(x, h * 0.08); g.arc(x + w * 0.07, h * 0.08, w * 0.07, Math.PI, 0); g.lineTo(x + w * 0.14, h * 0.13); g.fill(); }
+      g.beginPath(); g.moveTo(w * 0.3, h); g.lineTo(w * 0.3, h * 0.88); g.arc(w / 2, h * 0.88, w * 0.2, Math.PI, 0); g.lineTo(w * 0.7, h); g.fill();   // the gate
+      g.fillStyle = '#9b8a78'; g.fillRect(0, h * 0.145, w, h * 0.01);
+      if (k === 1) { g.fillStyle = '#efe9dc'; g.beginPath(); g.arc(w / 2, h * 0.22, w * 0.2, 0, 7); g.fill(); g.strokeStyle = '#2a2220'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, h * 0.22); g.lineTo(w / 2, h * 0.185); g.moveTo(w / 2, h * 0.22); g.lineTo(w * 0.62, h * 0.22); g.stroke(); } });
     const tm = LM_MAT({ map: tt });
     lmAt(new THREE.BoxGeometry(T, TH, T).rotateY(q.ry).translate(tc[0], TH / 2, tc[1]), [tm, tm, brick, brick, tm, tm], y);
-    lmAt(new THREE.BoxGeometry(T + 1.4, 1, T + 1.4).rotateY(q.ry).translate(tc[0], TH + 0.2, tc[1]), stone, y);      // the gallery on corbels
-    const mer = [], tur = [], cap = [], cs = Math.cos(q.ry), sn = Math.sin(q.ry), at = (a2, b2, d) => [tc[0] + (a2 * cs + b2 * sn) * d, tc[1] + (-a2 * sn + b2 * cs) * d];
-    for (let e = 0; e < 4; e++) for (let m = -2; m <= 2; m++) { const [px, pz] = e < 2 ? at(m * 0.22, e ? 1 : -1, (T + 1.2) / 2) : at(e === 3 ? 1 : -1, m * 0.22, (T + 1.2) / 2); boxAt(mer, px, TH + 1.6, pz, 0.9, 1.8, 0.9, q.ry); }
-    for (const [a2, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const [px, pz] = at(a2, b2, T / 2 + 0.3);
-      tur.push(new THREE.CylinderGeometry(1.1, 1.1, 6, 8).translate(px, TH + 2, pz).toNonIndexed()); cap.push(new THREE.ConeGeometry(1.4, 3.2, 8).translate(px, TH + 6.6, pz).toNonIndexed()); }
-    lmAt(mergeGeo(mer), brick, y); lmAt(mergeGeo(tur), brick, y); lmAt(mergeGeo(cap), cop, y);
-    const U = T * 0.62, UH = 6, ut = canvasTex(64, 64, (g, w, h) => { g.fillStyle = brickC; g.fillRect(0, 0, w, h);
-      if (k === 1) { g.fillStyle = '#f3eee2'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.36, 0, 7); g.fill(); g.strokeStyle = '#2c2422'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2, h * 0.24); g.moveTo(w / 2, h / 2); g.lineTo(w * 0.7, h / 2); g.stroke(); }
-      else { g.fillStyle = '#2c2422'; g.beginPath(); g.moveTo(w * 0.36, h * 0.9); g.lineTo(w * 0.36, h * 0.4); g.arc(w / 2, h * 0.4, w * 0.14, Math.PI, 0); g.lineTo(w * 0.64, h * 0.9); g.fill(); } });
-    const um = LM_MAT({ map: ut });
-    lmAt(new THREE.BoxGeometry(U, UH, U).rotateY(q.ry).translate(tc[0], TH + 0.7 + UH / 2, tc[1]), [um, um, brick, brick, um, um], y);
-    lmAt(new THREE.ConeGeometry(U * 0.78, 9, 4).rotateY(q.ry + Math.PI / 4).translate(tc[0], TH + 0.7 + UH + 4.5, tc[1]), cop, y);
-    lmAt(new THREE.CylinderGeometry(0.12, 0.12, 6, 4).translate(tc[0], TH + UH + 13, tc[1]), stone, y);
-    lmAt(new THREE.PlaneGeometry(3, 1.9).translate(tc[0] + 1.5, TH + UH + 14.6, tc[1]), LM_MAT({ map: canvasTex(48, 30, (g, w, h) => { g.fillStyle = '#2f6fb3'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2c230'; g.fillRect(w * 0.31, 0, w * 0.12, h); g.fillRect(0, h * 0.42, w, h * 0.16); }) }), y);   // the Swedish flag
+    lmAt(new THREE.BoxGeometry(T + 0.9, 0.7, T + 0.9).rotateY(q.ry).translate(tc[0], TH + 0.1, tc[1]), stone, y);
+    const mer = [], cs = Math.cos(q.ry), sn = Math.sin(q.ry), at = (a2, b2) => [tc[0] + a2 * cs + b2 * sn, tc[1] - a2 * sn + b2 * cs], e = (T + 0.9) / 2 - 0.35, M = 5;
+    for (let i = 0; i < M; i++) { const t = -e + (2 * e) * (i + 0.5) / M; for (const [a2, b2] of [[t, -e], [t, e], [-e, t], [e, t]]) { const [px, pz] = at(a2, b2); boxAt(mer, px, TH + 1.25, pz, 0.8, 1.6, 0.8, q.ry); } }
+    lmAt(mergeGeo(mer), brick, y);
+    lmAt(new THREE.BoxGeometry(T - 0.6, 0.3, T - 0.6).rotateY(q.ry).translate(tc[0], TH + 0.55, tc[1]), LM_MAT({ color: C('#4d4c4a') }), y);
+    lmAt(new THREE.CylinderGeometry(0.1, 0.1, 7, 4).translate(tc[0], TH + 4, tc[1]), LM_MAT({ color: C('#f2efe8') }), y);   // the flagpole
   }
 }
 
@@ -820,8 +829,10 @@ function buildStadsbib(flat) {
   const drum = canvasTex(256, 128, (g, w, h) => { g.fillStyle = orange; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let k = 0; k < h; k += 5) g.fillRect(0, k, w, 1);
     g.fillStyle = '#efe2cf'; for (let i = 0; i < 16; i++) g.fillRect(w * (i + 0.3) / 16, h * 0.08, w * 0.4 / 16, h * 0.3); });
   lmAt(new THREE.CylinderGeometry(R, R, DH, 40, 1, true).translate(c[0], DH / 2, c[1]), LM_MAT({ map: drum }), y);
-  lmAt(new THREE.CylinderGeometry(R + 0.4, R + 0.4, 0.8, 40).translate(c[0], DH, c[1]), LM_MAT({ color: C('#e3a06a') }), y);
-  lmAt(new THREE.CircleGeometry(R, 40).rotateX(-Math.PI / 2).translate(c[0], DH + 0.4, c[1]), LM_MAT({ color: C('#8d8580') }), y);
+  // the coping: an open band plus a ring on top, the roof disc set lower inside it (they used to share a plane and flicker)
+  lmAt(new THREE.CylinderGeometry(R + 0.4, R + 0.4, 0.8, 40, 1, true).translate(c[0], DH, c[1]), LM_MAT({ color: C('#e3a06a') }), y);
+  lmAt(new THREE.RingGeometry(R - 0.3, R + 0.4, 40).rotateX(-Math.PI / 2).translate(c[0], DH + 0.4, c[1]), LM_MAT({ color: C('#e3a06a') }), y);
+  lmAt(new THREE.CircleGeometry(R - 0.2, 40).rotateX(-Math.PI / 2).translate(c[0], DH - 0.3, c[1]), LM_MAT({ color: C('#8d8580') }), y);
 }
 
 /* Kungliga slottet (Nicodemus Tessin the Younger, 1697-1754): the Royal Palace on Stadsholmen, four wings of pale ochre
@@ -875,9 +886,13 @@ function buildKaknas(flat) {
   const head = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#2b3135'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d6d78'; for (let k = 0; k < 6; k++) g.fillRect(0, h * (0.08 + k * 0.15), w, h * 0.07); });
   lmAt(new THREE.BoxGeometry(S * 1.35, 22, S * 1.35).rotateY(q.ry).translate(c[0], H + 11, c[1]), LM_MAT({ map: head }), y);
   lmAt(new THREE.BoxGeometry(S * 1.4, 1, S * 1.4).rotateY(q.ry).translate(c[0], H + 22.5, c[1]), conc, y);
-  lmAt(new THREE.BoxGeometry(S * 0.6, 6, S * 0.6).rotateY(q.ry).translate(c[0], H + 26, c[1]), conc, y);
-  lmAt(new THREE.CylinderGeometry(0.9, 2.0, 22, 8).translate(c[0], H + 40, c[1]), LM_MAT({ color: C('#e9e6df') }), y);   // the antenna mast
-  lmAt(new THREE.CylinderGeometry(0.35, 0.9, 10, 6).translate(c[0], H + 56, c[1]), dark, y);
+  lmAt(new THREE.BoxGeometry(S * 0.6, 6, S * 0.6).rotateY(q.ry).translate(c[0], H + 26, c[1]), sm, y);
+  // the antenna mast: darker steel stages so the top reads against the pale sky, red and white bands at the tip
+  const steel = LM_MAT({ color: C('#6f767c') });
+  lmAt(new THREE.CylinderGeometry(1.4, 2.0, 14, 8).translate(c[0], H + 36, c[1]), steel, y);
+  lmAt(new THREE.CylinderGeometry(0.9, 1.3, 12, 8).translate(c[0], H + 49, c[1]), dark, y);
+  const band = canvasTex(8, 64, (g, w, h) => { for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#f2efe8' : '#d8402c'; g.fillRect(0, i * h / 6, w, h / 6); } });
+  lmAt(new THREE.CylinderGeometry(0.35, 0.8, 10, 8).translate(c[0], H + 60, c[1]), LM_MAT({ map: band }), y);
   lmAt(new THREE.CylinderGeometry(S * 0.7, S * 0.9, 3, 12).translate(c[0], 1.5, c[1]), conc, y);
 }
 

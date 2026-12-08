@@ -1202,6 +1202,15 @@ function activeChapter() {
 }
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
+function heroView(angle = 0, dist = 1) {     // the tower on Himmelbjerget from the south-east, Julsø behind it; the hill beside the title sheet (above it on phones)
+  const tw = routeData.lm.find((s) => s.key === 'taarn') || { x: CENTER[0], z: CENTER[1] }, ly = liftAt(tw.x, tw.z);
+  const az = 0.32 + angle, D = 880 * dist, narrow = innerWidth < 760;
+  const rx = Math.cos(az), rz = Math.sin(az), bx = -Math.sin(az), bz = Math.cos(az);       // screen-right and towards-the-camera on the ground
+  const side = narrow ? 0 : -D * 0.24, back = narrow ? -D * 0.34 : -D * 0.4;                 // aim off the tower so it sits right of the sheet / above it
+  const tx = tw.x + rx * side + bx * back, tz = tw.z + rz * side + bz * back;
+  wantTgt.set(tx, ly * 0.8, tz);
+  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.62, tz + Math.cos(az) * D);
+}
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 1.05 * dist;   // the whole lap, the hill and Julsø
   wantTgt.set(CENTER[0], 0, CENTER[1]);
@@ -1268,7 +1277,7 @@ function chapterState(ch, now) {
   const sights = routeData.lm, notes = routeData.notes;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, focusDepot = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': heroView(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
