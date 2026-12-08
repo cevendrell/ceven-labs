@@ -11,13 +11,14 @@
   @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../media/fonts/inter-tight-latin.woff2) format('woff2'); }
   :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* A fixed 3D map of Reykjavík behind scrolling story cards, in the Reykjavik Marathon look (rmi.is):
-     Barlow (the site's headline fallback; its Veneer display face is not on Google Fonts), red #C4122F, ink #2E2E2E on a light grey paper. Concept sketch. */
+     red #C4122F, ink #2E2E2E on light grey, Barlow italic capitals (their Veneer display face is not on Google Fonts), and their
+     shape language: sharp corners and parallelogram buttons slanted ~7 degrees. Concept sketch. */
   :root {
     --teal: #c4122f;
     --teal-d: #9e0e26;
     --navy: #2e2e2e;
     --orange: #c4122f;
-    --cream: #f6f6f6;
+    --cream: #f3f3f3;
     --white: #ffffff;
     --text: #2e2e2e;
     --grey: #707070;
@@ -26,8 +27,8 @@
     --sans: 'Inter Tight', 'Segoe UI', Arial, sans-serif;
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cream: #f6f6f6; } }
-  :root[data-theme="dark"] { --cream: #f6f6f6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cream: #f3f3f3; } }
+  :root[data-theme="dark"] { --cream: #f3f3f3; }
   *, *::before, *::after { box-sizing: border-box; }
   html { background: var(--cream); }
   body { margin: 0; font-family: var(--sans); background: var(--cream); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
@@ -66,6 +67,10 @@
   .lbl.mus::after { height: 10px; background: linear-gradient(var(--orange), rgba(196,18,47,0)); }
 
   .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 12; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 14px max(18px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+  .prof { margin: 10px 0 4px; }
+  .prof .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 600 11px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .04em; color: var(--navy); margin-bottom: 4px; }
+  .prof .ph b { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--orange); font-variant-numeric: tabular-nums; }
+  .prof svg { display: block; width: 100%; height: 70px; overflow: visible; cursor: crosshair; touch-action: pan-y; }
   .sketch { pointer-events: none; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 9px 12px; border-radius: 18px; border: 1.5px dashed var(--teal); color: var(--teal-d); background: rgba(255,255,255,.85); }
   .race { display: none !important; }
   .lang, .race { pointer-events: auto; display: inline-flex; background: var(--white); border-radius: 18px; box-shadow: 0 2px 10px rgba(46,46,46,.14); overflow: hidden; }
@@ -107,8 +112,8 @@
   .hero { min-height: 200vh; position: relative; }
   .hero-inner { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 10vh max(4vw, env(safe-area-inset-left, 0px)); }
   .hero-inner::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--heroFade, 1);
-    background: linear-gradient(0deg, rgba(246,246,246,.9) 0%, rgba(246,246,246,.5) 30%, rgba(246,246,246,0) 58%),
-                radial-gradient(52% 54% at 24% 68%, rgba(246,246,246,.95) 0%, rgba(246,246,246,.82) 55%, rgba(246,246,246,0) 100%); }
+    background: linear-gradient(0deg, rgba(243,243,243,.9) 0%, rgba(243,243,243,.5) 30%, rgba(243,243,243,0) 58%),
+                radial-gradient(52% 54% at 24% 68%, rgba(243,243,243,.95) 0%, rgba(243,243,243,.82) 55%, rgba(243,243,243,0) 100%); }
   .hero-inner > * { position: relative; margin: 0; }
   .hero .kicker { font: 500 13px/1 var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--teal-d); }
   .hero h1 { text-transform: uppercase; letter-spacing: -.02em; }
@@ -180,6 +185,54 @@
   #loading .ring { width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: var(--white); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* Reykjavik Marathon look (rmi.is): sharp corners everywhere, parallelogram buttons slanted ~7 degrees with italic capitals
+     (their READ MORE button), red for actions and the course, ink for the current choice (8 Dec 2026, the user's screenshot) */
+  *, *::before, *::after { border-radius: 0 !important; }
+  :root { --slant: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --slant-r: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .hero .kicker, .hero .sub { display: none !important; }
+  .hero h1 { font-weight: 800 !important; font-style: italic; letter-spacing: -.015em !important; line-height: .9 !important; color: #2e2e2e; padding-right: .08em; }
+  .hero .dist { font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: #c4122f; }
+  .hero .big { margin-top: 2px; font-weight: 600; letter-spacing: -.02em; }
+  .facts { display: block; margin-top: 4px; }
+  .facts li { display: block; padding: 0 !important; background: none !important; box-shadow: none !important; color: #2e2e2e !important; font: 500 16px/1.5 var(--sans) !important; }
+  .facts li:first-child { font-weight: 700 !important; }
+  /* buttons: filled parallelograms, no borders, no pills */
+  .chnav, .lang, .speeds { border: 0 !important; box-shadow: none !important; background: none !important; gap: 3px; overflow: visible !important; }
+  .topbar, .chnav, .play { filter: drop-shadow(0 2px 6px rgba(46,46,46,.18)); }
+  .chnav button, .lang button, .speeds button, .chips button, #playBtn { clip-path: var(--slant); border: 0 !important; font-style: italic !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .02em; }
+  .chnav button, .lang button { background: #fff; color: #2e2e2e; padding: 10px 16px !important; }
+  .chnav button.on, .lang button[aria-pressed="true"] { background: #2e2e2e; color: #fff; }
+  #playBtn { padding: 10px 20px 10px 18px !important; background: #c4122f; } #playBtn:hover { background: #2e2e2e; }
+  .speeds button { background: #ececec !important; padding: 7px 11px !important; border-left: 0 !important; }
+  .speeds button[aria-pressed="true"] { background: #2e2e2e !important; color: #fff !important; }
+  .chips button { background: #ececec; color: #2e2e2e; padding: 8px 14px !important; }
+  .chips button[aria-pressed="true"] { background: #c4122f; color: #fff; }
+  .topbar .sketch { clip-path: var(--slant); border: 0 !important; background: #fff !important; color: #c4122f !important; font-style: italic !important; font-weight: 700 !important; padding: 10px 16px !important; }
+  .zoom { box-shadow: 0 2px 8px rgba(46,46,46,.16); }
+  /* cards: square, the title band in red ends in the same slant */
+  .card { box-shadow: 0 12px 34px rgba(46,46,46,.16); }
+  .card h2 { clip-path: var(--slant-r); padding-right: 28px !important; font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; font-size: 20px; }
+  .stops li.on { background: rgba(196,18,47,.1); box-shadow: inset 3px 0 0 #c4122f; }
+  .stops li.on b { color: #c4122f; }
+  .ctl input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; background: #2e2e2e; }
+  .ctl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 20px; background: #c4122f; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); cursor: pointer; }
+  .ctl input[type=range]::-moz-range-thumb { width: 14px; height: 20px; border: 0; background: #c4122f; }
+  .ctl output { font-style: italic; font-weight: 700; }
+  /* map labels: square tags with a slanted end */
+  .lbl .t { clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); padding-right: 15px !important; box-shadow: none !important; font-weight: 600; }
+  .lbl.km .t { font-style: italic; }
+  /* the watermark: their red slanted block with the name in italic capitals */
+  .wm { clip-path: var(--slant); box-shadow: none !important; padding: 9px 20px 8px 16px !important; }
+  .wm b { font-style: italic; font-weight: 800; letter-spacing: .01em; }
+  #loading .ring { width: 64px; height: 12px; border: 0 !important; background: #fff; clip-path: var(--slant); animation: rvkLoad 1s ease-in-out infinite alternate !important; }
+  @keyframes rvkLoad { from { transform: scaleX(.25); } to { transform: scaleX(1); } }
+  #lap { display: none !important; }
+  /* the footer: one thin band, the disclaimer left and the byline right */
+  footer { display: flex; align-items: baseline; gap: 24px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  footer > * { margin: 0; }
+  footer > p:first-child { flex: 1 1 auto; max-width: 1100px; }
+  footer .by { flex: none; margin-left: auto; white-space: nowrap; }
+  @media (max-width: 860px) { footer { flex-direction: column; gap: 4px; } footer .by { margin-left: 0; } }
   @media (max-width: 860px) {
     .topbar .race { display: none; }
     .wm { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); padding: 6px 9px; }
@@ -278,6 +331,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

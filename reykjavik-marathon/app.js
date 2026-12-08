@@ -24,7 +24,7 @@ const KM_EVERY = 5;          // a km post every … km
 const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').value);
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
-const FOCUS = { solfar: { g: 'solfar', also: ['hallgrims'], r: 40, ty: 5, R: 120, Y: 80 }, hofdi: { g: 'hofdi', r: 45, ty: 6, R: 170, Y: 110 },
+const FOCUS = { solfar: { g: 'solfar', also: ['hallgrims'], r: 40, ty: 5, R: 78, Y: 42 }, hofdi: { g: 'hofdi', r: 45, ty: 6, R: 170, Y: 110 },
   harpa: { g: 'harpa', also: ['hallgrims', 'solfar'], r: 110, ty: 16, R: 340, Y: 210 } };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
@@ -38,7 +38,7 @@ function setupDwells() {
     follow(Math.min(R.len, o.d + LEAVE)); const aOut = Math.atan2(wantPos.z - o.z, wantPos.x - o.x);
     const turn = Math.atan2(Math.sin(aOut - o.aIn), Math.cos(aOut - o.aIn));
     o.A = Math.sign(turn || 1) * clamp(Math.abs(turn), 0.3, 0.7);
-    o.R = o.fR ?? o.r * 2.0 + 220; o.Y = o.fY ?? o.r * 1.0 + 170 + o.ty * 0.6; o.T = new THREE.Vector3(o.x, o.ty, o.z);
+    o.R = o.fR ?? o.r * 2.0 + 220; o.Y = o.fY ?? o.r * 1.0 + 170 + o.ty * 0.6; { const ly = liftAt(o.x, o.z); o.Y += ly; o.T = new THREE.Vector3(o.x, o.ty + ly, o.z); }
   }
 }
 const LEAVE = 450;            // metres of route over which the camera hands back from the pause to the runners' view
@@ -68,16 +68,17 @@ let LANG = 'da';
 try { LANG = localStorage.getItem('rvkm-lang') || 'da'; } catch { /* storage blocked */ }
 try { const v = localStorage.getItem('rvkm-race'); if (v && DISTS[v]) RACE = v; } catch { /* storage blocked */ }
 const fmtDec = (n, d = 1) => (LANG === 'da' ? n.toFixed(d).replace('.', ',') : n.toFixed(d));
-const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 1 : 1); };   // 21,1 km and 42,2 km on screen
+const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d % 1 ? 1 : 0); };   // 21,1 km and 10 km, as races write them
 const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));               // the finish shows the exact race distance
 const stopName = (s) => (s.kind === 'start' ? 'Háskóli Íslands, Sæmundargata' : sight(s));       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
-    loading: 'Bygger Reykjavík', kicker: 'Konceptskitse, ruten 2027',
+    'prof.h': 'Højdeprofil',
+    loading: 'Bygger Reykjavík', kicker: '',
     nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
     title: { h: 'Reykjavik Marathon' }, race: { h: 'Halvmaraton' },
-    sub: 'Halvmaraton gennem Islands hovedstad:', big: ['21,1 km langs havet,', 'fra universitetet til Harpa'],
-    facts: ['Lørdag 21. august 2027', 'Start ved Háskóli Íslands', 'Mål på Geirsgata', 'Ca. 4.500 på halvmaraton', 'AIMS-opmålt rute'],
+    sub: '', big: ['Langs havet fra universitetet', 'til Harpa'],
+    facts: ['Lørdag 21. august 2027', 'Start ved Háskóli Íslands, mål på Geirsgata'],
     'course.h': 'Ruten', play: 'Afspil', pause: 'Pause', lap1: '', lap2: '',
     'course.m': '', 'course.h2': 'Fra universitetet ud langs Ægisíða og rundt om Seltjarnarnes, gennem den gamle havn og centrum, ud ad Sæbraut til vendepunktet ved Sundahöfn og tilbage forbi Sólfarið og Harpa til mål på Geirsgata.',
     'ex.h': 'Udforsk', 'ex.p': 'Hele ruten set oppefra med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Skyderen tegner ruten frem til et bestemt sted.', 'ex.km': 'Km',
@@ -86,11 +87,12 @@ const TEXT = {
     footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Reykjavik Marathon, og den må ikke bruges eller deles uden aftale. Ruten er tegnet efter den offentlige halvmaraton-rute for 2026 (rutekortet på rmi.is) og kan afvige fra den officielle rute for 2027. Kortdata © OpenStreetMap-bidragydere.',
   },
   en: {
-    loading: 'Building Reykjavík', kicker: 'Concept sketch, the 2027 course',
+    'prof.h': 'Elevation',
+    loading: 'Building Reykjavík', kicker: '',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { h: 'Reykjavik Marathon' }, race: { h: 'Half marathon' },
-    sub: 'The half marathon through Iceland’s capital:', big: ['21.1 km along the sea,', 'from the university to Harpa'],
-    facts: ['Saturday 21 August 2027', 'Start by the University of Iceland', 'Finish on Geirsgata', 'About 4,500 half marathoners', 'AIMS-measured course'],
+    sub: '', big: ['Along the sea from the university', 'to Harpa'],
+    facts: ['Saturday 21 August 2027', 'Start by the University of Iceland, finish on Geirsgata'],
     'course.h': 'The course', play: 'Play', pause: 'Pause', lap1: '', lap2: '',
     'course.m': '', 'course.h2': 'From the university out along Ægisíða and round Seltjarnarnes, through the old harbour and the city centre, out along Sæbraut to the turnaround at Sundahöfn and back past the Sun Voyager and Harpa to the finish on Geirsgata.',
     'ex.h': 'Explore', 'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The slider draws the course up to any point.', 'ex.km': 'Km',
@@ -128,10 +130,135 @@ scene.add(new THREE.HemisphereLight(C('#eef1f5'), C(PAL.sand), 1.15));
 const sun = new THREE.DirectionalLight(C('#fff3e0'), 2.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.2;
+sun.shadow.bias = -0.0012; sun.shadow.normalBias = 2.4;
 sun.shadow.camera.near = 10; sun.shadow.camera.far = 9000;
 scene.add(sun, sun.target);
 const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: must stand alone
+
+/* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
+let TER = null, DRAPED = 0;
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
+function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
+  if (!TER) return 0;
+  const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
+  if (fx < 0 || fz < 0 || fx > nx - 1.001 || fz > nz - 1.001) return 0;
+  const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, k = j * nx + i;
+  const v = ((h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + nx] * (1 - a) + h[k + nx + 1] * a) * b) * 0.1;
+  const e = Math.min(x - WIN[0], WIN[1] - x, z - WIN[2], WIN[3] - z);
+  return Math.max(0, v) * smooth(clamp(e / 600, 0, 1));
+}
+let PADS = []; const PAD_EDGE = 16;     // level pads under the hand-built landmarks (see setPads)
+function padDist(p, ring) {        // 0 inside the ring, else the distance to its edge
+  let ins = false, best = 1e18;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i];
+    if ((bz > p[1]) !== (az > p[1]) && p[0] < (ax - bx) * (p[1] - bz) / (az - bz) + bx) ins = !ins;
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / L));
+    best = Math.min(best, Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz));
+  }
+  return ins ? 0 : best;
+}
+let CORR = null; const CORR_W = 12, CORR_E = 22, CORR_C = 25;
+function setCorridor(c) {
+  CORR = null; if (!c || !c.pts || !TER) return;
+  const P = c.pts, n = P.length / 2, xs = new Float32Array(n), zs = new Float32Array(n), raw = new Float32Array(n), lo = new Float32Array(n), hs = new Float32Array(n), grid = new Map();
+  const wet = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { xs[i] = P[2 * i] / 10; zs[i] = P[2 * i + 1] / 10; raw[i] = terrainRaw(xs[i], zs[i]); wet[i] = raw[i] < 0.3 ? 1 : 0; }
+  for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) if (!wet[k]) m = Math.min(m, raw[k]); lo[i] = m < 1e8 ? m : raw[i]; }
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let k = Math.max(0, i - 12); k <= Math.min(n - 1, i + 12); k++) { if (wet[k]) continue; const q = 1 - Math.abs(k - i) / 13; a += lo[k] * q; w += q; } hs[i] = w ? a / w : raw[i]; }
+  for (let i = 0; i < n; i++) if (wet[i]) xs[i] = 1e9;          // course points over water (bridges) are not part of the corridor
+  for (let i = 0; i < n; i++) { const key = (Math.floor(xs[i] / CORR_C) + 4096) * 8192 + Math.floor(zs[i] / CORR_C) + 4096; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  CORR = { xs, zs, hs, grid };
+}
+function corrAt(x, z) {        // [smoothed course height, weight] near the course, else null
+  const { xs, zs, hs, grid } = CORR, gx = Math.floor(x / CORR_C) + 4096, gz = Math.floor(z / CORR_C) + 4096; let best = CORR_E * CORR_E, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) * 8192 + gz + b); if (!L) continue;
+    for (const i of L) { const d = (xs[i] - x) ** 2 + (zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } }
+  if (bi < 0) return null; const d = Math.sqrt(best);
+  return [hs[bi], d <= CORR_W ? 1 : smooth(1 - (d - CORR_W) / (CORR_E - CORR_W))];
+}
+function terrainPadded(x, z) {
+  let v = terrainRaw(x, z);
+  if (CORR && v > 0.3) { const c = corrAt(x, z); if (c) v += (c[0] - v) * c[1]; }
+  for (const pd of PADS) {
+    if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
+    const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
+    const w = smooth(1 - d / PAD_EDGE); v = v + (pd.h - v) * w;
+  }
+  return v;
+}
+function setPads(models) {         // one pad per hand-built landmark footprint
+  PADS = [];
+  for (const flat of (models && models.replace) || []) {
+    const ring = ringOf(flat); if (ring.length < 3) continue;
+    const c = centroid(ring), hs = [...ring, c].map(([x, z]) => terrainRaw(x, z)), h = hs.reduce((a, b) => a + b, 0) / hs.length;
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    PADS.push({ ring, h, b: [Math.min(...xs) - PAD_EDGE, Math.max(...xs) + PAD_EDGE, Math.min(...zs) - PAD_EDGE, Math.max(...zs) + PAD_EDGE] });
+  }
+}
+const terrainH = (x, z) => terrainPadded(x, z) * EXAG;
+function terrainN(x, z, o) {      // slope shading, softened (half way to flat) so exaggerated hills read without dark smudges
+  const e = 5, gx = (terrainH(x + e, z) - terrainH(x - e, z)) / (2 * e), gz = (terrainH(x, z + e) - terrainH(x, z - e)) / (2 * e); return o.set(-gx * 0.55, 1, -gz * 0.55).normalize();
+}
+async function loadTerrain(meta) {
+  try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
+    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
+    const h = new Int16Array(bmp.width * bmp.height); for (let i = 0; i < h.length; i++) h[i] = px[i * 4] * 256 + px[i * 4 + 1] - 32768;
+    TER = { ...meta, h };
+  } catch { TER = null; }
+}
+function drape(pos, uv, MAXE = 28) {      // split flat triangles until no edge is longer than MAXE metres, then lay them on the ground
+  const P = [], U = [], M2 = MAXE * MAXE;
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], mu = (a, b) => (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : null);
+  const out = (v, t) => { P.push(v[0], v[1] + terrainH(v[0], v[2]), v[2]); if (t) U.push(t[0], t[1]); };
+  const H = (v) => terrainH(v[0], v[2]);
+  const outside = (a, b, c) => Math.max(a[0], b[0], c[0]) < WIN[0] || Math.min(a[0], b[0], c[0]) > WIN[1] || Math.max(a[2], b[2], c[2]) < WIN[2] || Math.min(a[2], b[2], c[2]) > WIN[3];
+  const flatEnough = (a, b, c) => {      // the ground is a plane here to within 15 cm: no need to split further
+    const ha = H(a), hb = H(b), hc = H(c), e = (p, q, hp, hq) => Math.abs(H(mid(p, q)) - (hp + hq) / 2);
+    return e(a, b, ha, hb) < 0.15 && e(b, c, hb, hc) < 0.15 && e(c, a, hc, ha) < 0.15 && Math.abs(H([(a[0] + b[0] + c[0]) / 3, 0, (a[2] + b[2] + c[2]) / 3]) - (ha + hb + hc) / 3) < 0.15;
+  };
+  const tri = (a, b, c, ta, tb, tc, dep) => {
+    const ab = d2(a, b), bc = d2(b, c), ca = d2(c, a), m = Math.max(ab, bc, ca);
+    if (m <= M2 || dep > 24 || outside(a, b, c) || (m <= 64 * M2 && flatEnough(a, b, c))) { out(a, ta); out(b, tb); out(c, tc); return; }
+    if (m === ab) { const p = mid(a, b), t = mu(ta, tb); tri(a, p, c, ta, t, tc, dep + 1); tri(p, b, c, t, tb, tc, dep + 1); }
+    else if (m === bc) { const p = mid(b, c), t = mu(tb, tc); tri(a, b, p, ta, tb, t, dep + 1); tri(a, p, c, ta, t, tc, dep + 1); }
+    else { const p = mid(c, a), t = mu(tc, ta); tri(a, b, p, ta, tb, t, dep + 1); tri(p, b, c, t, tb, tc, dep + 1); }
+  };
+  for (let i = 0; i < pos.length; i += 9) {
+    const t = uv ? (k) => [uv[(i / 3 + k) * 2], uv[(i / 3 + k) * 2 + 1]] : () => null;
+    tri([pos[i], pos[i + 1], pos[i + 2]], [pos[i + 3], pos[i + 4], pos[i + 5]], [pos[i + 6], pos[i + 7], pos[i + 8]], t(0), t(1), t(2), 0);
+  }
+  DRAPED += P.length / 9;
+  return { pos: P, uv: uv ? U : null };
+}
+function terrainGround() {      // the land itself: one regular mesh over the terrain grid; sea cells sink under the water plane, so the shore is where they meet
+  const { x0, z0, step, nx, nz, h } = TER, k = MOBILE ? 2 : 1, cx = Math.floor((nx - 1) / k) + 1, cz = Math.floor((nz - 1) / k) + 1;
+  const pos = new Float32Array(cx * cz * 3), nor = new Float32Array(cx * cz * 3), v = new THREE.Vector3(), idx = [];
+  for (let j = 0; j < cz; j++) for (let i = 0; i < cx; i++) {
+    const x = x0 + i * k * step, z = z0 + j * k * step, q = (j * cx + i) * 3, sea = h[j * k * nx + i * k] < 0;
+    pos[q] = x; pos[q + 1] = sea ? -3 : terrainH(x, z); pos[q + 2] = z;
+    terrainN(x, z, v); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z;
+  }
+  if (TER.shore) for (let n = 0; n < TER.shore.length; n += 2) {   // corners near the coast: height from the distance to the real shore
+    const vi = TER.shore[n], i = vi % nx, j = (vi - i) / nx; if (i % k || j % k) continue;
+    const q = ((j / k) * cx + i / k) * 3, sd = TER.shore[n + 1] / 10;
+    pos[q + 1] = sd < 0 ? Math.max(-3, sd * 0.3) : lerp(sd * 0.3, terrainH(pos[q], pos[q + 2]), smooth(clamp(sd / 15, 0, 1)));
+  }
+  for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) {
+    const a = j * cx + i, b = a + 1, c = a + cx, d = c + 1;
+    if (pos[a * 3 + 1] < -0.3 && pos[b * 3 + 1] < -0.3 && pos[c * 3 + 1] < -0.3 && pos[d * 3 + 1] < -0.3) continue;   // open water
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
+  DRAPED += idx.length / 3; return g;
+}
+function dropOn(geo) {        // hand-built models: each vertex follows the ground under it (bridge decks ramp up onto the banks)
+  const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + terrainH(p.getX(i), p.getZ(i))); p.needsUpdate = true; geo.computeBoundingSphere();
+}
 
 async function getJSON(p) {
   const r = await fetch(new URL(p, import.meta.url));
@@ -175,17 +302,20 @@ function buildSky() {
   sky.renderOrder = -10; scene.add(sky);
 }
 function lambert(hex, off = 0, fade = true) {
-  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off * 1.5, polygonOffsetUnits: off * 6 });
   return fade ? withFade(m) : m;
 }
 function upTri(pos, ax, az, bx, bz, cx, cz, y) {
   if ((bz - az) * (cx - ax) - (bx - ax) * (cz - az) >= 0) pos.push(ax, y, az, bx, y, bz, cx, y, cz);
   else pos.push(ax, y, az, cx, y, cz, bx, y, bz);
 }
-function flatGeo(pos) {
+function flatGeo(pos, uv = null) {
+  if (TER) ({ pos, uv } = drape(pos, uv));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  if (TER) { const n = new Float32Array(pos.length), v = new THREE.Vector3(); for (let i = 0; i < pos.length; i += 3) { terrainN(pos[i], pos[i + 2], v); n[i] = v.x; n[i + 1] = v.y; n[i + 2] = v.z; } g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); }
+  else g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return g;
 }
 function polyGeometry(list, unit, y) {
@@ -236,23 +366,23 @@ function trackGeometry(lines, unit, width, y) {
       }
     }
   }
-  const g = flatGeo(pos); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+  return flatGeo(pos, uv);
 }
 function buildGround(city) {
   const u = city.unit;
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m); return m; };
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000).rotateX(-Math.PI / 2), lambert(PAL.water, 0, true));   // sea under everything: land polygons from the coastline sit on top
   sea.position.y = -0.4; scene.add(sea);
-  add(polyGeometry(city.land, u, 0), lambert(PAL.land, -1, true));
-  add(polyGeometry(city.beach, u, 0.08), lambert(PAL.beach, -2));
-  add(polyGeometry(city.green, u, 0.1), lambert(PAL.green, -2));
-  add(polyGeometry(city.railArea, u, 0.12), lambert('#d3cbbd', -2));
-  add(polyGeometry(city.water, u, 0.2), lambert(PAL.water, -3));
-  add(ribbonGeometry(city.rivers, u, 7, 0.2), lambert(PAL.water, -3));
-  add(polyGeometry(city.pier, u, 0.25), lambert(PAL.pier, -3));
+  add(TER ? terrainGround() : polyGeometry(city.land, u, 0), lambert(PAL.land, -1, true));
+  add(polyGeometry(city.beach, u, 0.15), lambert(PAL.beach, -2));
+  add(polyGeometry(city.green, u, 0.25), lambert(PAL.green, -2));
+  add(polyGeometry(city.railArea, u, 0.35), lambert('#d3cbbd', -2));
+  add(polyGeometry(city.water, u, 0.45), lambert(PAL.water, -3));
+  add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
+  add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
-  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.28 + (3 - k) * 0.02), lambert('#d6ccbb', -4 - (3 - k)));
-  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.3 + (3 - k) * 0.02), lambert(PAL.road[k], -4 - (3 - k)));
+  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.45 + (3 - k) * 0.05), lambert('#d6ccbb', -4 - (3 - k)));
+  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.95 + (3 - k) * 0.15), lambert(PAL.road[k], -4 - (3 - k)));
   const track = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#9a9086'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(60,50,40,.18)' : 'rgba(255,255,255,.14)'; g.fillRect(hash(i) * w, hash(i + 999) * h, 2, 2); }
@@ -262,7 +392,7 @@ function buildGround(city) {
   });
   track.wrapS = THREE.ClampToEdgeWrapping;
   const tmat = () => withFade(new THREE.MeshLambertMaterial({ map: track, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }));
-  add(trackGeometry(city.rail, u, 3.4, 0.42), tmat());
+  add(trackGeometry(city.rail, u, 3.4, 1.5), tmat());
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
@@ -281,7 +411,7 @@ function buildRegion([x0, x1, z0, z1]) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.PlaneGeometry((x1 - x0) * 3, (z1 - z0) * 3).rotateX(-Math.PI / 2);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), 1 - (p.getZ(i) + cz - z0) / (z1 - z0));   // picture row 0 = north
-  const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
+  m.depthTest = false; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
 }
 
 /* ── buildings ────────────────────────────────────────────────────────── */
@@ -307,21 +437,32 @@ function satRoof(hex, fallback) {      // a roof colour from satellite imagery, 
 function buildBuildings(city, models) {
   const u = city.unit, cols = (city.cols || []).map((h) => C(h));
   const wallBase = C(PAL.wall), flatBase = C(PAL.roofFlat), tile = C(PAL.roofTile), slate = C(PAL.roofSlate);
+  // Reykjavík from the air: [colour, share], picked per building by a fixed hash
+  const pick = (list, r) => { let a = 0; for (const [c, w] of list) { a += w; if (r < a) return C(c); } return C(list[list.length - 1][0]); };
+  const ROOF_PITCH = [['#b0392e', 0.26], ['#8e2f2a', 0.1], ['#4d7558', 0.14], ['#3f667d', 0.12], ['#4a4d52', 0.22], ['#8d9296', 0.16]];
+  const ROOF_SMALL = [['#b0392e', 0.22], ['#8e2f2a', 0.08], ['#4d7558', 0.12], ['#3f667d', 0.12], ['#4a4d52', 0.2], ['#8d9296', 0.14], ['#a7a39b', 0.12]];
+  const ROOF_FLAT = [['#a3a19c', 0.4], ['#8b8a86', 0.3], ['#b7b4ad', 0.2], ['#6f6f6d', 0.1]];
+  const WALL_OLD = [['#f2f0ea', 0.34], ['#e4e1d8', 0.16], ['#e9d58c', 0.12], ['#b9cfdc', 0.1], ['#b4483b', 0.1], ['#cfd9c4', 0.08], ['#d9d4c8', 0.1]];
+  const WALL_NEW = [['#e7e6e1', 0.4], ['#cfcdc7', 0.3], ['#f2f1ed', 0.2], ['#6e7378', 0.1]];
+  const fpArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; a += p[i][0] * p[j][1] - p[j][0] * p[i][1]; } return Math.abs(a) / 2; };
   const replaced = [];
   for (const d of Object.values(models.detail || {})) replaced.push(ringOf(d.out));
   if (models.stadium) replaced.push(scaleRing(ringOf(models.stadium.out), 1.08));      // the hand-built athletics stadium and its stand
-  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
+  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.06));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
   const radhus = null, stadNear = null, tivPark = null, TIV = [];
   const marble = C('#d9d6cd'), copper = C('#8fb3a1'), leadGrey = C('#9a9c9e');
   const cells = new Map(); let pos, col;     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
-  const push = (x, y, z, c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
+  let GY = 0;          // the ground under the building (its lowest corner)
+  const push = (x, y, z, c) => { pos.push(x, y + GY, z); col.push(c.r, c.g, c.b); };
   const tri = (a, b, c, k) => { push(a[0], a[1], a[2], k); push(b[0], b[1], b[2], k); push(c[0], c[1], c[2], k); };
   for (let bi = 0; bi < city.b.length; bi++) {
     const b = city.b[bi];
-    const h = b[0] * u, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
+    const h = b[0] * u + hash(bi * 29 + 7) * 0.15, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
     const pts = []; for (let i = 6; i < b.length; i += 2) pts.push([b[i] * u, b[i + 1] * u]);
     const n = pts.length; if (n < 3) continue;
     const ctr = centroid(pts);
+    { const k = 1 - 0.002 - hash(bi * 17 + 3) * 0.004; for (const q2 of pts) { q2[0] = ctr[0] + (q2[0] - ctr[0]) * k; q2[1] = ctr[1] + (q2[1] - ctr[1]) * k; } }
+    GY = TER ? Math.min(...pts.map((q2) => terrainH(q2[0], q2[1]))) : 0;
     if (replaced.some((r) => pip(ctr[0], ctr[1], r) || pts.filter((q2) => pip(q2[0], q2[1], r)).length * 2 >= n)) continue;   // inside a hand-built model, or mostly
     const ck = tivPark && pip(ctr[0], ctr[1], tivPark) ? 'tivoli' : Math.floor(ctr[0] / 700) + ',' + Math.floor(ctr[1] / 700);
     if (!cells.has(ck)) cells.set(ck, { pos: [], col: [] });
@@ -331,12 +472,13 @@ function buildBuildings(city, models) {
     let roof;
     if (inRadhus) roof = (h >= 54 ? copper : leadGrey).clone();
     else if (rcol >= 0) roof = flatBase.clone().lerp(cols[rcol], 0.7);
-    else if (rc === 1 || rc === 2) roof = (hash(bi * 3 + 1) < 0.62 ? tile : slate).clone();
-    else roof = flatBase.clone();
+    else if (rc === 1 || rc === 2) roof = pick(ROOF_PITCH, hash(bi * 3 + 1));
+    else if (h < 13 && fpArea(pts) < 450) roof = pick(ROOF_SMALL, hash(bi * 3 + 1));   // small houses: mostly tile, seen as flat in OSM
+    else roof = pick(ROOF_FLAT, hash(bi * 11));
     const sat = !inRadhus && city.sat ? satRoof(city.sat[bi], roof) : null;
     if (sat) roof = sat;
     roof.offsetHSL(0, 0, jitter);
-    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : wallBase.clone()).offsetHSL(0, 0, jitter);
+    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : pick(h > 18 ? WALL_NEW : WALL_OLD, hash(bi * 7 + 5))).offsetHSL(0, 0, jitter);
     if (sat && wc < 0) wall.lerp(sat, 0.14);
     if (inRadhus) wall = marble.clone();
     if (tivPark && pip(ctr[0], ctr[1], tivPark)) { wall = C(TIV[bi % TIV.length]); roof = C(TIV[(bi * 3 + 2) % TIV.length]).lerp(C('#ffffff'), 0.15); }   // Tivoli Friheden: lively colours
@@ -387,6 +529,15 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
+  { // trees inside or within 10 m of a hand-built landmark (a crown is up to ~13 m across) and trees in the water are left out
+    const rr = [], gap = [];
+    for (const r of models.replace || []) { rr.push(ringOf(r)); gap.push(10); }
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) { rr.push(r); gap.push(0); } }
+    const bb = rr.map((r, k) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs) - gap[k], Math.max(...xs) + gap[k], Math.min(...zs) - gap[k], Math.max(...zs) + gap[k]]; });
+    if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
+      for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && (gap[k] ? padDist([x, z], r) < gap[k] : pip(x, z, r)))) keep.push(a[i], a[i + 1]); }
+      city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -407,7 +558,7 @@ function buildTrees(city, models = {}) {
       const inst = new THREE.InstancedMesh(treeGeo, treeMat, idx.length);
       idx.forEach((i, j) => {
         const r = r0 + hash(i * 7 + r0 * 13) * rr;
-        p.set(list[i * 2] * u, r * ky, list[i * 2 + 1] * u); s.set(r, r * 1.2, r);
+        p.set(list[i * 2] * u, r * ky + terrainH(list[i * 2] * u, list[i * 2 + 1] * u), list[i * 2 + 1] * u); s.set(r, r * 1.2, r);
         q2.setFromAxisAngle(up, hash(i * 11) * 6.28); M.compose(p, q2, s); inst.setMatrixAt(j, M);
         inst.setColorAt(j, greens[Math.floor(hash(i * 5 + r0) * greens.length)]);
       });
@@ -443,7 +594,7 @@ function slabGeo(ring, y0, y1) {
   const pos = parts.flatMap((g) => [...g.attributes.position.array]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
-function lm(geo, mat) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
+function lm(geo, mat) { if (TER) dropOn(geo); const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }
 let LM_GROUP = null; const GROUPS = {};     // the materials of each hand-built model, so one can stay lit while the rest dims
 const LM_MAT = (o) => { const m = withFade(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...o })); if (LM_GROUP) (GROUPS[LM_GROUP] ||= []).push(m); return m; };
 let keptGroup = null;
@@ -460,93 +611,186 @@ function buildLandmarks(m) {
   LM_GROUP = 'hallgrims'; if (m.hallgrims) buildHallgrims(m.hallgrims);
   LM_GROUP = 'other';
 }
-/* the oriented box of a footprint: centre, long axis, length and width */
-function obb(ring) {
+/* Helpers (8 Dec 2026 rebuild). Every model stands on the level pad pads.py makes under its footprint: one ground height
+   per model (gnd at its centre), so no vertex follows the hill on its own and no wall is coplanar with another. */
+const gnd = (x, z) => ((typeof terrainH === 'function' && typeof TER !== 'undefined' && TER) ? terrainH(x, z) : 0);
+function obb(ring) {      // the oriented box of a footprint: centre, long axis (ux, uz), length L, width W, rotation ry
   const c = centroid(ring), [ux, uz] = obbAxis(ring);
   let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
   for (const [x, z] of ring) { const u = (x - c[0]) * ux + (z - c[1]) * uz, v = -(x - c[0]) * uz + (z - c[1]) * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const cx = c[0] + ux * (u0 + u1) / 2 - uz * (v0 + v1) / 2, cz = c[1] + uz * (u0 + u1) / 2 + ux * (v0 + v1) / 2;
   return { cx, cz, ux, uz, L: u1 - u0, W: v1 - v0, ry: -Math.atan2(uz, ux) };
 }
-/* Harpa (Henning Larsen with Olafur Eliasson, 2011): the OSM footprint raised to 43 m, clad in a grid of faceted glass
-   cells (mostly sea-grey glass, a few green, yellow and magenta glints), a dark glass roof sloping down to the harbour ends */
+const flipObb = (o) => ({ ...o, ux: -o.ux, uz: -o.uz, ry: -Math.atan2(-o.uz, -o.ux) });
+/* a mesh from geometry built in the model's own frame (x along the long axis, z across), set on the ground at y0 */
+function put(geo, mat, o, y0, shadow = true) {
+  geo.rotateY(o.ry); geo.translate(o.cx, y0, o.cz);
+  const ms = new THREE.Mesh(geo, mat); ms.castShadow = shadow; ms.receiveShadow = true; scene.add(ms); return ms;
+}
+function triGeo(pos) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }
+/* a box whose top is smaller (l1 x w1): hipped and mansard roofs; w1 = 0 gives a ridge */
+function frustum(l0, w0, l1, w1, h, y0 = 0, x0 = 0, z0 = 0) {
+  const b = [[-l0, -w0], [l0, -w0], [l0, w0], [-l0, w0]].map(([a, c]) => [x0 + a / 2, z0 + c / 2]);
+  const t = [[-l1, -w1], [l1, -w1], [l1, w1], [-l1, w1]].map(([a, c]) => [x0 + a / 2, z0 + c / 2]);
+  const pos = [], y1 = y0 + h;
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; pos.push(b[i][0], y0, b[i][1], b[j][0], y0, b[j][1], t[j][0], y1, t[j][1], b[i][0], y0, b[i][1], t[j][0], y1, t[j][1], t[i][0], y1, t[i][1]); }
+  if (w1 > 0 && l1 > 0) pos.push(t[0][0], y1, t[0][1], t[1][0], y1, t[1][1], t[2][0], y1, t[2][1], t[0][0], y1, t[0][1], t[2][0], y1, t[2][1], t[3][0], y1, t[3][1]);
+  return triGeo(pos);
+}
+/* a gabled roof: ridge along x, eaves at y0, l long and w wide, ridge h above the eaves */
+function gableGeo(l, w, h, y0 = 0, x0 = 0, z0 = 0) {
+  const a = x0 - l / 2, b = x0 + l / 2, s = w / 2, y1 = y0 + h;
+  return triGeo([a, y0, z0 - s, b, y0, z0 - s, b, y1, z0, a, y0, z0 - s, b, y1, z0, a, y1, z0,
+    a, y0, z0 + s, b, y0, z0 + s, b, y1, z0, a, y0, z0 + s, b, y1, z0, a, y1, z0,
+    a, y0, z0 - s, a, y0, z0 + s, a, y1, z0, b, y0, z0 - s, b, y0, z0 + s, b, y1, z0]);
+}
+const boxG = (sx, sy, sz, x, y, z) => new THREE.BoxGeometry(sx, sy, sz).translate(x, y + sy / 2, z);
+
+/* Harpa (Henning Larsen with Olafur Eliasson, 2011). A crystalline block on the old harbour: walls of stacked glass
+   "quasi-bricks" in steel frames, mostly grey-green glass that mirrors the sky, a few yellow and green panes; the roof
+   line rises in straight facets from ~24 m at the west end to 43 m over the main hall and falls again to the east. */
 function buildHarpa(flat) {
-  const ring = ringOf(flat), o = obb(ring); let um = 1;
-  const us = ring.map(([x, z]) => (x - o.cx) * o.ux + (z - o.cz) * o.uz); for (const u of us) um = Math.max(um, Math.abs(u));
-  const top = (k) => 29 + 14 * Math.pow(Math.max(0, 1 - Math.abs(us[k]) / um), 0.5);
-  const tex = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#56636b'; g.fillRect(0, 0, w, h);
-    const tints = ['#9fbcc6', '#b3ccd4', '#8eacb8', '#c3d7dd', '#a6c2cb', '#b9d0d6'], glint = ['#c8d36a', '#8fc49c', '#d68fb8', '#e6c25a'];
-    const s = 32, hh = s * 0.866;
-    for (let r = -1; r < h / hh + 1; r++) for (let q = -1; q < w / s + 1; q++) {
-      const x = q * s + (r % 2 ? s / 2 : 0), y = r * hh, n = (q * 7 + r * 13) % 23;
-      g.fillStyle = n === 3 ? glint[(q + r + 4) % 4] : tints[(q * 3 + r * 5 + 60) % 6];
-      g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(x + Math.cos(a) * (s / 2 - 2), y + Math.sin(a) * (s / 2 - 2)); } g.fill();
+  const ring = ringOf(flat), o = obb(ring), y0 = gnd(o.cx, o.cz);
+  const ex = o.ux >= 0 ? 1 : -1;                                   // t runs west -> east along the long axis
+  const t = ([x, z]) => 0.5 + ex * ((x - o.cx) * o.ux + (z - o.cz) * o.uz) / o.L;
+  const prof = [[0, 24], [0.22, 33], [0.5, 43], [0.72, 41], [1, 31]];
+  const hAt = (p) => { const q = Math.max(0, Math.min(1, t(p))); for (let i = 1; i < prof.length; i++) if (q <= prof[i][0]) { const [a, ha] = prof[i - 1], [b, hb] = prof[i]; return ha + (hb - ha) * (q - a) / (b - a); } return prof[prof.length - 1][1]; };
+  const tops = ring.map(hAt);
+  const tex = canvasTex(512, 512, (g, w, h) => {   // a hexagon grid of light steel frames, the glass mostly sky-grey, some panes brighter
+    g.fillStyle = '#eef0ee'; g.fillRect(0, 0, w, h);
+    const R = 32, hw = R * Math.sqrt(3), glass = ['#a9bfc6', '#b7cbd1', '#9fb6bd', '#c3d4d8', '#b0c5cb', '#cbdadd'];
+    for (let r = -1; r <= h / (R * 1.5) + 1; r++) for (let q = -1; q <= w / hw + 1; q++) {
+      const x = q * hw + (r % 2 ? hw / 2 : 0), y = r * R * 1.5, n = ((q * 73 + r * 151 + 997) >>> 0) % 61;
+      const base = n === 7 ? '#e0d37e' : n === 19 ? '#b8d6b0' : glass[(q * 5 + r * 3 + 60) % glass.length];
+      const gr = g.createLinearGradient(x - R, y - R, x + R, y + R);
+      gr.addColorStop(0, C(base).offsetHSL(0, 0, 0.08).getStyle()); gr.addColorStop(1, C(base).offsetHSL(0, 0, -0.06).getStyle());
+      g.fillStyle = gr; g.beginPath();
+      for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; g.lineTo(x + Math.cos(an) * (R - 2.5), y + Math.sin(an) * (R - 2.5)); }
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - R + 3); g.lineTo(x, y + R - 3); g.stroke();   // each cell folds along its middle
     }
   });
-  const wall = new THREE.Mesh(wallGeo(ring, 0, top, 34, 34), LM_MAT({ map: tex })); wall.castShadow = wall.receiveShadow = true; scene.add(wall);
-  const roof = new THREE.Mesh(capGeo(ring, top), LM_MAT({ color: C('#6f7d85') })); roof.castShadow = true; scene.add(roof);
-  const plinth = new THREE.Mesh(slabGeo(scaleRing(ring, 1.08), 0, 0.8), LM_MAT({ color: C('#b9b4ab') })); plinth.receiveShadow = true; scene.add(plinth);
+  const glassM = LM_MAT({ map: tex });
+  put(wallGeo(ring, -1.5, (k) => tops[k], 30, 26), glassM, { cx: 0, cz: 0, ry: 0 }, y0);
+  put(capGeo(ring, (k) => tops[k] - 0.2), LM_MAT({ color: C('#98a2a6') }), { cx: 0, cz: 0, ry: 0 }, y0);
+  // a light parapet along the roof edge, a few cm proud of the glass
+  const pr = scaleRing(ring, 1.004), band = [];
+  for (let i = 0; i < pr.length; i++) { const j = (i + 1) % pr.length, [ax, az] = pr[i], [bx, bz] = pr[j], lo = (k) => tops[k] - 0.9, hi = (k) => tops[k] + 0.25;
+    band.push(ax, lo(i), az, bx, lo(j), bz, bx, hi(j), bz, ax, lo(i), az, bx, hi(j), bz, ax, hi(i), az); }
+  put(triGeo(band), LM_MAT({ color: C('#e3e5e2') }), { cx: 0, cz: 0, ry: 0 }, y0);
 }
-/* Sólfarið, the Sun Voyager (Jón Gunnar Árnason, 1990): a stainless-steel dream ship on a ring of granite slabs by Sæbraut,
-   18 m long, its keel sweeping up to a tall bow and stern, oars splayed out on both sides; set parallel to the shore.
-   Drawn 2.4× and placed 27 m out on its promontory (rvk_stage.py), so the course ribbon (which passes within 3 m) doesn't hide it */
+
+/* Sólfarið, the Sun Voyager (Jón Gunnar Árnason, 1990): a polished-steel dream ship on a round granite plinth by Sæbraut.
+   A crescent hull of two curved bars (keel and gunwale) meeting in a tall bow spike and a lower stern spike, five pairs of
+   oars raked up and out, set parallel to the shore. Drawn 2.2x and 27 m out on its point (rvk_stage.py) so the course
+   ribbon (3 m away in reality) doesn't hide it; the plinth reaches down into the water. */
 function buildSolfar([px, pz]) {
-  const grp = new THREE.Group(), steel = LM_MAT({ color: C('#e4e8eb') });
-  const tube = (pts, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 48, r, 8), steel); m.castShadow = true; grp.add(m); };
-  tube([[-9, 4.6, 0], [-7.6, 2.2, 0], [-4, 1.2, 0], [0, 1.0, 0], [4, 1.2, 0], [7.2, 2.4, 0], [9.6, 6.2, 0]], 0.32);           // keel, rising to the bow
-  for (const s of [-1, 1]) tube([[-7.6, 3.2, 0], [-5, 2.2, s * 0.9], [0, 2.0, s * 1.1], [5, 2.2, s * 0.9], [8.2, 3.6, 0]], 0.18);   // gunwales
-  for (const x of [-5, -2.5, 0, 2.5, 5]) for (const s of [-1, 1]) tube([[x, 1.2, 0], [x + 0.7, 2.6, s * 1.3], [x + 1.5, 4.4, s * 2.8]], 0.16);   // oars
-  for (const [x, y] of [[-6.4, 5.4], [6.6, 5.0]]) tube([[x, 1.6, 0], [x + 0.3, y, 0]], 0.14);                                // the slim masts at either end
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.25, 40), LM_MAT({ color: C('#8d8a86') })); base.position.y = 0.12; base.receiveShadow = true; grp.add(base);
-  const deck = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.15, 40), LM_MAT({ color: C('#d3cec4') })); deck.position.y = 0.07; deck.receiveShadow = true; grp.add(deck);
-  const dx = -0.92, dz = -0.38;              // the bow points west-north-west along the shore
-  grp.rotation.y = Math.atan2(-dz, dx); grp.scale.setScalar(2.4); grp.position.set(px, 0.5, pz); scene.add(grp);
+  const S = 2.2, grp = new THREE.Group();
+  const steel = LM_MAT({ color: C('#eef1f3'), emissive: C('#59616a') });
+  const bar = (pts, r, seg = 64) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), seg, r, 10), steel); m.castShadow = true; grp.add(m); };
+  bar([[-6.2, 3.4, 0], [-5.2, 1.6, 0], [-3, 0.75, 0], [0, 0.55, 0], [3, 0.75, 0], [5.6, 1.7, 0], [7.4, 4.2, 0], [8.4, 7.4, 0]], 0.2);        // keel: stern, belly, bow spike
+  for (const s of [-1, 1]) bar([[-5.6, 2.6, 0], [-4, 1.75, s * 0.75], [0, 1.55, s * 0.95], [4, 1.75, s * 0.75], [6.3, 2.9, 0]], 0.13);   // gunwales
+  for (const x of [-3.6, -1.8, 0, 1.8, 3.6]) {                      // ribs from keel to gunwale and the oars beyond
+    for (const s of [-1, 1]) {
+      bar([[x, 0.62 + Math.abs(x) * 0.03, 0], [x + 0.15, 1.2, s * 0.55], [x + 0.25, 1.62, s * 0.92]], 0.09, 12);
+      bar([[x + 0.25, 1.62, s * 0.92], [x + 0.9, 2.5, s * 1.9], [x + 1.6, 3.4, s * 3.0]], 0.11, 12);
+    }
+  }
+  bar([[-6.2, 3.4, 0], [-6.6, 4.6, 0], [-6.4, 5.4, 0]], 0.12, 12);                                                   // the stern spike
+  for (const [x, h] of [[-4.6, 4.9], [5.8, 5.6]]) bar([[x, 1.2, 0], [x + 0.25, h, 0]], 0.1, 8);                        // the two slim masts
+  grp.rotation.y = Math.atan2(0.38, -0.92);                         // the bow points west-north-west along the shore
+  const y0 = Math.max(gnd(px, pz), 0.4);
+  grp.scale.setScalar(S); grp.position.set(px, y0 + 0.66 - 0.45 * S, pz); scene.add(grp);
+  const ped = LM_MAT({ color: C('#7f7c78') }), slab = LM_MAT({ color: C('#b9b4ab') });
+  lmPut(new THREE.CylinderGeometry(4.4 * S, 4.7 * S, 6, 48), ped, px, y0 - 2.5, pz);           // the granite plinth, down into the water
+  lmPut(new THREE.CylinderGeometry(3.7 * S, 3.7 * S, 0.12, 48), slab, px, y0 + 0.6, pz);      // the paved disc the ship stands on
 }
-/* Höfði (1909): a white timber house in Jugendstil, two storeys under a dark hipped roof; drawn 1.3× so it reads in the pause */
+function lmPut(geo, mat, x, y, z) { geo.translate(x, y, z); const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }
+
+/* Höfði (1909): a white timber house on a grey stone base, two storeys of clapboard with white-framed windows, a dark
+   mansard roof with dormers, a gabled bay on the sea side with a balcony, two chimneys. Drawn 1.25x so it reads in the pause. */
 function buildHofdi(flat) {
-  const o = obb(ringOf(flat)), S = 1.3, L = o.L * S, W = o.W * S, H = 8.5, RH = 5.5;
-  const face = (bays) => { const t = canvasTex(64, 128, (g, w, h) => {
-    g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1);
-    g.fillStyle = '#ffffff'; g.fillRect(w * 0.24, h * 0.08, w * 0.52, h * 0.34); g.fillRect(w * 0.24, h * 0.55, w * 0.52, h * 0.34);
-    g.fillStyle = '#4c5961'; g.fillRect(w * 0.3, h * 0.11, w * 0.4, h * 0.28); g.fillRect(w * 0.3, h * 0.58, w * 0.4, h * 0.28);
-    g.fillStyle = '#ffffff'; g.fillRect(w * 0.48, h * 0.11, w * 0.04, h * 0.28); g.fillRect(w * 0.48, h * 0.58, w * 0.04, h * 0.28); }); t.repeat.set(bays, 1); return LM_MAT({ map: t }); };
-  const fl = face(Math.max(2, Math.round(L / 3.2))), fw = face(Math.max(2, Math.round(W / 3.2))), plain = LM_MAT({ color: C('#f7f5ef') });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(L, H, W), [fw, fw, plain, plain, fl, fl]); body.position.set(o.cx, H / 2, o.cz); body.rotation.y = o.ry; body.castShadow = body.receiveShadow = true; scene.add(body);
-  const roofM = LM_MAT({ color: C('#4f5559'), flatShading: true });
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(Math.SQRT1_2 * 0.35, Math.SQRT1_2 * 1.08, 1, 4, 1).rotateY(Math.PI / 4), roofM);
-  roof.scale.set(L, RH, W); roof.position.set(o.cx, H + RH / 2, o.cz); roof.rotation.y = o.ry; roof.castShadow = true; scene.add(roof);
-  for (const sg of [-1, 1]) {                  // a gabled dormer on each long side and a chimney
-    const px = o.cx - o.uz * sg * W * 0.42, pz = o.cz + o.ux * sg * W * 0.42;
-    const dm = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), plain);
-    dm.scale.set(2.6, L * 0.14, W * 0.3); dm.position.set(px, H + 1.6, pz); dm.rotation.y = o.ry; scene.add(dm);
+  const o = obb(ringOf(flat)), y0 = gnd(o.cx, o.cz);
+  const S = 1.25, L = o.L * S, W = o.W * S, B = 1.3, H = 7.2;
+  const north = o.ux > 0 ? -1 : 1;           // local +z points to world (-uz, ux): the north (sea) side is +z when ux < 0
+  const clap = (bays, doors = false) => { const t = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(70,70,60,.09)'; for (let y = 0; y < h; y += 5) g.fillRect(0, y, w, 1.2);           // clapboard
+    for (const y of [0.1, 0.56]) {                                   // a window per storey: white frame, dark glass, cross bars
+      g.fillStyle = '#ffffff'; g.fillRect(w * 0.27, h * y - 3, w * 0.46, h * 0.36 + 6);
+      g.fillStyle = '#3d4a52'; g.fillRect(w * 0.31, h * y, w * 0.38, h * 0.32);
+      g.fillStyle = '#ffffff'; g.fillRect(w * 0.49, h * y, w * 0.02, h * 0.32); g.fillRect(w * 0.31, h * (y + 0.1), w * 0.38, 2.5);
+    }
+    g.fillStyle = '#e9e5dc'; g.fillRect(0, h * 0.5 - 2, w, 4);       // the band between the storeys
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h);                         // corner boards
+  }); t.repeat.set(bays, 1); return LM_MAT({ map: t }); };
+  const fl = clap(Math.max(3, Math.round(L / 2.8))), fw = clap(Math.max(2, Math.round(W / 2.8))), white = LM_MAT({ color: C('#f6f4ee') });
+  const stone = LM_MAT({ color: C('#8e8c87') }), roofM = LM_MAT({ color: C('#3f4549'), flatShading: true });
+  put(boxG(L + 0.3, B + 1, W + 0.3, 0, -1, 0), stone, o, y0);                                        // stone base
+  const body = put(new THREE.BoxGeometry(L, H, W).translate(0, B + H / 2, 0), [fw, fw, white, white, fl, fl], o, y0);
+  const eave = B + H;
+  put(frustum(L + 0.8, W + 0.8, L - 2.4, W - 2.4, 2.9, eave), roofM, o, y0);                        // the steep lower slope of the mansard
+  put(frustum(L - 2.4, W - 2.4, L * 0.45, 0, 1.7, eave + 2.9), roofM, o, y0);                        // the shallow top, hipped to a ridge
+  // the gabled bay on the sea side: two storeys and a gable that cuts into the roof, a balcony on top of its ground floor
+  const bw = 4.6, bd = 1.8, bz = north * (W / 2 + bd / 2 - 0.05);
+  put(new THREE.BoxGeometry(bw, H + 1.2, bd).translate(0, B + (H + 1.2) / 2, bz), [white, white, white, white, fl, fl], o, y0);
+  put(gableGeo(bd + 3.2, bw + 0.6, 2.6, eave + 1.2).rotateY(Math.PI / 2).translate(0, 0, north * (W / 2 + bd / 2 - 1.5)), roofM, o, y0);
+  put(boxG(bw + 1.2, 0.25, bd + 1.0, 0, B + H * 0.46, bz + north * 0.5), white, o, y0);           // balcony floor
+  put(boxG(bw + 1.2, 1.0, 0.08, 0, B + H * 0.46 + 0.25, bz + north * 1.0), white, o, y0);          // balcony rail
+  for (const x of [-L * 0.3, L * 0.3]) for (const s of [-1, 1]) {                                  // dormers on both long sides
+    const z = s * (W / 2 - 0.6);
+    put(boxG(1.8, 1.6, 1.4, x, eave + 0.6, z), white, o, y0);
+    put(boxG(1.0, 0.9, 1.5, x, eave + 0.95, z), LM_MAT({ color: C('#3d4a52') }), o, y0);   // the dormer window
+    put(gableGeo(1.8, 2.2, 0.9, eave + 2.2).rotateY(Math.PI / 2).translate(x, 0, z), roofM, o, y0);
   }
-  const ch = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3, 1.2), LM_MAT({ color: C('#d8d3ca') })); ch.position.set(o.cx + o.ux * L * 0.18, H + RH - 0.6, o.cz + o.uz * L * 0.18); scene.add(ch);
+  for (const x of [-L * 0.18, L * 0.22]) put(boxG(0.9, 2.6, 0.9, x, eave + 2.6, 0), LM_MAT({ color: C('#d9d5cc') }), o, y0);   // chimneys
 }
-/* Hallgrímskirkja (Guðjón Samúelsson, 1945-86): the 74.5 m concrete tower with stepped wings like basalt columns facing
-   north-west down Skólavörðustígur, a steep-roofed nave behind and a round apse at the far end; true size, seen from the course */
+
+/* Hallgrímskirkja (Guðjón Samúelsson, 1945-86): the 74.5 m concrete tower faces north-west down Skólavörðustígur, flanked
+   by stepped columns like basalt; a tall slit-windowed shaft, a clock stage and a slender pyramid with a cross; behind it a
+   long nave under a steep grey roof and a rounded apse. Leifur Eiríksson's statue stands on the square in front. */
 function buildHallgrims(flat) {
-  const o = obb(ringOf(flat)); let { ux, uz, L, W } = o;
-  if (ux * -0.7 + uz * -0.7 < 0) { ux = -ux; uz = -uz; }      // u now points to the north-west front
-  const ry = -Math.atan2(uz, ux), at = (u, v) => [o.cx + ux * u - uz * v, o.cz + uz * u + ux * v];
-  const conc = LM_MAT({ color: C('#dddbd4') }), shade = LM_MAT({ color: C('#c9c6bd') }), roofM = LM_MAT({ color: C('#8e9397'), flatShading: true });
-  const front = L / 2, TD = 9, cols = [];
-  boxAt(cols, ...((p) => [p[0], 30, p[1]])(at(front - TD / 2, 0)), TD, 60, 8, ry);                        // the tower shaft
-  const half = W / 2 - 1, n = 9, cw = (half - 4) / n;
-  for (let k = 0; k < n; k++) for (const s of [-1, 1]) {                                                      // stepped columns down each side
-    const h = 8 + 40 * Math.pow(1 - (k + 1) / (n + 1), 1.15), [x, z] = at(front - TD / 2 - 0.6 - k * 0.5, s * (4 + cw * (k + 0.5)));
-    boxAt(cols, x, h / 2, z, TD + k * 0.8, h, cw * 0.98, ry);
+  let o = obb(ringOf(flat)); if (o.ux * -0.7 + o.uz * -0.7 < 0) o = flipObb(o);   // +x now points to the north-west front
+  const y0 = gnd(o.cx, o.cz), { L, W } = o, front = L / 2;
+  const fluted = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#e2e0da'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#cfccc4'); gr.addColorStop(0.5, '#ebe9e3'); gr.addColorStop(1, '#d3d0c8'); g.fillStyle = gr; g.fillRect(x, 0, 16, h); } });
+  const shaftT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#e2e0da'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b6166'; for (const x of [10, 28, 46]) { g.fillRect(x, 20, 7, 150); g.fillRect(x, 186, 7, 54); } });
+  const conc = LM_MAT({ map: fluted }), shaftM = LM_MAT({ map: shaftT }), plain = LM_MAT({ color: C('#dcdad3') }), dark = LM_MAT({ color: C('#4d5357') });
+  const roofM = LM_MAT({ color: C('#8a9195'), flatShading: true });
+  const TD = 10, TW = 10, cols = [];
+  // the stepped columns: nine a side, from ~46 m beside the tower down to 9 m, each a little further back
+  const half = W / 2 - 1, n = 9, cw = (half - TW / 2) / n;
+  for (let k = 0; k < n; k++) for (const s of [-1, 1]) {
+    const h = 9 + 37 * Math.pow(1 - (k + 0.5) / n, 1.25), x = front - TD / 2 - 0.35 * k, z = s * (TW / 2 + cw * (k + 0.5));
+    cols.push(boxG(TD - 0.4 + k * 0.9, h, cw * 0.96, x - k * 0.45, 0, z).toNonIndexed());
   }
-  lm(mergeGeo(cols), conc);
-  const sp = new THREE.ConeGeometry(4.3, 14.5, 4, 1).rotateY(Math.PI / 4); const [sx, sz] = at(front - TD / 2, 0);
-  const spire = lm(sp, roofM); spire.position.set(sx, 60 + 7.25, sz); spire.rotation.y = ry;
-  const nL = L - TD - 14, nW = Math.min(18, W * 0.42), [nx, nz] = at(front - TD - nL / 2, 0);
-  const nave = lm(new THREE.BoxGeometry(nL, 20, nW), shade); nave.position.set(nx, 10, nz); nave.rotation.y = ry;
-  const gab = lm(new THREE.CylinderGeometry(1, 1, 1, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), roofM);
-  gab.scale.set(11, nL, nW * 0.58); gab.position.set(nx, 20 + 5.5 * 0.5, nz); gab.rotation.y = ry + Math.PI / 2; gab.rotation.order = 'YXZ';
-  const [ax, az] = at(front - TD - nL - 5, 0);
-  const apse = lm(new THREE.CylinderGeometry(nW * 0.55, nW * 0.55, 22, 24), shade); apse.position.set(ax, 11, az);
-  const dome = lm(new THREE.ConeGeometry(nW * 0.58, 7, 24), roofM); dome.position.set(ax, 25.5, az);
+  put(mergeGeo(cols), conc, o, y0);
+  // the shaft: slit windows, to 58 m; the clock stage; the pyramid and the cross
+  put(boxG(TD, 58, TW, front - TD / 2, 0, 0), shaftM, o, y0);
+  put(boxG(TD - 1.6, 6, TW - 1.6, front - TD / 2, 58, 0), plain, o, y0);
+  for (const [dx, dz, ry] of [[TD / 2 - 0.75, 0, 0], [-(TD / 2 - 0.75), 0, Math.PI], [0, TW / 2 - 0.75, -Math.PI / 2], [0, -(TW / 2 - 0.75), Math.PI / 2]]) {
+    const face = new THREE.CylinderGeometry(1.7, 1.7, 0.2, 24).rotateZ(Math.PI / 2).rotateY(ry).translate(front - TD / 2 + dx, 61, dz);
+    put(face, dark, o, y0, false);                                                                     // clock faces
+  }
+  put(new THREE.ConeGeometry((TD - 1.6) * 0.71, 9, 4, 1).rotateY(Math.PI / 4).translate(front - TD / 2, 64 + 4.5, 0), plain, o, y0);
+  put(boxG(0.35, 2.4, 0.35, front - TD / 2, 73, 0), dark, o, y0); put(boxG(0.35, 0.3, 1.4, front - TD / 2, 74.1, 0), dark, o, y0);
+  put(boxG(0.6, 10, 4.2, front + 0.2, 0, 0), dark, o, y0);                                            // the tall portal
+  // the nave: tall narrow windows, a steep roof, buttress ribs, and the apse at the far end
+  const nL = L - TD - 12, nW = Math.min(20, W * 0.4), nx = front - TD - nL / 2 + 0.5, NH = 17;
+  const naveT = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#d8d6cf'; g.fillRect(0, 0, w, h); g.fillStyle = '#59606a'; g.fillRect(w * 0.42, h * 0.12, w * 0.16, h * 0.72); g.fillStyle = '#c9c6be'; g.fillRect(0, 0, 4, h); });
+  naveT.repeat.set(Math.round(nL / 4.5), 1);
+  const naveM = LM_MAT({ map: naveT });
+  put(new THREE.BoxGeometry(nL, NH, nW).translate(nx, NH / 2, 0), [plain, plain, plain, plain, naveM, naveM], o, y0);
+  put(gableGeo(nL + 0.6, nW + 1.2, 13, NH, nx, 0), roofM, o, y0);
+  const ax = front - TD - nL + 1;
+  put(new THREE.CylinderGeometry(nW * 0.48, nW * 0.48, NH - 1, 20, 1, false, 0, Math.PI).rotateY(Math.PI).translate(ax, (NH - 1) / 2, 0), plain, o, y0);
+  put(new THREE.ConeGeometry(nW * 0.52, 9, 20, 1, false, 0, Math.PI).rotateY(Math.PI).translate(ax, NH - 1 + 4.5, 0), roofM, o, y0);
+  // Leifur Eiríksson on his tall granite plinth, 45 m in front of the tower, facing away from the church
+  const sx = front + 45, y1 = gnd(o.cx + o.ux * sx, o.cz + o.uz * sx);
+  const gran = LM_MAT({ color: C('#77736e') }), bronze = LM_MAT({ color: C('#3e4a45') });
+  put(boxG(3.4, 1.2, 3.4, sx, 0, 0), gran, o, y1); put(frustum(2.4, 2.0, 1.7, 1.4, 5.4, 1.2, sx, 0), gran, o, y1);
+  put(new THREE.CylinderGeometry(0.42, 0.55, 2.6, 10).translate(sx, 6.6 + 1.3, 0), bronze, o, y1);
+  put(new THREE.SphereGeometry(0.34, 10, 8).translate(sx, 9.55, 0), bronze, o, y1);
+  put(boxG(0.12, 3.6, 0.12, sx + 0.1, 6.6, 0.75), bronze, o, y1);                                       // the axe-spear
 }
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
@@ -644,7 +888,7 @@ function buildHCAHus(hm) {
    The deck is raised a few metres so the course (2nd lap) rides over it. */
 let ODINS = null;
 function liftAt(x, z) {
-  if (!ODINS) return 0;
+  if (!ODINS) return terrainH(x, z);
   const { A, ux, uz, L, t0, t1, H, ramp } = ODINS, dx = x - A[0], dz = z - A[1], s = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux);
   if (lat > 24) return 0;
   const a = t0 * L, b = t1 * L;
@@ -849,7 +1093,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   g.setIndex(mk((d) => !inTun(d)));
   const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
-  const mat = (tun) => new THREE.ShaderMaterial({
+  const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
     vertexShader: `attribute float aDist; attribute float aSide; varying float vD; varying float vS;
@@ -857,11 +1101,12 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
     fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; varying float vD; varying float vS;
       void main(){
         vec3 col = vD > uLap ? uNavy : uBlue;
-        if (vD > uReveal) { if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
-        else { float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
+        if (vD > uReveal) { ${dash === 0 ? 'discard;' : ''} if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
+        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
         ${OUTPUT} }`,
   });
   const mesh = new THREE.Mesh(g, mat(false)); mesh.renderOrder = 20; scene.add(mesh);
+  const dashes = new THREE.Mesh(g, mat(false, 1)); dashes.renderOrder = 19; mesh.add(dashes);
   if (tunnel.length) {          // under the buildings (the car park below Thomas B. Thriges Gade and Albani Torv): dashed, drawn through the roofs
     const g2 = g.clone(); g2.setIndex(mk(inTun));
     const t = new THREE.Mesh(g2, mat(true)); t.renderOrder = 27; mesh.add(t);
@@ -903,7 +1148,7 @@ function buildArch(x, z, ry, w, sc = 1) {
   const bw = (w - cut) * 2 * 0.86, bh = 4.6 * sc;
   const panel = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, R0 * 2 + 0.12), navy); panel.position.set(0, H, 0); grp.add(panel);
 
-  grp.position.set(x, 0, z); grp.rotation.y = ry; return grp;
+  grp.position.set(x, terrainH(x, z), z); grp.rotation.y = ry; return grp;
 }
 function flatDisc(grp, geo, hex, op = 1) {
   const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C(hex), transparent: true, opacity: op, depthTest: false, depthWrite: false }));
@@ -912,7 +1157,7 @@ function flatDisc(grp, geo, hex, op = 1) {
 function buildStartRing() {    // the circle where the ribbon begins (start and finish), as on the half marathon page
   const grp = new THREE.Group(), s = R.at(0, {});
   flatDisc(grp, new THREE.CircleGeometry(1.25, 48), PAL.navy); flatDisc(grp, new THREE.CircleGeometry(0.9, 48), '#ffffff'); flatDisc(grp, new THREE.CircleGeometry(0.45, 32), PAL.teal);
-  grp.position.set(s.x, 2.2, s.z); scene.add(grp); return grp;
+  grp.position.set(s.x, 2.2 + liftAt(s.x, s.z), s.z); scene.add(grp); return grp;
 }
 function buildLead() {         // the puck at the head of the ribbon while the course is drawn
   const grp = new THREE.Group();
@@ -932,9 +1177,9 @@ function buildBeacons(list) {
       vertexShader: `varying float vY; void main(){ vY = position.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform float uOn; uniform vec3 uC; varying float vY; void main(){ float a = (1.0 - vY) * uOn * 0.75; gl_FragColor = vec4(mix(uC, vec3(1.0), 0.25), a); ${OUTPUT} }`,
     }));
-    col.scale.set(1, 160, 1); col.position.set(s.x, 0, s.z); col.renderOrder = 25;
+    col.scale.set(1, 160, 1); col.position.set(s.x, liftAt(s.x, s.z), s.z); col.renderOrder = 25;
     const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: C(s.kind === 'note' ? PAL.red : PAL.teal), transparent: true, opacity: 0, depthWrite: false }));
-    ring.position.set(s.x, 2, s.z); ring.renderOrder = 24;
+    ring.position.set(s.x, 2 + liftAt(s.x, s.z), s.z); ring.renderOrder = 24;
     col.visible = ring.visible = false; scene.add(col, ring);
     out.push({ s, col, ring, on: 0, want: 0 });
   }
@@ -1020,12 +1265,13 @@ function camHeading(d) {
 }
 function startPose(P, Tg) {    // the opening shot of Ruten: from behind the start, past the start venue (STADC), the arch and the first metres of course in view
   const s0 = R.at(0, {}), [hx, hz] = camHeading(0), tx = lerp(STADC[0], s0.x, 0.55), tz = lerp(STADC[1], s0.z, 0.55);
-  Tg.set(tx, 6, tz); P.set(tx - hx * 560 - hz * 300, 400, tz - hz * 560 + hx * 300);
+  const ly = liftAt(tx, tz); Tg.set(tx, 6 + ly, tz); P.set(tx - hx * 560 - hz * 300, 400 + ly, tz - hz * 560 + hx * 300);
 }
 function follow(d, back = 520, up = 360, side = 160) {
   const p = R.at(d, {}), [hx, hz] = camHeading(d);
-  wantTgt.set(p.x + hx * 120, 0, p.z + hz * 120);
-  wantPos.set(p.x - hx * back - hz * side, up, p.z - hz * back + hx * side);
+  const ly = liftAt(p.x, p.z);
+  wantTgt.set(p.x + hx * 120, ly, p.z + hz * 120);
+  wantPos.set(p.x - hx * back - hz * side, up + ly, p.z - hz * back + hx * side);
 }
 const PAN = { x: 0, z: 0 }, LAYERS = { sights: true, km: true, depots: true, music: false, notes: false };
 let RBOX = [0, 0, 0, 0], STADC = [0, 0], WIN = [-1e4, 1e4, -1e4, 1e4];
@@ -1041,13 +1287,13 @@ function fitDist() {      // camera distance that fits the whole course beside t
   const W = innerWidth, H = innerHeight, card = RECT.explore || { left: W * 0.6 };
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  return 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  return 1.4 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
 }
 function birdsEye() {      // the whole course from above (tilted ~7 degrees), north at the top, fitted to the space beside the card
   const W = innerWidth, H = innerHeight, card = RECT.explore;
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  const D = 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  const D = 1.4 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
   wantTgt.set((RBOX[0] + RBOX[1]) / 2 + PAN.x, 0, (RBOX[2] + RBOX[3]) / 2 + PAN.z);
   wantPos.set(wantTgt.x, D * Math.cos(0.12), wantTgt.z + D * Math.sin(0.12));
 }
@@ -1055,7 +1301,7 @@ function birdsEye() {      // the whole course from above (tilted ~7 degrees), n
 // (orbitAround puts the camera at angle `ang` from the spot: π = to the west, so it looks east; -π/2 = to the north, so it looks south)
 const NOTE_VIEW = { exampleNoteKey: Math.PI };   // EXAMPLE: note key -> orbit angle; fill in per event
 const _fp = new THREE.Vector3(), _ft = new THREE.Vector3();
-function orbitAround(x, z, ang, dist, up) { wantTgt.set(x, 0, z); wantPos.set(x + Math.cos(ang) * dist, up, z + Math.sin(ang) * dist); }
+function orbitAround(x, z, ang, dist, up) { const ly = liftAt(x, z); wantTgt.set(x, ly, z); wantPos.set(x + Math.cos(ang) * dist, up + ly, z + Math.sin(ang) * dist); }
 
 let routeData, ribbon, kmPosts, startRing, leadPuck, pinLabel, sightLabels = [], noteLabels = [], depotLabels = [], musicLabels = [], stopEls = [], noteEls = [], depotEls = [];
 let DEPOTS = [], LATER = [];
@@ -1075,8 +1321,14 @@ function chapterState(ch, now) {
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
-        wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
+        const nx = prev.chained ? DW[DW.indexOf(prev) + 1] : null;
+        dwellPose(prev, 1, _fp, _ft); follow(d);
+        if (nx) {          // between two close pauses: half way back towards the runners' view, eyes on the pointer; the next pause starts there
+          const t = clamp((d - prev.d) / Math.max(1, nx.d - prev.d), 0, 1);
+          wantPos.lerpVectors(_fp, wantPos, 0.5 * smooth(t)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp(t * 2.5, 0, 1)));
+        } else {           // after a pause: turn to the runners within ~130 m, pull back over the whole hand-back
+          wantPos.lerpVectors(_fp, wantPos, smooth((d - prev.d) / LEAVE)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp((d - prev.d) / (LEAVE * 0.3), 0, 1)));
+        }
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
       else if (p < HOLD) {     // the start: the stadium and the arch on Stadionvej, the stadium highlighted, then easing down into the runners' view
@@ -1100,7 +1352,7 @@ function chapterState(ch, now) {
     case 'explore': {
       const km = sliderKm(), d = R.kmToD(km), o = R.at(d, {});
       birdsEye(); reveal = d + 2; litKm = km + 0.01; lead = d;
-      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40, o.z);
+      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40 + liftAt(o.x, o.z), o.z);
       setLabel(pinLabel, `km ${fmtDec(km)}<small>${nearestSightName(km)}</small>`);
       break;
     }
@@ -1130,6 +1382,7 @@ function chapterState(ch, now) {
   for (const m of kmMarks) m.L.on = (!focus || leaving) && ch.id !== 'hero' && ch.id !== 'depots' && (!ex || LAYERS.km) && m.k <= litKm;
   const lap = R.lap2 < R.len && litKm > R.dToKm(R.lap2) && ch.id === 'course' ? 2 : 1;
   if (lapEl && lap !== lapShown) { lapShown = lap; lapEl.textContent = T(lap === 2 ? 'lap2' : 'lap1'); lapEl.classList.toggle('l2', lap === 2); }
+  PROF_KM = ch.id === 'hero' ? -1 : litKm;
   return { reveal, lead, km: (!ex || LAYERS.km) && ch.id !== 'depots', focus, focusW, depots: ch.id !== 'hero' && (!ex || LAYERS.depots) };
 }
 let depOnEl = null, noteOnEl = null, lapShown = 0; const lapEl = document.getElementById('lap');
@@ -1242,19 +1495,69 @@ function applyLang() {
 function invSmooth(y) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (smooth(m) < y) lo = m; else hi = m; } return lo; }
 
 
+
+/* ── elevation profile in the course card, in the race's colours: the marker follows the course or the km slider,
+   hovering shows km and height. Heights are the real ones (not exaggerated), smoothed over ~150 m. ── */
+let PROF = [], PROF_KM = -1, ELEV = null;
+function elevProfile() {
+  const step = 0.05, n = Math.floor(MARATHON / step) + 1, raw = new Float32Array(n), o = {};
+  for (let i = 0; i < n; i++) { R.at(R.kmToD(i * step), o); raw[i] = terrainRaw(o.x, o.z); }
+  const h = new Float32Array(n), W = 3;
+  for (let i = 0; i < n; i++) { let a = 0, c = 0; for (let k = -W; k <= W; k++) { const j = i + k; if (j >= 0 && j < n) { a += raw[j]; c++; } } h[i] = a / c; }
+  let up = 0; for (let i = 1; i < n; i++) up += Math.max(0, h[i] - h[i - 1]);
+  return { step, h, max: Math.max(...h), up };
+}
+const elevAt = (km) => { const e = ELEV, i = clamp(km / e.step, 0, e.h.length - 1.001), a = Math.floor(i); return lerp(e.h[a], e.h[a + 1], i - a); };
+function buildProfiles() {
+  if (!TER) return;
+  for (const [id, sel] of [['profC', '#courseP']]) {          // the elevation profile belongs to the course card only, not Explore
+    const ref = $(sel); if (!ref) continue;
+    const box = document.createElement('div'); box.className = 'prof'; box.id = id;
+    box.innerHTML = '<div class="ph"><span data-t="prof.h"></span><b class="pv"></b></div><svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"></svg>';
+    ref.parentNode.insertBefore(box, ref.nextSibling);
+    const p = { box, svg: box.querySelector('svg'), pv: box.querySelector('.pv'), km: -2, hover: -1 };
+    p.svg.addEventListener('pointermove', (e) => { const r = p.svg.getBoundingClientRect(); p.hover = clamp((e.clientX - r.left) / r.width, 0, 1) * MARATHON; p.km = -2; });
+    p.svg.addEventListener('pointerleave', () => { p.hover = -1; p.km = -2; });
+    PROF.push(p);
+  }
+}
+function drawProfiles() {
+  if (!PROF.length || !R) return;
+  ELEV = elevProfile();
+  const top = Math.max(20, Math.ceil((ELEV.max + 4) / 10) * 10), X = (km) => km / MARATHON * 300, Y = (e) => 62 - e / top * 54, h = ELEV.h;
+  let d = 'M0 62'; for (let i = 0; i < h.length; i++) d += ` L${X(i * ELEV.step).toFixed(1)} ${Y(h[i]).toFixed(1)}`; d += ' L300 62 Z';
+  const lines = [top / 2, top].map((e) => `<line x1="0" x2="300" y1="${Y(e)}" y2="${Y(e)}" stroke="${PAL.navy}" stroke-opacity=".12" stroke-width=".6"/><text x="2" y="${Y(e) - 1.5}" font-size="6.5" fill="${PAL.navy}" fill-opacity=".55">${e} m</text>`).join('');
+  for (const p of PROF) {
+    p.svg.innerHTML = `${lines}<path d="${d}" fill="${PAL.blue}" fill-opacity=".16" stroke="${PAL.blue}" stroke-width="1.2" vector-effect="non-scaling-stroke"/><path class="done" d="${d}" fill="${PAL.blue}" fill-opacity=".38" stroke="none"/><line x1="0" x2="300" y1="62" y2="62" stroke="${PAL.navy}" stroke-opacity=".35" stroke-width=".8" vector-effect="non-scaling-stroke"/><line class="cur" y1="4" y2="62" stroke="${PAL.orange}" stroke-width="1.4" vector-effect="non-scaling-stroke"/><circle class="dot" r="2.6" fill="${PAL.orange}" stroke="#fff" stroke-width=".8"/>`;
+    p.top = top; p.km = -2;
+  }
+}
+function updateProfiles() {
+  if (!ELEV) return;
+  for (const p of PROF) {
+    const km = clamp(p.hover >= 0 ? p.hover : PROF_KM, 0, MARATHON);
+    if (Math.abs(km - p.km) < 0.02) continue; p.km = km;
+    const x = km / MARATHON * 300, e = elevAt(km), y = 62 - e / p.top * 54, cur = p.svg.querySelector('.cur'), dot = p.svg.querySelector('.dot'), done = p.svg.querySelector('.done');
+    if (!cur) continue;
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
+    const show = p.hover >= 0 || (PROF_KM >= 0 && PROF_KM < 90);
+    p.pv.textContent = show ? `${fmtDec(km)} km, ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
+  }
+}
+
 /* ── main ─────────────────────────────────────────────────────────────── */
 const COURSES = {};
 function prepRace(k, data) {        // everything that depends on the course: route, ribbon, km posts, beacons, labels, pauses
   const dist = data.dist, c = { k, data, dist };
   MARATHON = dist; routeData = data; R = c.R = makeRoute(data, dist);
-  R.lap2 = k === 'm' ? R.kmToD(21.0975) : 1e9;
+  R.lap2 = 1e9;   // one lap
   c.ribbon = buildRibbon(data.tunnel || [], R.lap2);
   const kp = buildKmPosts(); c.kmPosts = kp.grp; c.kmMarks = kp.marks;
   data.lm.forEach((s, j) => { s.j = j; if (s.key === 'odinsbro' && ODINS) { const sm = 0.675 * ODINS.L; s.x = ODINS.A[0] + ODINS.ux * sm; s.z = ODINS.A[1] + ODINS.uz * sm; } }); data.notes.forEach((nn, j) => { nn.i = j; nn.kind = 'note'; });
   c.beacons = buildBeacons([...data.lm, ...data.notes]);
   c.later = data.lm.map((s) => { const j = data.lm.findIndex((t) => t.same === s.key); return j >= 0 ? j : 0; });
-  c.sightLabels = data.lm.map((s) => addLabel(s.x, 70, s.z));
-  c.noteLabels = data.notes.map((nn) => addLabel(nn.x, 60, nn.z, 'note'));
+  c.sightLabels = data.lm.map((s) => addLabel(s.x, 70 + liftAt(s.x, s.z), s.z));
+  c.noteLabels = data.notes.map((nn) => addLabel(nn.x, 60 + liftAt(nn.x, nn.z), nn.z, 'note'));
   // depots: one marker per place (the marathon passes each one twice)
   const groups = [];
   for (const dp of data.depots) { const g = groups.find((q) => Math.hypot(q.x - dp.x, q.z - dp.z) < 60 && q.big === dp.big); if (g) g.kms.push(dp.km); else groups.push({ ...dp, kms: [dp.km], km0: Math.min(dp.km, dist) }); }
@@ -1285,21 +1588,22 @@ function useRace(k) {
   const sl = $('#kmSlider'); sl.max = String(MARATHON); sl.value = String(MARATHON);
   try { localStorage.setItem('rvkm-race', k); } catch { /* storage blocked */ }
   if (playing) setPlay(false);
-  stopOnEl = null; depOnEl = null; applyLang();
+  stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
   const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  CITY = city; buildSky(); buildGround(city); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); setCorridor(route.courses[Object.keys(route.courses)[0]]); }
+  CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);
   if (route.region) buildRegion(route.region);
   STADC = [-722, 1235];
   buildStartArch(); startRing = buildStartRing(); leadPuck = buildLead();
   pinLabel = addLabel(0, 40, 0, 'pin');
-  buildNav(); useRace(RACE); onResize();
+  buildNav(); buildProfiles(); useRace(RACE); onResize();
   overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
@@ -1326,6 +1630,7 @@ function adaptQuality(dt) {
   if (np !== pr) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
 }
 function loop(now) {
+  updateProfiles();
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advancePlay(dt);
@@ -1435,3 +1740,5 @@ $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k =
 
 applyLang();
 main().catch((e) => { console.error(e); $('#loading span').textContent = LANG === 'da' ? 'Kunne ikke hente kortet' : 'Could not load the map'; });
+
+window.__dbg = { scene, camera, THREE, get DW() { return DW; }, uOfDwell, HOLD, courseSec: () => courseSec };
