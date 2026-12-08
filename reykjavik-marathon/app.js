@@ -73,18 +73,18 @@ const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));          
 const stopName = (s) => (s.kind === 'start' ? 'Háskóli Íslands, Sæmundargata' : sight(s));       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
-    'prof.h': 'Højdeprofil',
-    loading: 'Bygger Reykjavík', kicker: '',
-    nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
-    title: { h: 'Reykjavik Marathon' }, race: { h: 'Halvmaraton' },
-    sub: '', big: ['Langs havet fra universitetet', 'til Harpa'],
-    facts: ['Lørdag 21. august 2027', 'Start ved Háskóli Íslands, mål på Geirsgata'],
-    'course.h': 'Ruten', play: 'Afspil', pause: 'Pause', lap1: '', lap2: '',
-    'course.m': '', 'course.h2': 'Fra universitetet ud langs Ægisíða og rundt om Seltjarnarnes, gennem den gamle havn og centrum, ud ad Sæbraut til vendepunktet ved Sundahöfn og tilbage forbi Sólfarið og Harpa til mål på Geirsgata.',
-    'ex.h': 'Udforsk', 'ex.p': 'Hele ruten set oppefra med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Skyderen tegner ruten frem til et bestemt sted.', 'ex.km': 'Km',
-    'ex.sights': 'Steder', 'ex.kms': 'Km-skilte',
-    start: 'Start', finish: 'Mål', music: 'Musik', sketch: 'Konceptskitse',
-    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Reykjavik Marathon, og den må ikke bruges eller deles uden aftale. Ruten er tegnet efter den offentlige halvmaraton-rute for 2026 (rutekortet på rmi.is) og kan afvige fra den officielle rute for 2027. Kortdata © OpenStreetMap-bidragydere.',
+    'prof.h': 'Hæðarsnið',
+    loading: 'Hleð kortinu', kicker: '',
+    nav: { hero: 'Upphaf', course: 'Leiðin', explore: 'Skoða' },
+    title: { h: 'Reykjavíkurmaraþon' }, race: { h: 'Hálfmaraþon' },
+    sub: '', big: ['Meðfram sjónum frá háskólanum', 'að Hörpu'],
+    facts: ['Laugardagur 21. ágúst 2027', 'Ræst við Háskóla Íslands, endamark á Geirsgötu'],
+    'course.h': 'Leiðin', play: 'Spila', pause: 'Hlé', lap1: '', lap2: '',
+    'course.m': '', 'course.h2': 'Frá háskólanum út Ægisíðu og hringinn um Seltjarnarnes, um gömlu höfnina og miðbæinn, út Sæbraut að snúningspunktinum við Sundahöfn og til baka framhjá Sólfarinu og Hörpu í mark á Geirsgötu.',
+    'ex.h': 'Skoða', 'ex.p': 'Öll leiðin séð að ofan, norður upp. Dragðu kortið til að færa það og dragðu með hægri músarhnappi (eða haltu Shift niðri) til að snúa því og halla. Þysjaðu með hnöppunum eða með tveimur fingrum. Sleðinn teiknar leiðina að hvaða stað sem er.', 'ex.km': 'Km',
+    'ex.sights': 'Staðir', 'ex.kms': 'Km-merki',
+    start: 'Ræsing', finish: 'Endamark', music: 'Tónlist', sketch: 'Hugmyndaskissa',
+    footer: 'Hugmyndaskissa frá Ceven Labs. Ekki opinber afurð Reykjavíkurmaraþons og hana má ekki nota eða dreifa án samkomulags. Leiðin er teiknuð eftir opinberri hálfmaraþonleið 2026 (leiðarkortið á rmi.is) og getur vikið frá opinberri leið 2027. Kortagögn © OpenStreetMap-framlagsaðilar.',
   },
   en: {
     'prof.h': 'Elevation',
@@ -1739,6 +1739,6 @@ $('#kmSlider').addEventListener('input', () => { $('#kmOut').textContent = `${fm
 $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.layer; LAYERS[k] = !LAYERS[k]; b.setAttribute('aria-pressed', String(LAYERS[k])); }));
 
 applyLang();
-main().catch((e) => { console.error(e); $('#loading span').textContent = LANG === 'da' ? 'Kunne ikke hente kortet' : 'Could not load the map'; });
+main().catch((e) => { console.error(e); $('#loading span').textContent = LANG === 'da' ? 'Ekki tókst að hlaða kortinu' : 'Could not load the map'; });
 
 window.__dbg = { scene, camera, THREE, get DW() { return DW; }, uOfDwell, HOLD, courseSec: () => courseSec };

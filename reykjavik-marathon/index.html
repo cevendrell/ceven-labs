@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="da">
+<html lang="is">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="../media/shared/cl-mark.svg" type="image/svg+xml">
-<title>Reykjavik Marathon Ruten</title>
+<title>Reykjavik Marathon Leiðin</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex">
 <style>
@@ -190,6 +190,7 @@
   *, *::before, *::after { border-radius: 0 !important; }
   :root { --slant: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); --slant-r: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
   .hero .kicker, .hero .sub { display: none !important; }
+  .hero h1 { font-size: clamp(1.9rem, 7.2vw, 6.2rem) !important; }   /* REYKJAVÍKURMARAÞON is one long word: it must fit a phone */
   .hero h1 { font-weight: 800 !important; font-style: italic; letter-spacing: -.015em !important; line-height: .9 !important; color: #2e2e2e; padding-right: .08em; }
   .hero .dist { font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: #c4122f; }
   .hero .big { margin-top: 2px; font-weight: 600; letter-spacing: -.02em; }
@@ -257,37 +258,37 @@
 </script>
 
 <div class="wm" aria-hidden="true"><b>REYKJAVIK MARATHON</b><small data-t="kicker"></small></div>
-<div id="loading"><div class="ring"></div><span data-t="loading">Bygger Reykjavík</span></div>
+<div id="loading"><div class="ring"></div><span data-t="loading">Hleð kortinu</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
 
 <div class="topbar">
-  <span class="sketch" data-t="sketch">Konceptskitse</span>
-  <div class="race" role="group" aria-label="Løb / Race">
-    <button type="button" data-race="h" aria-pressed="true">Halvmaraton</button>
+  <span class="sketch" data-t="sketch">Hugmyndaskissa</span>
+  <div class="race" role="group" aria-label="Hlaup / Race">
+    <button type="button" data-race="h" aria-pressed="true">Hálfmaraþon</button>
   </div>
-  <div class="lang" role="group" aria-label="Sprog / Language">
-    <button type="button" data-lang="da" aria-pressed="true">DA</button>
+  <div class="lang" role="group" aria-label="Tungumál / Language">
+    <button type="button" data-lang="da" aria-pressed="true">IS</button>
     <button type="button" data-lang="en" aria-pressed="false">EN</button>
   </div>
 </div>
 
-<nav class="chnav" id="chnav" aria-label="Kapitler"></nav>
+<nav class="chnav" id="chnav" aria-label="Kaflar"></nav>
 <div class="zoom" role="group" aria-label="Zoom">
-  <button type="button" id="compass" aria-label="Nord op / North up" title="Nord op"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L16 12 L12 10.5 L8 12 Z" fill="#c4122f"/><path d="M12 22 L8 12 L12 13.5 L16 12 Z" fill="#9a9aa3"/><text x="12" y="8.4" text-anchor="middle" font-size="5" font-weight="700" fill="#fff" font-family="Inter Tight, Arial, sans-serif">N</text></svg></button>
-  <button type="button" id="zoomIn" aria-label="Zoom ind">+</button>
-  <button type="button" id="zoomOut" aria-label="Zoom ud">−</button>
+  <button type="button" id="compass" aria-label="Norður upp / North up" title="Norður upp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L16 12 L12 10.5 L8 12 Z" fill="#c4122f"/><path d="M12 22 L8 12 L12 13.5 L16 12 Z" fill="#9a9aa3"/><text x="12" y="8.4" text-anchor="middle" font-size="5" font-weight="700" fill="#fff" font-family="Inter Tight, Arial, sans-serif">N</text></svg></button>
+  <button type="button" id="zoomIn" aria-label="Þysja inn">+</button>
+  <button type="button" id="zoomOut" aria-label="Þysja út">−</button>
 </div>
 
 <main>
   <section class="hero" data-ch="hero">
     <div class="hero-inner">
       <p class="kicker" data-t="kicker"></p>
-      <h1 id="h1">Reykjavik Marathon</h1>
+      <h1 id="h1">Reykjavíkurmaraþon</h1>
       <p class="dist" id="dist"></p>
       <div class="pick">
-        <div class="race" role="group" aria-label="Løb / Race">
-          <button type="button" data-race="h" aria-pressed="true">Halvmaraton</button>
+        <div class="race" role="group" aria-label="Hlaup / Race">
+          <button type="button" data-race="h" aria-pressed="true">Hálfmaraþon</button>
         </div>
       </div>
       <p class="sub" data-t="sub"></p>
@@ -300,8 +301,8 @@
     <div class="card"><h2><span data-t="course.h"></span><span id="lap"></span></h2><div class="body">
       <p id="courseP"></p>
       <div class="play">
-        <button type="button" id="playBtn" aria-pressed="false"><i class="pl" aria-hidden="true"></i><span>Afspil</span></button>
-        <div class="speeds" role="group" aria-label="Hastighed / speed">
+        <button type="button" id="playBtn" aria-pressed="false"><i class="pl" aria-hidden="true"></i><span>Spila</span></button>
+        <div class="speeds" role="group" aria-label="Hraði / speed">
           <button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button><button type="button" data-speed="4" aria-pressed="false">4×</button><button type="button" data-speed="8" aria-pressed="false">8×</button>
         </div>
       </div>
@@ -318,9 +319,9 @@
         <input type="range" id="kmSlider" min="0" max="21.0975" step="any" value="21.0975">
         <output id="kmOut" for="kmSlider">21,1 km</output>
       </div>
-      <div class="chips" role="group" aria-label="Lag">
-        <button type="button" data-layer="sights" aria-pressed="true" data-t="ex.sights">Steder</button>
-        <button type="button" data-layer="km" aria-pressed="true" data-t="ex.kms">Km-skilte</button>
+      <div class="chips" role="group" aria-label="Lög">
+        <button type="button" data-layer="sights" aria-pressed="true" data-t="ex.sights">Staðir</button>
+        <button type="button" data-layer="km" aria-pressed="true" data-t="ex.kms">Km-merki</button>
       </div>
     </div></div>
   </section>
@@ -331,6 +332,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
