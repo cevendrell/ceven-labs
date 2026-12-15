@@ -91,7 +91,7 @@ const TEXT = {
     'ex.h': 'Udforsk', 'ex.p': 'Hele ruten set oppefra med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Skyderen tegner ruten frem til et bestemt sted.', 'ex.km': 'Km',
     'ex.sights': 'Steder', 'ex.kms': 'Km-skilte',
     start: 'Start og mål', finish: 'Mål', music: 'Musik', sketch: 'Konceptskitse',
-    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Royal Run og den må ikke bruges eller deles uden aftale. Kortdata © OpenStreetMap-bidragydere.',
+    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Royal Run og den må ikke bruges eller deles uden aftale. Kortdata © OpenStreetMap-bidragydere. Terræn: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 og © Airbus Defence and Space GmbH 2014-2018, leveret under COPERNICUS af EU og ESA.',
   },
   en: {
     'prof.h': 'Elevation',
@@ -106,7 +106,7 @@ const TEXT = {
     'ex.h': 'Explore', 'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The slider draws the course up to any point.', 'ex.km': 'Km',
     'ex.sights': 'Places', 'ex.kms': 'Km markers',
     start: 'Start and finish', finish: 'Finish', music: 'Music', sketch: 'Concept sketch',
-    footer: 'Concept sketch by Ceven Labs. Not an official product of Royal Run; not to be used or shared without agreement. Map data © OpenStreetMap contributors.',
+    footer: 'Concept sketch by Ceven Labs. Not an official product of Royal Run; not to be used or shared without agreement. Map data © OpenStreetMap contributors. Terrain: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA.',
   },
 };
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
