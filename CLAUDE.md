@@ -56,6 +56,13 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   Poppins titles (hosted 500-700) and Open Sans for Roboto. Built by
   `Races/stockholm-marathon-2027/build/scripts/make_cevenlabs_page.py` from that race's site/ (rebuild with make_site.sh
   first); do not hand-edit. Bump VERSION in that script when app.js changes.
+- `polar-circle-marathon/`, `birkebeinerrittet/`, `holmenkollstafetten/`, `lidingoloppet/`, `helsinki-city-marathon/` — UNLISTED
+  concept sketches (19 Dec 2026), each in its race's look from the organiser's published course (Polar Circle: traced from the
+  public map; the others: the organiser's GPX or course-map data). Fonts swapped to the ones this site hosts: Polar Circle
+  Montserrat + Inter Tight (for Archivo and DM Sans), Birkebeinerrittet Inter Tight (for Inter), Holmenkollstafetten Barlow
+  Condensed + Inter Tight (for Barlow), Lidingöloppet Mulish (for Figtree), Helsinki City Marathon Barlow Condensed + Open Sans.
+  Built by the shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from each race's site/ (rebuild with make_site.sh
+  first); do not hand-edit. Bump VERSION in that script when app.js changes.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
