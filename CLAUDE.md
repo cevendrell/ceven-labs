@@ -56,21 +56,15 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   Poppins titles (hosted 500-700) and Open Sans for Roboto. Built by
   `Races/stockholm-marathon-2027/build/scripts/make_cevenlabs_page.py` from that race's site/ (rebuild with make_site.sh
   first); do not hand-edit. Bump VERSION in that script when app.js changes.
-- `polar-circle-marathon/`, `birkebeinerrittet/`, `holmenkollstafetten/`, `lidingoloppet/`, `helsinki-city-marathon/` — UNLISTED
-  concept sketches (19 Dec 2026), each in its race's look from the organiser's published course (Polar Circle: traced from the
-  public map; the others: the organiser's GPX or course-map data). Fonts swapped to the ones this site hosts: Polar Circle
-  Montserrat + Inter Tight (for Archivo and DM Sans), Birkebeinerrittet Inter Tight (for Inter), Holmenkollstafetten Barlow
-  Condensed + Inter Tight (for Barlow), Lidingöloppet Mulish (for Figtree), Helsinki City Marathon Barlow Condensed + Open Sans.
-  `edinburgh-half-marathon/` (20 Dec 2026) is the Edinburgh Half Marathon the same way, in Montserrat (hosted), English only, distances in miles.
-  `haspa-marathon-hamburg/` and `hella-hamburg-halbmarathon/` (20 Dec 2026) the same way, German first, Open Sans for their Lato; the hella
-  course is traced from the organiser's 2026 course map (no GPX published), the Haspa course is their 2026 GPX.
-  `goteborgsvarvet/` (Swedish first, Poppins for their Sofia Pro) and `skagen-marathon/` (Danish first, Montserrat) (20 Dec 2026)
-  the same way, from the organisers' published 2026 routes. `fyen-rundt/` and `bornholm-rundt-paa-cykel/` are the two Danish
-  sportives the same way (Barlow Condensed + Inter Tight; Fraunces for Bornholm's Noto Serif).
-  `rimi-riga-half/` (Latvian first, Montserrat for their Loew; 20 Dec 2026) is the Riga Half's new 2027 course, rebuilt
-  street by street from the organiser's published 2027 course map.
-  Built by the shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from each race's site/ (rebuild with make_site.sh
-  first); do not hand-edit. Bump VERSION in that script when app.js changes.
+- **Coded concept-sketch pages (since 20 Dec 2026).** Every sketch page not yet sent to an organiser lives at
+  cevenlabs.com/<code>/<race-slug>/, where <code> is a random 5-character code of its own, so an organiser who gets one link
+  cannot reach another sketch by editing the URL. The codes are kept only in the private Race Visualizer folder
+  (`cevenlabs-url-codes.json`); never write them in this file, the sitemap, the menu or any commit message, and never add an
+  index page to a code folder. Each page is UNLISTED (noindex), in its race's look with fonts this site hosts, built by the
+  shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from that race's site/ (rebuild with make_site.sh first); do not
+  hand-edit. Bump VERSION in that script when app.js changes. Assets are two levels up (`../../media/`).
+  The pages above (sent before 20 Dec 2026, plus `examples/`) keep their old URLs forever: never move or rename them.
+- The deploy workflow deletes this file before upload, so cevenlabs.com/CLAUDE.md is not served. Keep that step.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
