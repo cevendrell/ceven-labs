@@ -67,6 +67,8 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   `goteborgsvarvet/` (Swedish first, Poppins for their Sofia Pro) and `skagen-marathon/` (Danish first, Montserrat) (20 Dec 2026)
   the same way, from the organisers' published 2026 routes. `fyen-rundt/` and `bornholm-rundt-paa-cykel/` are the two Danish
   sportives the same way (Barlow Condensed + Inter Tight; Fraunces for Bornholm's Noto Serif).
+  `rimi-riga-half/` (Latvian first, Montserrat for their Loew; 20 Dec 2026) is the Riga Half's new 2027 course, rebuilt
+  street by street from the organiser's published 2027 course map.
   Built by the shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from each race's site/ (rebuild with make_site.sh
   first); do not hand-edit. Bump VERSION in that script when app.js changes.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
