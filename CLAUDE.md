@@ -61,6 +61,12 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   public map; the others: the organiser's GPX or course-map data). Fonts swapped to the ones this site hosts: Polar Circle
   Montserrat + Inter Tight (for Archivo and DM Sans), Birkebeinerrittet Inter Tight (for Inter), Holmenkollstafetten Barlow
   Condensed + Inter Tight (for Barlow), Lidingöloppet Mulish (for Figtree), Helsinki City Marathon Barlow Condensed + Open Sans.
+  `edinburgh-half-marathon/` (20 Dec 2026) is the Edinburgh Half Marathon the same way, in Montserrat (hosted), English only, distances in miles.
+  `haspa-marathon-hamburg/` and `hella-hamburg-halbmarathon/` (20 Dec 2026) the same way, German first, Open Sans for their Lato; the hella
+  course is traced from the organiser's 2026 course map (no GPX published), the Haspa course is their 2026 GPX.
+  `goteborgsvarvet/` (Swedish first, Poppins for their Sofia Pro) and `skagen-marathon/` (Danish first, Montserrat) (20 Dec 2026)
+  the same way, from the organisers' published 2026 routes. `fyen-rundt/` and `bornholm-rundt-paa-cykel/` are the two Danish
+  sportives the same way (Barlow Condensed + Inter Tight; Fraunces for Bornholm's Noto Serif).
   Built by the shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from each race's site/ (rebuild with make_site.sh
   first); do not hand-edit. Bump VERSION in that script when app.js changes.
 - `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
