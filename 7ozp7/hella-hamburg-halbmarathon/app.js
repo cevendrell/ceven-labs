@@ -208,7 +208,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=19243224', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -402,7 +402,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=19243224';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -1698,7 +1698,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=19243224'), getJSON('./data/route.json?v=19243224')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
