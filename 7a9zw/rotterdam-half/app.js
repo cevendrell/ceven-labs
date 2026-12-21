@@ -207,7 +207,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=d700ce4a', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=744b1502', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -401,7 +401,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=d700ce4a';
+const REGION_SRC = './data/region.png?v=744b1502';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -1150,7 +1150,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
 let kmMarks = [];
 function buildStartArch() {     // the inflatable start arch on Stadionvej (deliberately oversized so it reads from the route camera), a few metres up the course
   const s = R.at(0, {}), [hx, hz] = R.heading(0, 40), w = Math.max(9, (routeData.hw[0] || 60) / 10 + 3);
-  scene.add(buildArch(s.x + hx * 30, s.z + hz * 30, Math.atan2(hx, hz), Math.max(24, w * 2.2)));
+  scene.add(buildArch(s.x + hx * 30, s.z + hz * 30, Math.atan2(hx, hz), Math.max(9, w * 1.05), 0.6));      // road width (user, 21 Dec 2026: the oversized arch stood half in the Maashaven and half through a building)
   if (FINISH_LINE) { const [fx, fz] = FINISH_LINE.p; scene.add(buildArch(fx, fz, FINISH_LINE.ry, 7.5, 0.55)); }   // a smaller finish arch over the track
 }
 function buildKmPosts() {      // a marker every KM_EVERY km: a blue post with a white cap and a "5 km" tag, plus the start arch
@@ -1308,8 +1308,8 @@ function camHeading(d) {
   return [Math.cos(ang), Math.sin(ang)];
 }
 function startPose(P, Tg) {    // the opening shot of Ruten: from behind the start, past the start venue (STADC), the arch and the first metres of course in view
-  const s0 = R.at(0, {}), [hx, hz] = camHeading(0), tx = lerp(STADC[0], s0.x, 0.55), tz = lerp(STADC[1], s0.z, 0.55);
-  const ly = liftAt(tx, tz); Tg.set(tx, 6 + ly, tz); P.set(tx - hx * 560 - hz * 300, 400 + ly, tz - hz * 560 + hx * 300);
+  const s0 = R.at(0, {}), [hx, hz] = camHeading(0), tx = s0.x + hx * 30, tz = s0.z + hz * 30;      // the arch, seen from the Maashaven side (user, 21 Dec 2026: the Maassilo hid it)
+  const ly = liftAt(tx, tz); Tg.set(tx, 6 + ly, tz); P.set(tx - hx * 230 + hz * 170, 150 + ly, tz - hz * 230 - hx * 170);
 }
 function follow(d, back = 520, up = 360, side = 160) {
   const p = R.at(d, {}), [hx, hz] = camHeading(d);
@@ -1635,7 +1635,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=d700ce4a'), getJSON('./data/route.json?v=d700ce4a')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=744b1502'), getJSON('./data/route.json?v=744b1502')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
