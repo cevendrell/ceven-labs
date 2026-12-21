@@ -25,9 +25,11 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 const FOCUS = {
-  eduskunta: { g: 'eduskunta', r: 70, ty: 18, R: 300, Y: 170 },
+  eduskunta: { g: 'eduskunta', also: ['kiasma'], r: 70, ty: 18, R: 300, Y: 170 },
+  kaapeli: { g: 'kaapeli', r: 120, ty: 14, R: 420, Y: 220 },
+  ooppera: { g: 'ooppera', r: 90, ty: 18, R: 360, Y: 200 },
   finlandia: { g: 'finlandia', r: 90, ty: 16, R: 340, Y: 190 },
-  oodi: { g: 'oodi', r: 70, ty: 12, R: 280, Y: 160 },
+  oodi: { g: 'oodi', also: ['musiikki'], r: 70, ty: 12, R: 280, Y: 160 },
   stadion: { g: 'stadion', r: 130, ty: 30, R: 460, Y: 250 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
@@ -143,7 +145,7 @@ const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: mus
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.4; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -615,6 +617,10 @@ function buildLandmarks(m) {
   LM_GROUP = 'eduskunta'; if (m.eduskunta) buildEduskunta(m.eduskunta, m.front && m.front.eduskunta);
   LM_GROUP = 'finlandia'; if (m.finlandia) buildFinlandia(m.finlandia, m.front && m.front.finlandia);
   LM_GROUP = 'oodi'; if (m.oodi) buildOodi(m.oodi, m.front && m.front.oodi);
+  LM_GROUP = 'kiasma'; if (m.kiasma) buildKiasma(m.kiasma, m.front && m.front.kiasma);
+  LM_GROUP = 'kaapeli'; if (m.kaapeli) buildKaapeli(m.kaapeli);
+  LM_GROUP = 'ooppera'; if (m.ooppera) buildOoppera(m.ooppera, m.front && m.front.ooppera);
+  LM_GROUP = 'musiikki'; if (m.musiikki) buildMusiikki(m.musiikki, m.front && m.front.musiikki);
   LM_GROUP = 'other';
 }
 function vbLift() { return -1e9; }        // no raised bridge decks on this course (the shared post script asks)
@@ -884,6 +890,49 @@ function buildOodi(flat, front) {
   wallVar(tr, (x, z) => yt(x, z), (x, z) => yt(x, z) + 4.5, glass, y);
   capVar(tr, (x, z) => yt(x, z) + 4.6 + 0.6 * Math.sin(t(x, z) * 9), LM_MAT({ color: C('#e6e7e4') }), y);
 }
+/* Kiasma (Steven Holl, 1998): the museum of contemporary art beside Parliament, a long body clad in brushed aluminium and
+   zinc whose roof curves up from the low south end to the high north end over Mannerheimintie, glass at street level. */
+function buildKiasma(flat, front) {
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring);
+  const north = toW(o, o.u0, 0)[1] < toW(o, o.u1, 0)[1] ? o.u0 : o.u1, s = (x, z) => { const u = (x - o.c[0]) * o.ux + (z - o.c[1]) * o.uz; return clamp(Math.abs(u - (north === o.u0 ? o.u1 : o.u0)) / o.L, 0, 1); };
+  const yt = (x, z) => 8 + 17 * Math.sin(Math.PI / 2 * s(x, z));
+  const metal = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#b9bec2'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.08)'; for (let y2 = 0; y2 < h; y2 += 6) g.fillRect(0, y2, w, 1); g.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 1, h); });
+  wallVar(ring, () => 0, () => 4, LM_MAT({ color: C('#7f939e') }), y);
+  wallVar(ring, () => 4, yt, LM_MAT({ map: metal }), y, 6, 8);
+  capVar(ring, (x, z) => yt(x, z) + 0.05, LM_MAT({ color: C('#a6abaf') }), y);
+}
+
+/* Kaapelitehdas, the Cable Factory (1939-1954): Nokia's former cable works at Ruoholahti, a huge five-storey concrete block in
+   pale plaster with long rows of factory windows, now studios and galleries. The course passes it at about 4 km. */
+function buildKaapeli(flat) {
+  const ring = ringOf(flat), [y] = span(ring), H = 24;
+  lmAt(wallGeo(ring, 0, H, 4, H / 5), LM_MAT({ map: winTex('#e7e1d4', '#efe9dd', 1, false, '#4a535b') }), y);
+  lmAt(capGeo(ring, H), LM_MAT({ color: C('#9c9a95') }), y);
+  lmAt(wallGeo(scaleRing(ring, 1.004), H, H + 1.2, 8, 8), LM_MAT({ color: C('#d9d2c3') }), y);   // the parapet
+}
+
+/* Kansallisooppera, the Finnish National Opera (1993): white ceramic tile and glass on the shore of Töölönlahti, the low
+   foyers stepping down to the water and the tall white stage tower behind them. */
+function buildOoppera(flat, front) {
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), white = LM_MAT({ map: winTex('#f1f1ee', '#f7f7f4', 2, false, '#6f8796') });
+  lmAt(wallGeo(ring, 0, 15, 6, 7.5), white, y); lmAt(capGeo(ring, 15), LM_MAT({ color: C('#dcdcd8') }), y);
+  const sv = facing(o, front), cv = (o.v0 + o.v1) / 2 - sv * o.W * 0.15, [tx, tz] = toW(o, (o.u0 + o.u1) / 2, cv);
+  lmAt(new THREE.BoxGeometry(Math.min(34, o.L * 0.35), 38, Math.min(30, o.W * 0.5)).rotateY(o.ry).translate(tx, 19, tz).toNonIndexed(), LM_MAT({ color: C('#f3f3f0') }), y);
+  const [gx, gz] = toW(o, (o.u0 + o.u1) / 2, (o.v0 + o.v1) / 2 + sv * o.W * 0.3);
+  lmAt(new THREE.BoxGeometry(o.L * 0.55, 9, 3).rotateY(o.ry).translate(gx, 4.5, gz).toNonIndexed(), LM_MAT({ color: C('#7f97a6') }), y);   // the glass foyer front
+}
+
+/* Musiikkitalo, the Helsinki Music Centre (LPR Architects, 2011): a glass box on Kansalaistori opposite Oodi, the main hall's
+   patinated copper shell showing through the glass, and a long low wing with copper panels. */
+function buildMusiikki(flat, front) {
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring);
+  lmAt(wallGeo(ring, 0, 20, 6, 10), LM_MAT({ map: winTex('#9fb3bf', '#b8c7cf', 2, false, '#6c8796') }), y);
+  lmAt(capGeo(ring, 20), LM_MAT({ color: C('#c9ccca') }), y);
+  const [hx, hz] = o.c, copper = LM_MAT({ color: C('#6f8f72') });
+  lmAt(new THREE.CylinderGeometry(Math.min(o.L, o.W) * 0.3, Math.min(o.L, o.W) * 0.34, 27, 10).rotateY(o.ry).translate(hx, 13.5, hz).toNonIndexed(), copper, y);
+  lmAt(new THREE.CylinderGeometry(Math.min(o.L, o.W) * 0.28, Math.min(o.L, o.W) * 0.3, 1.2, 10).translate(hx, 27.6, hz).toNonIndexed(), LM_MAT({ color: C('#5d7a61') }), y);
+}
+
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
   for (const g of list) { const p = g.attributes.position.array, u = g.attributes.uv ? g.attributes.uv.array : null; for (let i = 0; i < p.length; i++) pos.push(p[i]); for (let i = 0; i < p.length / 3; i++) uv.push(u ? u[i * 2] : 0, u ? u[i * 2 + 1] : 0); }
@@ -1166,16 +1215,19 @@ function makeRoute(route, DIST) {
   return { n, x, z, step, len, at, heading, kmToD: (km) => km / DIST * len, dToKm: (d) => d / len * DIST };
 }
 let UNDER_STAND = null;
+let RIB_UNI = null;
 function buildRibbon(tunnel, lap2) {      // one band, constant width, edges turned over ~50 m so it never twists; teal on lap 1, navy on lap 2
   const n = R.n, W = 5.2, S = 6;
-  const pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2);
+  const pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2), nrm = new Float32Array(n * 4), two = lap2 < 1e8;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     const y = 1.6 + liftAt(R.x[i], R.z[i]);          // rides up over Odins Bro
     for (let s = 0; s < 2; s++) {
       const sg = s ? 1 : -1, k = i * 2 + s;
-      pos[k * 3] = R.x[i] - dz * W * sg; pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * W * sg;
+      const off = two ? (i * R.step > lap2 ? 1 : -1) * W * 0.5 : 0, hw = two ? W * 0.5 : W;
+      pos[k * 3] = R.x[i] - dz * (off + hw * sg); pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * (off + hw * sg);
+      nrm[k * 2] = -dz; nrm[k * 2 + 1] = dx;
       dist[k] = i * R.step; side[k] = sg;
     }
   }
@@ -1183,20 +1235,21 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   const mk = (keep) => { const i1 = [], i2 = []; for (let i = 0; i < n - 1; i++) if (keep(i * R.step)) { const a = i * 2; (i * R.step > lap2 ? i2 : i1).push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } return i2.concat(i1); };
   const inTun = (d) => tunnel.some(([a, b]) => d >= a && d <= b);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); g.setAttribute('aN', new THREE.BufferAttribute(nrm, 2));
   const hid = (d) => { const i = Math.round(d / R.step); return !!UNDER_STAND && UNDER_STAND(R.x[i], R.z[i]); };
   g.setIndex(mk((d) => !inTun(d) && !hid(d)));
-  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
+  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') }, uW: { value: 0 }, uTwo: { value: two ? 1 : 0 } };
+  RIB_UNI = uni;
   const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
-    vertexShader: `attribute float aDist; attribute float aSide; varying float vD; varying float vS;
-      void main(){ vD = aDist; vS = aSide; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    vertexShader: `attribute float aDist; attribute float aSide; attribute vec2 aN; uniform float uW; uniform float uLap; uniform float uTwo; varying float vD; varying float vS;
+      void main(){ vD = aDist; vS = aSide; float lane = uTwo > 0.5 ? (aDist > uLap ? 1.0 : -1.0) : 0.0; vec3 p = position + vec3(aN.x, 0.0, aN.y) * uW * (aSide + lane); gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
     fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; varying float vD; varying float vS;
       void main(){
         vec3 col = vD > uLap ? uNavy : uBlue;
         if (vD > uReveal) { ${dash === 0 ? 'discard;' : ''} if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
-        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
+        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); if (abs(vS) > 0.72) col = vD > uLap ? vec3(1.0) : uNavy; ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
         ${OUTPUT} }`,
   });
   const mesh = new THREE.Mesh(g, mat(false)); mesh.renderOrder = 20; scene.add(mesh);
@@ -1644,7 +1697,7 @@ const COURSES = {};
 function prepRace(k, data) {        // everything that depends on the course: route, ribbon, km posts, beacons, labels, pauses
   const dist = data.dist, c = { k, data, dist };
   MARATHON = dist; routeData = data; R = c.R = makeRoute(data, dist);
-  R.lap2 = 1e9;   // one lap
+  R.lap2 = R.kmToD(21.0975);   // two laps (Helsinki): lime lap 1, navy lap 2
   c.ribbon = buildRibbon(data.tunnel || [], R.lap2);
   const kp = buildKmPosts(); c.kmPosts = kp.grp; c.kmMarks = kp.marks;
   data.lm.forEach((s, j) => { s.j = j; if (s.key === 'odinsbro' && ODINS) { const sm = 0.675 * ODINS.L; s.x = ODINS.A[0] + ODINS.ux * sm; s.z = ODINS.A[1] + ODINS.uz * sm; } }); data.notes.forEach((nn, j) => { nn.i = j; nn.kind = 'note'; });
@@ -1781,6 +1834,7 @@ function loop(now) {
   if (Math.abs(heading - compassSet) > 0.01) { compassSet = heading; needle.style.transform = `rotate(${heading}rad)`; }
   poiTick(st.reveal);
   updateLabels();
+  if (RIB_UNI) RIB_UNI.uW.value = clamp((camera.position.y - 350) / 110, 0, 40);
   renderer.render(scene, camera);
 }
 
