@@ -208,7 +208,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=dcbc5a5c', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -402,7 +402,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=dcbc5a5c';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -650,8 +650,8 @@ function bridgeLine(flat) {
   B.water = (s) => { const [x, z] = B.at(s); return terrainRaw(x, z) < 0.3; };
   BRIDGES.push(B); return B;
 }
-function vbLift(x, z) {
-  let out = -1e9;
+function vbLift(x, z, hx, hz) {          // hx, hz: the course heading there, if known; the course is not lifted onto a
+  let out = -1e9;                       // viaduct it passes under (21 Dec 2026)
   for (const B of BRIDGES) {
     if (!B.y) continue;
     const { P, cum } = B; let best = 1e9, bs = 0;
@@ -659,7 +659,10 @@ function vbLift(x, z) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1);
       const d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < best) { best = d; bs = cum[i] + t * Math.sqrt(L2); }
     }
-    if (best < 24 && bs >= 0 && bs <= B.L) out = Math.max(out, B.y(bs));
+    if (best < 24 && bs >= 0 && bs <= B.L) {
+      if (hx !== undefined) { const [, , ang] = B.at(bs); if (Math.abs(Math.cos(ang) * hx + Math.sin(ang) * hz) < 0.85) continue; }
+      out = Math.max(out, B.y(bs));
+    }
   }
   return out;
 }
@@ -718,7 +721,7 @@ function buildPonte(flat) {
   }
   lmAt(mergeGeo(tubes), cable, 0); lmAt(mergeGeo(hang), cable, 0);
   // anchorage blocks and the viaduct piers over land
-  for (const s of [sA, sB]) { if (s < 0 || s > B.L) continue; const [x, z, a] = B.at(s), y0 = gnd(x, z); lmAt(fbox(40, B.y(s) - y0 + 4, 36, x, y0 - 2, z, -a), conc, 0); }
+  for (const s of [sA, sB]) { if (s < 0 || s > B.L) continue; const [x, z, a] = B.at(s), y0 = gnd(x, z); lmAt(fbox(40, B.y(s) - y0 - 1, 36, x, y0 - 2, z, -a), conc, 0); }      // under the deck, not over it (21 Dec 2026)
   const piers = [];
   for (let s = 20; s < B.L - 10; s += 60) {
     if ((s > sT[0] - 30 && s < sT[1] + 30) || B.water(s)) continue;
@@ -747,17 +750,44 @@ function buildMaat(flat) {
   wallVar(ring, () => 0, hAt, white, y); capVar(ring, hAt, white, y);
 }
 
-/* Padrão dos Descobrimentos (1960): the 52 m monument to the Age of Discovery, a caravel's prow pointing at the river, Henry
-   the Navigator at its tip and the explorers climbing both ramps, the tall sword-cross slab behind. */
+/* Padrão dos Descobrimentos (1960): the 52 m monument to the Age of Discovery. A tall slab on the land side with a sword
+   cross carved on its back; from it the stone sails sweep down in three concave curves to a caravel's prow over the river,
+   with the 33 figures climbing the ramps on both sides and Henry the Navigator at the tip holding a ship (rebuilt
+   21 Dec 2026, after the user's note that the old wedge needed to be much better). */
 function buildPadrao(flat, front) {
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), [cx, cz] = o.c, white = LM_MAT({ color: C('#f2eee4') });
-  // the prow points along the long axis towards the river (the side away from the course)
-  let s = 1; if (front) { const f = (front[0] - cx) * o.ux + (front[1] - cz) * o.uz; s = f > 0 ? -1 : 1; }
-  const Lh = Math.min(o.L, 46), sh = new THREE.Shape([[0, 0], [0, 52], [5, 52], [9, 40], [Lh * 0.6, 20], [Lh, 7], [Lh, 0]].map(([u, v]) => new THREE.Vector2(u, v)));
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 9, bevelEnabled: false }).translate(-Lh / 2, 0, -4.5).toNonIndexed();
-  g.scale(s, 1, 1); g.rotateY(-Math.atan2(o.uz, o.ux)); g.translate(cx, 0, cz);
-  lmAt(g, white, y);
-  const [bx, bz] = toW(o, -s * Lh / 2 + s * 2.5, 0); lmAt(fbox(2, 30, 10.5, bx, 14, bz, o.ry), LM_MAT({ color: C('#e2dccf') }), y);   // the sword cross on the back
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), stone = LM_MAT({ color: C('#efe6d6') }), shade = LM_MAT({ color: C('#ddd2bf') });
+  let dir = 1; if (front) { const f = (front[0] - o.c[0]) * o.ux + (front[1] - o.c[1]) * o.uz; dir = f > 0 ? -1 : 1; }   // the prow points away from the course
+  const L = Math.min(Math.max(o.L, 40), 50), u0 = -dir * L / 2, P = (a, v, h) => { const [x, z] = toW(o, u0 + dir * a, v); return [x, h, z]; };
+  const N = 26, A = (k) => k / N * L;
+  const w = (a) => 9.5 * (1 - a / L) + 1.6;                                   // half-width: the slab end to the prow
+  const ramp = (a) => 7 + 13 * Math.pow(a / L, 1.3);                          // the deck the figures stand on, rising to the prow
+  const sail = (a, k) => { const top = 30 + k * 9, end = ramp(L) + 2 + k * 3, t = a / L;      // k 0 = the outer, lowest sail   // concave: steep off the slab, flat at the prow
+    return end + (top - end) * (1 - Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)))); };
+  const quads = (rows) => { const pos = []; for (let k = 0; k < rows[0].length - 1; k++) for (let r = 0; r < rows.length - 1; r++) {
+      const a = rows[r][k], b = rows[r][k + 1], c = rows[r + 1][k + 1], d = rows[r + 1][k]; pos.push(...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c); }
+    return geoOf(pos); };
+  // the hull: both sides and the ramp on top
+  const lo = [], hiL = [], hiR = [], loR = [];
+  for (let k = 0; k <= N; k++) { const a = A(k); lo.push(P(a, -w(a), 0)); hiL.push(P(a, -w(a), ramp(a))); hiR.push(P(a, w(a), ramp(a))); loR.push(P(a, w(a), 0)); }
+  lmAt(quads([lo, hiL, hiR, loR]), stone, y);
+  // the sails: three on each side, stepped in, each a thin fin from the ramp up to its curve
+  for (let kk = 0; kk < 3; kk++) for (const sd of [-1, 1]) {
+    const bot = [], top = [], k2 = [];
+    for (let k = 0; k <= N; k++) { const a = A(k), v = sd * w(a) * (0.9 - kk * 0.3); bot.push(P(a, v, ramp(a))); top.push(P(a, v, sail(a, kk))); }
+    lmAt(quads([bot, top]), kk === 1 ? shade : stone, y);
+    for (let k = 0; k <= N; k++) { const a = A(k), v = sd * (w(a) * (0.9 - kk * 0.3) - 1.1); k2.push(P(a, v, sail(a, kk))); }
+    lmAt(quads([top, k2]), stone, y);
+  }
+  // the slab: 52 m, with the sword cross in relief on the land side
+  const [sx, , sz] = P(1.2, 0, 0); lmAt(fbox(3.4, 52, 19, sx, 0, sz, o.ry), stone, y);
+  const [cx, , cz] = P(-0.4, 0, 0);
+  lmAt(fbox(0.8, 34, 2.4, cx, 9, cz, o.ry), shade, y); lmAt(fbox(0.8, 2.4, 12, cx, 34, cz, o.ry), shade, y);
+  // the figures on both ramps, and Henry at the prow
+  const figs = [];
+  for (const sd of [-1, 1]) for (let k = 2; k < 17; k++) { const a = L * k / 18, [fx, fy, fz] = P(a, sd * (w(a) - 0.6), ramp(a));
+    figs.push(new THREE.CylinderGeometry(0.55, 0.8, 3.3, 6).translate(fx, fy + 1.65, fz).toNonIndexed(), new THREE.SphereGeometry(0.42, 6, 5).translate(fx, fy + 3.6, fz).toNonIndexed()); }
+  { const [hx, hy, hz] = P(L - 1.5, 0, ramp(L)); figs.push(new THREE.CylinderGeometry(0.9, 1.3, 5.4, 8).translate(hx, hy + 2.7, hz).toNonIndexed(), new THREE.SphereGeometry(0.65, 8, 6).translate(hx, hy + 5.9, hz).toNonIndexed()); }
+  lmAt(mergeGeo(figs), shade, y);
 }
 
 /* Torre de Belém (1519): the Manueline fortress in the river, a hexagonal bastion with domed sentry boxes and the four-storey
@@ -1187,7 +1217,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    const y = 1.6 + liftAt(R.x[i], R.z[i]);          // rides up over Odins Bro
+    const y = 1.6 + Math.max(terrainH(R.x[i], R.z[i]), vbLift(R.x[i], R.z[i], dx, dz));          // up onto the bridge the course runs along, not the viaducts it passes under
     for (let s = 0; s < 2; s++) {
       const sg = s ? 1 : -1, k = i * 2 + s;
       pos[k * 3] = R.x[i] - dz * W * sg; pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * W * sg;
@@ -1357,13 +1387,13 @@ const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new 
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
 function heroView(angle = 0, dist = 1) {
   const a = routeData.lm.find((s) => s.key === 'ponte') || { x: CENTER[0], z: CENTER[1] }, k = routeData.lm.find((s) => s.key === 'padrao') || a;
-  const tw = { x: a.x * 0.75 + k.x * 0.25, z: a.z * 0.75 + k.z * 0.25 }, ly = liftAt(tw.x, tw.z);
-  const az = 2.2 + angle, D = 2300 * dist, narrow = innerWidth < 760;
+  const tw = { x: a.x * 0.65 + k.x * 0.35, z: Math.min(a.z, k.z) - 500 }, ly = liftAt(tw.x, tw.z);      // the Lisbon riverfront between the bridge and Belém
+  const az = -0.67 + angle, D = 2100 * dist, narrow = innerWidth < 760;      // from over the Tagus and Almada towards Lisbon: the same way the start shot looks, so the camera does not swing round into the course (21 Dec 2026)
   const rx = Math.cos(az), rz = Math.sin(az), bx = -Math.sin(az), bz = Math.cos(az);
   const side = narrow ? 0 : -D * 0.22, back = narrow ? -D * 0.3 : -D * 0.1;
   const tx = tw.x + rx * side + bx * back, tz = tw.z + rz * side + bz * back;
   wantTgt.set(tx, ly * 0.8 + 40, tz);
-  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.5, tz + Math.cos(az) * D);
+  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.62, tz + Math.cos(az) * D);
 }
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
@@ -1710,7 +1740,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=dcbc5a5c'), getJSON('./data/route.json?v=dcbc5a5c')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};

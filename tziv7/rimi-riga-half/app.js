@@ -28,6 +28,7 @@ const FOCUS = {
   library: { g: 'library', r: 160, ty: 30, R: 620, Y: 280 },
   vansu: { g: 'vansu', r: 240, ty: 50, R: 760, Y: 330 },
   brivibas: { g: 'brivibas', r: 90, ty: 22, R: 420, Y: 200 },
+  katedrale: { g: 'katedrale', r: 70, ty: 22, R: 430, Y: 210 },
   pils: { g: 'pils', r: 180, ty: 30, R: 640, Y: 300 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
@@ -110,9 +111,9 @@ const TEXT = {
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 
 /* ── palette ──────────────────────────────────────────────────────────── */
-const PAL = {   // Rimi Riga Half: dark green #1B3C1E (the course), red #CC2128 and mint #8BBE9F (accents, km poles). Riga from the
+const PAL = {   // Rimi Riga Half: red #CC2128 (the course), near-black #1E1E1E and cream #F9EACD (21 Dec 2026, the site's own look). Riga from the
   // air: red-brown tile and dark tin roofs, pale plaster and Art Nouveau facades, brick churches with green copper spires, the Daugava.
-  blue: '#1b3c1e', teal: '#cc2128', navy: '#1b3c1e', orange: '#cc2128', sand: '#cdbfa9', brown: '#8c7461', red: '#cc2128',
+  blue: '#cc2128', teal: '#1e1e1e', navy: '#1e1e1e', orange: '#cc2128', sand: '#cdbfa9', brown: '#8c7461', red: '#cc2128',
   skyTop: '#a3bfd6', skyHorizon: '#eef0ee', fog: '#e9ebe7',
   land: '#e5dfd1', green: '#b4c99a', water: '#9dbbc9', pier: '#d8d2c6', beach: '#e7dfc8',
   road: ['#f8f5ee', '#f4f0e8', '#efeae0', '#eae3d6'],
@@ -143,7 +144,7 @@ const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: mus
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.0; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -208,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=99fb353b', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -402,7 +403,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=99fb353b';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -615,7 +616,9 @@ const FACADE = {
 function buildLandmarks(m) {
   LM_GROUP = 'library'; if (m.akmens) buildAkmens(m.akmens); if (m.library) buildLibrary(m.library, m.front && m.front.library);
   LM_GROUP = 'vansu'; if (m.vansu) buildVansu(m.vansu);
-  LM_GROUP = 'brivibas'; if (m.monument) buildMonument(m.monument); if (m.katedrale) buildKatedrale(m.katedrale);
+  LM_GROUP = 'brivibas'; if (m.monument) buildMonument(m.monument);
+  LM_GROUP = 'katedrale'; if (m.katedrale) buildKatedrale(m.katedrale);
+  LM_GROUP = 'ztowers'; if (m.ztowers) buildZTowers(m.ztowers);
   LM_GROUP = 'pils'; if (m.pils) buildPils(m.pils, m.front && m.front.pils);
   if (m.peteris) buildChurch(m.peteris, 'peteris'); if (m.doms) buildChurch(m.doms, 'doms'); if (m.jekaba) buildChurch(m.jekaba, 'jekaba');
   if (m.pulvertornis) buildPulvertornis(m.pulvertornis);
@@ -638,15 +641,18 @@ function bridgeOf(flat, top, shape) {
   B.water = (s) => { const [x, z] = B.at(s); return terrainRaw(x, z) < 0.3; };
   BRIDGES.push(B); return B;
 }
-function vbLift(x, z) {
-  let out = -1e9;
+function vbLift(x, z, hx, hz) {          // hx, hz: the course heading there, if known; a course that crosses under a bridge
+  let out = -1e9;                       // (the finish under the Vanšu ramp, 21 Dec 2026) is not lifted onto it
   for (const B of BRIDGES) {
     const { P, cum } = B; let best = 1e9, bs = 0;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1);
       const d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < best) { best = d; bs = cum[i] + t * Math.sqrt(L2); }
     }
-    if (best < 22 && bs > 0 && bs < B.L) out = Math.max(out, B.y(bs));
+    if (best < 22 && bs > 0 && bs < B.L) {
+      if (hx !== undefined) { const [, , ang] = B.at(bs); if (Math.abs(Math.cos(ang) * hx + Math.sin(ang) * hz) < 0.85) continue; }
+      out = Math.max(out, B.y(bs));
+    }
   }
   return out;
 }
@@ -691,26 +697,63 @@ function buildAkmens(v) {
   const B = bridgeOf(v.P, 9 * EXF(), (t) => Math.pow(Math.sin(Math.PI * t), 0.6)), HW = 13;
   const conc = LM_MAT({ color: C('#cfcbc2') }), asphalt = LM_MAT({ color: C('#8a8c8e') }), rail = LM_MAT({ color: C('#e9e6df') });
   const g = deckGeo(B, HW, 2.6); lmAt(g.deck, asphalt, 0); lmAt(g.side, conc, 0); lmAt(g.rail, rail, 0);
-  bridgePiers(B, HW, 42, conc);
+  // the piers: pairs of round columns on a cutwater, every 42 m (21 Dec 2026)
+  const piers = [], lamps = [], heads = [];
+  for (let s = 30; s < B.L - 30; s += 42) {
+    const [x, z, a] = B.at(s), y = B.y(s) - 2.6, g0 = Math.min(0, gnd(x, z)) - 3; if (y - g0 < 3) continue;
+    const nx = -Math.sin(a), nz = Math.cos(a);
+    for (const l of [-HW * 0.55, HW * 0.55]) piers.push(new THREE.CylinderGeometry(1.5, 1.5, y - g0, 12).translate(x + nx * l, (y + g0) / 2, z + nz * l).toNonIndexed());
+    piers.push(new THREE.BoxGeometry(5, 2.2, HW * 1.55).rotateY(-a).translate(x, y - 1.1, z).toNonIndexed());        // the cap beam
+  }
+  for (let s = 12; s < B.L - 6; s += 26) {          // the lamp posts along both railings
+    const [x, z, a] = B.at(s), y = B.y(s), nx = -Math.sin(a), nz = Math.cos(a);
+    for (const l of [-HW + 0.6, HW - 0.6]) { lamps.push(rod([x + nx * l, y, z + nz * l], [x + nx * l, y + 8, z + nz * l], 0.16)); heads.push(new THREE.SphereGeometry(0.45, 8, 6).translate(x + nx * l, y + 8.3, z + nz * l).toNonIndexed()); }
+  }
+  lmAt(mergeGeo(piers), conc, 0); lmAt(mergeGeo(lamps), LM_MAT({ color: C('#3d4448') }), 0); lmAt(mergeGeo(heads), LM_MAT({ color: C('#f4eedc') }), 0);
 }
 
 /* Gaismas pils, the National Library of Latvia (Gunnar Birkerts, 2014): the "Castle of Light", a glass mountain rising in
    steps to 68 m on the left bank by the Stone Bridge, after the castle of light in the Latvian folk tale. */
-function buildLibrary(flat, front) {
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), N = 10, step = 6.8;
-  const t = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#b8c8d0'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h);
-    g.fillStyle = '#eef0ef'; g.fillRect(0, h - 6, w, 6); g.fillStyle = 'rgba(60,80,90,.16)'; g.fillRect(0, 0, w, 20); });
-  const glass = LM_MAT({ map: t }), white = LM_MAT({ color: C('#eef0ef') });
+function buildLibrary(flat, front) {     // rebuilt 21 Dec 2026: a steep glass mountain, not a stepped box
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), H = 68, N = 17, step = H / N;
   const cu = (o.u0 + o.u1) / 2, cv = (o.v0 + o.v1) / 2;
+  const t = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#9db4c0'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.3)'; for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
+    g.fillStyle = 'rgba(40,60,75,.18)'; g.fillRect(0, 0, w, h * 0.4);
+    g.fillStyle = '#f2f3f1'; g.fillRect(0, h - 4, w, 4); });
+  const glass = LM_MAT({ map: t }), white = LM_MAT({ color: C('#f2f3f1') }), ledge = LM_MAT({ color: C('#c9d3d8') });
+  // the base: a white plinth over the whole footprint
+  lmAt(wallGeo(ring, 0, 6, 8, 6), white, y); lmAt(capGeo(ring, 6), white, y);
+  const pk = 0.12;                 // the peak sits a little off the middle, as on the real building
   for (let k = 0; k < N; k++) {
-    const fu = 1 - 0.9 * k / N, fv = 1 - 0.45 * k / N, hu = o.L / 2 * fu, hv = o.W / 2 * fv;
-    const r = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, w]) => toW(o, cu + u, cv + w));
-    lmAt(wallGeo(r, k * step, (k + 1) * step - 0.6, 8, step), glass, y);
-    lmAt(capGeo(r, (k + 1) * step - 0.6), white, y);
+    const t0 = k / N, hu = o.L / 2 * (1 - 0.9 * Math.pow(t0, 0.85)) * 0.96, hv = o.W / 2 * (1 - 0.42 * t0) * 0.9, off = o.L * pk * t0;
+    const r = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, w]) => toW(o, cu + off + u, cv + w));
+    const y0 = 6 + k * (H - 6) / N, y1 = 6 + (k + 1) * (H - 6) / N;
+    lmAt(wallGeo(r, y0, y1 - 0.35, 6, (H - 6) / N), glass, y);
+    lmAt(capGeo(r, y1 - 0.35), ledge, y);
   }
-  const top = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([u, w]) => toW(o, cu + u, cv + w));
-  lmAt(wallGeo(top, N * step, N * step + 5, 4, 5), glass, y); lmAt(capGeo(top, N * step + 5), white, y);
+  // the lantern at the top and its spire
+  const [lx, lz] = toW(o, cu + o.L * pk, cv);
+  lmAt(new THREE.BoxGeometry(o.L * 0.06, 6, o.W * 0.08).rotateY(o.ry).translate(lx, H + 3, lz), glass, y);
+  lmAt(new THREE.ConeGeometry(1.4, 9, 4).rotateY(o.ry + Math.PI / 4).translate(lx, H + 10.5, lz), white, y);
+}
+
+/* Zunda Towers (2016): two rounded glass towers of 123 m and 117 m on Raņķa dambis, by the Zunds canal, in silver-blue glass
+   with fine vertical mullions, on a low podium. The runners pass them at about 2 km (21 Dec 2026). */
+function buildZTowers(list) {
+  const t = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#9fb3c4'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(235,242,248,.55)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 2, h);
+    g.fillStyle = 'rgba(60,80,100,.22)'; g.fillRect(0, h - 3, w, 3);
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(30,50,70,.15)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const glass = LM_MAT({ map: t }), roof = LM_MAT({ color: C('#c7ccd0') }), pod = LM_MAT({ map: winTex('#d6d8d8', '#eceeee', 2, false) });
+  const [a, b, site] = list.map(ringOf);
+  { const [y] = span(site); lmAt(wallGeo(site, 0, 9, 8, 4.5), pod, y); lmAt(capGeo(site, 9), roof, y); }
+  for (const [r, H] of [[a, 123], [b, 117]]) {
+    const rr = resample(r, 2.5, 3), [y] = span(rr);
+    lmAt(wallGeo(rr, 0, H, 5, 4), glass, y); lmAt(capGeo(rr, H), roof, y);
+    const c = centroid(rr), inner = rr.map(([x, z]) => [c[0] + (x - c[0]) * 0.8, c[1] + (z - c[1]) * 0.8]);
+    lmAt(wallGeo(inner, H, H + 4, 5, 4), roof, y); lmAt(capGeo(inner, H + 4), roof, y);   // the roof plant, set back
+  }
 }
 
 /* Vanšu tilts (1981): the cable-stayed bridge over the Daugava to Ķīpsala, one 109 m pylon on the island's bank and a fan
@@ -1224,7 +1267,7 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-    const y = 1.6 + liftAt(R.x[i], R.z[i]);          // rides up over Odins Bro
+    const y = 1.6 + Math.max(terrainH(R.x[i], R.z[i]), vbLift(R.x[i], R.z[i], dx, dz));          // up over the bridges the course runs along, not the ones it passes under
     for (let s = 0; s < 2; s++) {
       const sg = s ? 1 : -1, k = i * 2 + s;
       pos[k * 3] = R.x[i] - dz * W * sg; pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * W * sg;
@@ -1747,7 +1790,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=99fb353b'), getJSON('./data/route.json?v=99fb353b')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};

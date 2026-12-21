@@ -111,9 +111,9 @@ const TEXT = {
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 
 /* ── palette ──────────────────────────────────────────────────────────── */
-const PAL = {   // Göteborgsvarvet: blue #134F97 (the course), orange #FF8F1C (accents, km poles). Gothenburg from the air: red-brown
+const PAL = {   // Göteborgsvarvet: red #E4002B (the course, their date-badge red; the user asked 21 Dec 2026), blue #134F97 (UI), orange #FF8F1C (accents, km poles). Gothenburg from the air: red-brown
   // tile and dark tin roofs, ochre and pale plaster, brick, granite rock outcrops, the river and the harbour.
-  blue: '#134f97', teal: '#ff8f1c', navy: '#134f97', orange: '#ff8f1c', sand: '#cdbfa9', brown: '#8c7461', red: '#d3302b',
+  blue: '#e4002b', teal: '#ff8f1c', navy: '#134f97', orange: '#ff8f1c', sand: '#cdbfa9', brown: '#8c7461', red: '#d3302b',
   skyTop: '#9dbcd9', skyHorizon: '#edf0ef', fog: '#e8ebe8',
   land: '#e4ddcf', green: '#b2c897', water: '#9fbfd2', pier: '#d8d2c6', beach: '#e7dfc8',
   road: ['#f8f5ee', '#f4f0e8', '#efeae0', '#eae3d6'],
@@ -144,7 +144,7 @@ const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: mus
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.3; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -209,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=dbb95320', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -385,6 +385,7 @@ function buildGround(city) {
   add(polyGeometry(city.green, u, 0.25), lambert(PAL.green, -2));
   add(polyGeometry(city.railArea, u, 0.35), lambert('#d3cbbd', -2));
   add(polyGeometry(city.water, u, 0.45), lambert(PAL.water, -3));
+  add(polyGeometry(city.isl, u, 0.75), lambert(PAL.green, -3));
   add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
   add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
@@ -403,7 +404,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=dbb95320';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -803,27 +804,49 @@ function buildKranen(flat) {
   lmAt(new THREE.BoxGeometry(4, 4, 4).rotateY(o.ry).translate(tx, H0 - 3, tz), LM_MAT({ color: C('#3b4248') }), 0);         // the cab under the girder
 }
 
-/* Karlatornet (SOM, 2024): Scandinavia's tallest building, 246 m on the old shipyard at Lindholmen; a slim square tower
-   whose floors step and twist as they rise, cut corners turning round it, in pale champagne glass and metal. */
+/* Karlatornet (SOM, 2024): Scandinavia's tallest building, 246 m on the old shipyard at Lindholmen. A square tower whose
+   pale finned base pinches in at the waist, the corners folding and turning, then opens out again as a dark blue glass
+   shaft; the top splits into two blades with a notch between them (21 Dec 2026, after the user's note that it looked
+   nothing like it). Built as a loft of chamfered-square rings. */
 function buildKarla(flat) {
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), S = Math.min(o.L, o.W) * 0.95, H = 246, N = 12, seg = H / N;
-  const t = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#e3dac6'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(90,96,104,.22)'; for (let r = 0; r < h; r += 8) g.fillRect(0, r + 3, w, 4);
-    g.fillStyle = 'rgba(255,255,255,.25)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); });
-  const mat = LM_MAT({ map: t }), roof = LM_MAT({ color: C('#a9a397') });
-  const parts = [];
-  for (let k = 0; k < N; k++) {
-    const rot = o.ry + k * 0.045, ch = S * 0.22, s = S / 2 * (k === N - 1 ? 0.92 : 1), c = ch;
-    const corner = k % 4;          // the cut corner moves round the tower as it rises
-    const sq = [[-s, -s], [s, -s], [s, s], [-s, s]], pts = [];
-    sq.forEach((p, i) => { if (i === corner) { const pr = sq[(i + 3) % 4], nx = sq[(i + 1) % 4]; pts.push([p[0] + Math.sign(pr[0] - p[0]) * c, p[1] + Math.sign(pr[1] - p[1]) * c], [p[0] + Math.sign(nx[0] - p[0]) * c, p[1] + Math.sign(nx[1] - p[1]) * c]); } else pts.push(p); });
-    const sh = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)));
-    const g = new THREE.ExtrudeGeometry(sh, { depth: seg - 0.6, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(rot).translate(o.c[0], k * seg, o.c[1]);
-    { const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 8, p.getY(i) / 20); }
-    lmAt(g, mat, y);
-    lmAt(new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(rot).translate(o.c[0], (k + 1) * seg - 0.6, o.c[1]), roof, y);
-  }
-  lmAt(new THREE.BoxGeometry(S * 0.5, 8, S * 0.5).rotateY(o.ry + N * 0.045).translate(o.c[0], H + 4, o.c[1]), LM_MAT({ color: C('#bdb6a6') }), y);   // the crown
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), H = 246, s0 = Math.min(o.L, o.W) * 0.42;
+  const sm = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const half = (h) => s0 * (1 - 0.2 * sm(55, 100, h) + 0.16 * sm(100, 150, h) - 0.03 * sm(150, 240, h));   // the hourglass
+  const cham = (h) => s0 * (0.08 + 0.42 * sm(50, 100, h) - 0.36 * sm(100, 150, h));                         // corners fold in at the waist
+  const twist = (h) => -o.ry + 0.42 * sm(60, 150, h);                                                         // and turn
+  const ringAt = (h) => { const s = half(h), c = Math.min(cham(h), s * 0.9), r = twist(h), cs = Math.cos(r), sn = Math.sin(r), pts = [];
+    for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {         // each corner cut: two points
+      const p1 = [a * s, b * (s - c)], p2 = [a * (s - c), b * s];
+      for (const [u, v] of (a * b > 0 ? [p1, p2] : [p2, p1])) pts.push([o.c[0] + u * cs - v * sn, h, o.c[1] + u * sn + v * cs]); }
+    return pts; };
+  const loft = (h0, h1, step, mat, vScale) => {
+    const pos = [], uv = [], idx = []; let n = 0; const rows = [];
+    for (let h = h0; h <= h1 + 1e-6; h += step) rows.push(ringAt(Math.min(h, h1)));
+    rows.forEach((R, j) => { let acc = 0; for (let i = 0; i <= R.length; i++) { const P = R[i % R.length]; if (i) { const Q = R[i - 1]; acc += Math.hypot(P[0] - Q[0], P[2] - Q[2]); }
+      pos.push(P[0], P[1], P[2]); uv.push(acc / 14, P[1] / vScale); } });
+    const W = rows[0].length + 1;
+    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals(); return lmAt(g, mat, y); };
+  const fins = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f1efe9'; g.fillRect(0, 0, w, h);          // the base: white fins
+    g.fillStyle = 'rgba(70,78,88,.55)'; for (let x = 0; x < w; x += 8) g.fillRect(x + 5, 0, 3, h);
+    g.fillStyle = 'rgba(70,78,88,.25)'; g.fillRect(0, h - 3, w, 3); });
+  const glass = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#3e6188'; g.fillRect(0, 0, w, h);           // the shaft: dark blue glass
+    g.fillStyle = 'rgba(160,185,210,.35)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h);
+    g.fillStyle = 'rgba(15,25,40,.45)'; g.fillRect(0, h - 4, w, 4);
+    g.fillStyle = 'rgba(190,210,230,.18)'; g.fillRect(0, 0, w * 0.4, h); });
+  const waist = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c9ccd0'; g.fillRect(0, 0, w, h);          // the waist: the fins thin out into glass
+    g.fillStyle = 'rgba(47,74,107,.7)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 5, h); });
+  for (const t of [fins, glass, waist]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  loft(0, 70, 5, LM_MAT({ map: fins }), 3.5);
+  loft(70, 140, 3.5, LM_MAT({ map: waist }), 3.5);
+  loft(140, 220, 4, LM_MAT({ map: glass }), 3.2);
+  // the top: two blades on opposite sides, a notch between them
+  const R = ringAt(220), s = half(220), r = twist(220), cs = Math.cos(r), sn = Math.sin(r), bl = LM_MAT({ map: glass });
+  lmAt(new THREE.BoxGeometry(2 * s, 1, 2 * s).rotateY(-r).translate(o.c[0], 220.5, o.c[1]), LM_MAT({ color: C('#7b8794') }), y);
+  for (const sgn of [-1, 1]) { const off = sgn * s * 0.66, [bx, bz] = [o.c[0] + off * cs, o.c[1] + off * sn];
+    lmAt(new THREE.BoxGeometry(s * 0.68, H - 220, 2 * s * 0.96).rotateY(-r).translate(bx, 220 + (H - 220) / 2, bz), bl, y); }      // 26 m blades, a 9 m gap
+  void R;
 }
 
 /* Götaplatsen: the square at the top of Avenyn, Göteborgs konstmuseum (1923) in yellow-brown brick with its tall arched
@@ -1771,7 +1794,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=dbb95320'), getJSON('./data/route.json?v=dbb95320')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};

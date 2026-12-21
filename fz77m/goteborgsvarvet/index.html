@@ -226,6 +226,14 @@
     footer { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (prefers-reduced-motion: reduce) { #loading .ring { animation: none; } }
+  /* the race logo (brand_logo.py) */
+  .hlogo { display: block; width: max-content; max-width: 100%; align-self: flex-start; background: #134f97; padding: 18px 22px; margin: 0 0 18px; }
+  .hlogo img { display: block; height: 118px; width: auto; max-width: 78vw; object-fit: contain; }
+  #h1 { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wm { background: #134f97 !important; padding: 8px 10px !important; }
+  .wm b { display: none !important; }
+  .wm img { display: block; height: 38px; width: auto; }
+  @media (max-width: 860px) { .hlogo img { height: 73px; } .hlogo { padding: 12px 14px; } .wm img { height: 28px; } }
 </style>
 </head>
 <body>
@@ -233,7 +241,7 @@
 { "imports": { "three": "./vendor/three.module.min.js" } }
 </script>
 
-<div class="wm" aria-hidden="true"><b>GÖTEBORGS<br>VARVET</b><small data-t="kicker"></small></div>
+<div class="wm" aria-hidden="true"><img src="./data/logo.svg" alt=""><b>GÖTEBORGS<br>VARVET</b><small data-t="kicker"></small></div>
 <div id="loading"><div class="ring"></div><span data-t="loading">Göteborg byggs</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
@@ -260,6 +268,7 @@
   <section class="hero" data-ch="hero">
     <div class="hero-inner">
       <p class="kicker" data-t="kicker"></p>
+      <div class="hlogo"><img src="./data/logo.svg" alt="Göteborgsvarvet"></div>
       <h1 id="h1">Göteborgsvarvet</h1>
       <p class="dist" id="dist"></p>
       <div class="pick">
@@ -308,6 +317,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=dbb95320"></script>
 </body>
 </html>
