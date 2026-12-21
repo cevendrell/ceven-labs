@@ -158,7 +158,7 @@ const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: mus
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.2; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -223,7 +223,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=95babb78', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=ba090fe5', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -417,7 +417,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=95babb78';
+const REGION_SRC = './data/region.png?v=ba090fe5';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -697,46 +697,51 @@ function buildVeneciana(flat) {
    Marina (north-east) and the Passion facade (south-west) each with four bell towers of 98-112 m crowned by coloured
    pinnacles, the four Evangelists' towers (135 m) and Mary's (138 m) round the central tower of Jesus (172.5 m, crowned
    by a four-armed cross). Built on the Eixample grid. The course passes its end of Carrer de la Marina at about 7 km. */
-function buildSagrada(flat) {
+function buildSagrada(flat) {      // since 21 Dec 2026 the mesh is the user's STL (brand/sagrada.json: scaled to the 172.5 m tower of
+  // Jesus, turned so the Glory facade faces Carrer de Mallorca, simplified on a 1.3 m grid); it loads after the page starts
   const ring = ringOf(flat), [y] = span(ring), c = centroid(ring);
-  const u = [Math.SQRT1_2, -Math.SQRT1_2], v = [Math.SQRT1_2, Math.SQRT1_2];          // u: along Mallorca (to Marina), v: along Marina (to Mallorca)
-  const P = (a, b) => [c[0] + u[0] * a + v[0] * b, c[1] + u[1] * a + v[1] * b], ry = -Math.atan2(u[1], u[0]);
-  const stone = LM_MAT({ map: winTex(SAND, '#ddcda9', 4, true, '#5a4e40') }), sand = LM_MAT({ color: C(SAND) }), grey = LM_MAT({ color: C('#a8a296') });
-  const tip = LM_MAT({ color: C('#d9a43a') }), white = LM_MAT({ color: C('#f1ede4') });
-  lmAt(wallGeo(ring, 0, 30, 10, 10), stone, y); lmAt(capGeo(ring, 30), grey, y);
-  // the nave and transept roofs: long pitched blocks over the cross, the apse a half-drum to the north-west
-  { const g = fbox(30, 16, 88, 0, 30, 0, 0); g.rotateY(ry).translate(c[0], 0, c[1]); lmAt(g, sand, y); }
-  { const g = fbox(80, 14, 26, 0, 30, 0, 0); g.rotateY(ry).translate(c[0], 0, c[1]); lmAt(g, sand, y); }
-  const spire = (a, b, R, H, cap, capMat) => {          // a round tower tapering to a pinnacle
-    const g = lathe([[R, 0], [R, H * 0.45], [R * 0.82, H * 0.7], [R * 0.5, H * 0.88], [R * 0.18, H - cap], [0.01, H - cap * 0.98]], 20);
-    const [px, pz] = P(a, b); lmAt(g.translate(px, 0, pz), stone, y);
-    lmAt(new THREE.SphereGeometry(R * 0.32, 10, 8).scale(1, 1.8, 1).translate(px, H - cap * 0.7, pz), capMat, y);
-  };
-  spire(0, 0, 10, 172.5, 10, white);                                                   // Jesus
-  { const [px, pz] = P(0, 0); lmAt(fbox(1.6, 9, 9, px, 172, pz, ry), white, y); lmAt(fbox(9, 1.6, 1.6, px, 176, pz, ry), white, y); }  // the cross
-  spire(0, -34, 7.5, 138, 8, LM_MAT({ color: C('#f4f1e8') }));                        // Mary, over the apse
-  for (const [a, b] of [[-16, -16], [16, -16], [-16, 16], [16, 16]]) spire(a, b, 6.5, 135, 7, tip);   // the Evangelists
-  for (const [side, hs] of [[1, [98, 107, 107, 98]], [-1, [107, 112, 112, 107]]])                    // Nativity (+u), Passion (-u)
-    [-21, -7, 7, 21].forEach((b, k) => spire(side * 44, b, 3.6, hs[k], 9, tip));
-  { const [px, pz] = P(44, 0); lmAt(fbox(9, 42, 52, px, 0, pz, ry), stone, y); }                      // the Nativity portal
-  { const [px, pz] = P(-44, 0); lmAt(fbox(9, 42, 52, px, 0, pz, ry), stone, y); }                     // the Passion portal
+  const mat = withFade(new THREE.MeshPhongMaterial({ color: C(SAND), specular: C('#3a352c'), shininess: 12, side: THREE.DoubleSide }));
+  if (LM_GROUP) (GROUPS[LM_GROUP] ||= []).push(mat);
+  fetch('./data/sagrada.json').then((r) => r.json()).then((d) => {
+    const pos = new Float32Array(d.v.length); for (let k = 0; k < d.v.length; k++) pos[k] = d.v[k] * d.cell;
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(d.i);
+    g = g.toNonIndexed(); g.computeVertexNormals(); g.translate(c[0], 0, c[1]); lmAt(g, mat, y);
+  }).catch(() => {});
 }
 
 /* Arc de Triomf (1888): the red-brick gateway to the Universal Exposition at the top of Passeig de Lluís Companys, 29 m
    high, one great round arch with stone friezes and crowned corners. The runners pass it at about 8 km. */
-function buildArc(flat) {
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), W = Math.max(o.L, 28), D = Math.max(Math.min(o.L, o.W), 8), H = 29;
-  const sh = new THREE.Shape([[-W / 2, 0], [W / 2, 0], [W / 2, H - 4], [-W / 2, H - 4]].map(([a, b]) => new THREE.Vector2(a, b)));
-  const hole = new THREE.Path(); hole.moveTo(-6.5, 0); hole.lineTo(-6.5, 13); hole.absarc(0, 13, 6.5, Math.PI, 0, true); hole.lineTo(6.5, 0); hole.lineTo(-6.5, 0);
+function buildArc(flat) {         // rebuilt 21 Dec 2026: corner piers above the attic, the sculpted frieze, the stone archivolt
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), W = Math.max(o.L, o.W, 20), D = Math.max(Math.min(o.L, o.W), 9), H = 26;
+  const long = o.L >= o.W ? o.ry : o.ry + Math.PI / 2, ca = Math.cos(long), sa = Math.sin(long);
+  const at = (a, b) => [o.c[0] + ca * a + sa * b, o.c[1] - sa * a + ca * b];        // a along the arch's width, b through the passage
+  const brick = LM_MAT({ map: brickTex(BRICK, 14, false) }), stone = LM_MAT({ color: C('#e4d8c2') }), dark = LM_MAT({ color: C('#8f3f2a') }), gold = LM_MAT({ color: C('#d1aa45') });
+  const box = (w, h, d, a, b, y0, m) => { const [x, z] = at(a, b); lmAt(fbox(w, h, d, x, y0, z, long), m, y); };
+  box(W + 2, 1.4, D + 2, 0, 0, 0, stone);                                                    // the plinth
+  const R0 = W * 0.2, spring = 12.5;                                                          // the main body with its round arch
+  const sh = new THREE.Shape([[-W / 2, 0], [W / 2, 0], [W / 2, H], [-W / 2, H]].map(([a, b]) => new THREE.Vector2(a, b)));
+  const hole = new THREE.Path(); hole.moveTo(-R0, 1.4); hole.lineTo(-R0, spring); hole.absarc(0, spring, R0, Math.PI, 0, true); hole.lineTo(R0, 1.4); hole.lineTo(-R0, 1.4);
   sh.holes.push(hole);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }).translate(0, 0, -D / 2);
-  const long = o.L >= o.W ? o.ry : o.ry + Math.PI / 2;
-  g.rotateY(long).translate(o.c[0], 0, o.c[1]);
-  lmAt(g, LM_MAT({ map: brickTex(BRICK, 8, false) }), y);
-  lmAt(fbox(W + 1.2, 1.4, D + 1.2, o.c[0], H - 5.4, o.c[1], long), LM_MAT({ color: C('#e6dccb') }), y);     // the frieze band
-  lmAt(fbox(W * 0.82, 4, D * 0.85, o.c[0], H - 4, o.c[1], long), LM_MAT({ map: brickTex(BRICK, 2, false) }), y);   // the attic
-  for (const s of [-1, 1]) { const [px, pz] = [o.c[0] + Math.cos(long) * s * W * 0.44, o.c[1] - Math.sin(long) * s * W * 0.44];
-    lmAt(new THREE.CylinderGeometry(1.6, 2.2, 4, 8).translate(px, H + 2, pz), LM_MAT({ color: C('#c9a24a') }), y); }   // the crowned corners
+  const g = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -D / 2).rotateY(long).translate(o.c[0], 0, o.c[1]);
+  lmAt(g, brick, y);
+  for (const sb of [-1, 1]) {                                                                 // both faces
+    const arcv = new THREE.TorusGeometry(R0 + 0.7, 0.75, 6, 24, Math.PI).rotateY(long);       // the stone archivolt round the opening
+    const [x, z] = at(0, sb * (D / 2 + 0.3)); lmAt(arcv.translate(x, spring, z), stone, y);
+    box(W * 0.78, 3.6, 0.6, 0, sb * (D / 2 + 0.3), H - 8.2, stone);                          // the sculpted frieze
+    box(W * 0.74, 0.5, 0.8, 0, sb * (D / 2 + 0.4), H - 8.6, dark);
+    for (const a of [-1, 1]) box(1.2, spring - 2, 0.8, a * (R0 + 1.6), sb * (D / 2 + 0.35), 1.4, stone);   // the pilaster strips by the arch
+  }
+  box(W + 0.8, 1.2, D + 0.8, 0, 0, H, stone);                                                // the cornice
+  box(W * 0.62, 3.2, D * 0.7, 0, 0, H + 1.2, brick);                                         // the attic
+  box(W * 0.64, 0.6, D * 0.72, 0, 0, H + 4.4, stone);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {                                        // the four corner piers, above the attic
+    const pa = a * (W / 2 - 1.6), pb = b * (D / 2 - 1.6);
+    box(3.6, H + 5, 3.6, pa, pb, 0, brick);
+    box(4.2, 0.8, 4.2, pa, pb, H + 5, stone);
+    const [x, z] = at(pa, pb);
+    lmAt(new THREE.CylinderGeometry(0.9, 1.3, 2.2, 8).translate(x, H + 6.9, z), stone, y);
+    lmAt(new THREE.SphereGeometry(0.9, 10, 8).translate(x, H + 8.6, z), gold, y);           // the crowns
+  }
 }
 
 /* Torre Glòries (Jean Nouvel, 2005): the 144 m bullet-shaped tower at Glòries, its glass skin over a mosaic of red, orange,
@@ -1669,7 +1674,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=95babb78'), getJSON('./data/route.json?v=95babb78')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=ba090fe5'), getJSON('./data/route.json?v=ba090fe5')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
