@@ -229,6 +229,17 @@
   .wm b { display: none !important; }
   .wm img { display: block; height: 26px; width: auto; }
   @media (max-width: 860px) { .hlogo img { height: 28px; } .hlogo { padding: 12px 14px; } .wm img { height: 19px; } }
+  /* the title card (lx_hero.py) */
+  .herocard { position: relative; align-self: flex-start; width: min(500px, 92vw); background: #04194e; padding: 26px 28px 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 50px rgba(4,25,78,.3); border-left: 6px solid #28ff52; }
+  .herocard > * { margin: 0; }
+  .herocard .hlogo { background: transparent !important; padding: 0 !important; margin: 0 0 8px !important; }
+  .herocard .hlogo img { height: 44px !important; }
+  .herocard .dist { color: #28ff52 !important; }
+  .herocard .sub { color: #ffffff !important; white-space: pre-line; }
+  .herocard .facts li { color: rgba(255,255,255,.78) !important; }
+  .herocard .facts li:first-child { color: #ffffff !important; }
+  .hero-inner::before { background: linear-gradient(0deg, rgba(245,246,242,.5) 0%, rgba(245,246,242,0) 30%) !important; }
+  @media (max-width: 860px) { .herocard { padding: 18px 18px 16px; } .herocard .hlogo img { height: 34px !important; } }
 </style>
 </head>
 <body>
@@ -263,6 +274,7 @@
   <section class="hero" data-ch="hero">
     <div class="hero-inner">
       <p class="kicker" data-t="kicker"></p>
+      <div class="herocard">
       <div class="hlogo"><img src="./data/logo.png" alt="EDP Lisbon Half Marathon"></div>
       <h1 id="h1">Meia Maratona de Lisboa</h1>
       <p class="dist" id="dist"></p>
@@ -274,6 +286,7 @@
       <p class="sub" data-t="sub"></p>
       <p class="big" id="big"></p>
       <ul class="facts" id="facts"></ul>
+      </div>
     </div>
   </section>
 
@@ -312,6 +325,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=dcbc5a5c"></script>
+<script type="module" src="app.js?v=4faa70e7"></script>
 </body>
 </html>

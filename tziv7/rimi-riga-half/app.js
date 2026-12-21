@@ -209,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=99fb353b', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=cf55c49b', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -403,7 +403,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=99fb353b';
+const REGION_SRC = './data/region.png?v=cf55c49b';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -714,28 +714,28 @@ function buildAkmens(v) {
 
 /* Gaismas pils, the National Library of Latvia (Gunnar Birkerts, 2014): the "Castle of Light", a glass mountain rising in
    steps to 68 m on the left bank by the Stone Bridge, after the castle of light in the Latvian folk tale. */
-function buildLibrary(flat, front) {     // rebuilt 21 Dec 2026: a steep glass mountain, not a stepped box
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), H = 68, N = 17, step = H / N;
+function buildLibrary(flat, front) {     // rebuilt 21 Dec 2026 after the user's reference (Andrejs Kirma's low-poly model):
+  // a narrow slab with vertical front and back walls, its long elevation a mountain rising to an off-centre jagged peak,
+  // tall dark glass slots down the front, grey-green roof slopes, on a wide white plinth
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), L = o.L * 0.94, D = o.W * 0.42;
   const cu = (o.u0 + o.u1) / 2, cv = (o.v0 + o.v1) / 2;
-  const t = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#9db4c0'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.3)'; for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
-    g.fillStyle = 'rgba(40,60,75,.18)'; g.fillRect(0, 0, w, h * 0.4);
-    g.fillStyle = '#f2f3f1'; g.fillRect(0, h - 4, w, 4); });
-  const glass = LM_MAT({ map: t }), white = LM_MAT({ color: C('#f2f3f1') }), ledge = LM_MAT({ color: C('#c9d3d8') });
-  // the base: a white plinth over the whole footprint
-  lmAt(wallGeo(ring, 0, 6, 8, 6), white, y); lmAt(capGeo(ring, 6), white, y);
-  const pk = 0.12;                 // the peak sits a little off the middle, as on the real building
-  for (let k = 0; k < N; k++) {
-    const t0 = k / N, hu = o.L / 2 * (1 - 0.9 * Math.pow(t0, 0.85)) * 0.96, hv = o.W / 2 * (1 - 0.42 * t0) * 0.9, off = o.L * pk * t0;
-    const r = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([u, w]) => toW(o, cu + off + u, cv + w));
-    const y0 = 6 + k * (H - 6) / N, y1 = 6 + (k + 1) * (H - 6) / N;
-    lmAt(wallGeo(r, y0, y1 - 0.35, 6, (H - 6) / N), glass, y);
-    lmAt(capGeo(r, y1 - 0.35), ledge, y);
-  }
-  // the lantern at the top and its spire
-  const [lx, lz] = toW(o, cu + o.L * pk, cv);
-  lmAt(new THREE.BoxGeometry(o.L * 0.06, 6, o.W * 0.08).rotateY(o.ry).translate(lx, H + 3, lz), glass, y);
-  lmAt(new THREE.ConeGeometry(1.4, 9, 4).rotateY(o.ry + Math.PI / 4).translate(lx, H + 10.5, lz), white, y);
+  const white = LM_MAT({ color: C('#f1f2ef') }), roof = LM_MAT({ color: C('#a9b6b2') });
+  lmAt(wallGeo(ring, 0, 5, 8, 5), white, y); lmAt(capGeo(ring, 5), white, y);
+  // the elevation: (u along the building, h), from the low west end up to the peak and down the steeper east side
+  const prof = [[-0.5, 5], [-0.5, 12], [-0.3, 24], [-0.12, 40], [0.0, 50], [0.06, 54], [0.08, 58], [0.1, 57], [0.12, 63], [0.14, 61],
+    [0.16, 68], [0.19, 66], [0.21, 62], [0.3, 46], [0.42, 24], [0.5, 12], [0.5, 5]].map(([a, h]) => new THREE.Vector2(a * L, h));
+  const face = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d3dcda'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#4a6c88'; g.fillRect(w * 0.38, 0, w * 0.24, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(w * 0.38, 0, w * 0.05, h); });
+  face.wrapS = face.wrapT = THREE.RepeatWrapping; face.repeat.set(1 / 9, 1 / 80);
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(prof), { depth: D, bevelEnabled: false });
+  g.translate(0, 0, -D / 2).scale(-1, 1, 1).rotateY(o.ry);      // the long gentle slope west, the steep side east, as seen from the river
+  const [x, z] = toW(o, cu, cv); g.translate(x, 0, z);
+  lmAt(g, [LM_MAT({ map: face }), roof], y);
+  // the stepped ridge on the east slope and the glass lantern at the peak
+  const steps = [];
+  for (let k = 0; k < 5; k++) { const a = -(0.24 + k * 0.035) * L, h = 60 - k * 6.4, [sx, sz] = toW(o, cu + a, cv);
+    steps.push(new THREE.BoxGeometry(L * 0.03, 2.2, D * 0.5).rotateY(o.ry).translate(sx, h, sz).toNonIndexed()); }
+  lmAt(mergeGeo(steps), white, y);
 }
 
 /* Zunda Towers (2016): two rounded glass towers of 123 m and 117 m on Raņķa dambis, by the Zunds canal, in silver-blue glass
@@ -1074,6 +1074,10 @@ function buildHCAHus(hm) {
    that turn on round piers by the quays; a low, slender deck with the road, a wide cycle path and lamp masts.
    The deck is raised a few metres so the course (2nd lap) rides over it. */
 let ODINS = null;
+function liftD(d) {      // the lift at course distance d, knowing which way the course runs there
+  const p = R.at(d, {}), [hx, hz] = R.heading(d, 20);
+  return ODINS ? liftAt(p.x, p.z) : Math.max(terrainH(p.x, p.z), vbLift(p.x, p.z, hx, hz));
+}
 function liftAt(x, z) {
   if (!ODINS) return Math.max(terrainH(x, z), vbLift(x, z));
   const { A, ux, uz, L, t0, t1, H, ramp } = ODINS, dx = x - A[0], dz = z - A[1], s = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux);
@@ -1468,7 +1472,7 @@ function startPose(P, Tg) {    // the opening shot of Ruten: from behind the sta
 }
 function follow(d, back = 520, up = 360, side = 160) {
   const p = R.at(d, {}), [hx, hz] = camHeading(d);
-  const ly = liftAt(p.x, p.z);
+  const ly = liftD(d);
   wantTgt.set(p.x + hx * 120, ly, p.z + hz * 120);
   wantPos.set(p.x - hx * back - hz * side, up + ly, p.z - hz * back + hx * side);
 }
@@ -1551,7 +1555,7 @@ function chapterState(ch, now) {
     case 'explore': {
       const km = sliderKm(), d = R.kmToD(km), o = R.at(d, {});
       birdsEye(); reveal = d + 2; litKm = km + 0.01; lead = d;
-      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40 + liftAt(o.x, o.z), o.z);
+      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40 + liftD(d), o.z);
       setLabel(pinLabel, `km ${fmtDec(km)}<small>${nearestSightName(km)}</small>`);
       break;
     }
@@ -1790,7 +1794,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=99fb353b'), getJSON('./data/route.json?v=99fb353b')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=cf55c49b'), getJSON('./data/route.json?v=cf55c49b')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
@@ -1873,7 +1877,7 @@ function loop(now) {
   startRing.scale.setScalar(ps);
   leadPuck.visible = st.lead >= 0;
   if (leadPuck.visible) {
-    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftAt(o.x, o.z), o.z); leadPuck.scale.setScalar(ps);
+    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftD(st.lead), o.z); leadPuck.scale.setScalar(ps);
     const k2 = (now * 0.0012) % 1; leadPuck.userData.pulse.scale.setScalar(1 + k2 * 1.4); leadPuck.userData.pulse.material.opacity = REDUCED ? 0 : 0.8 * (1 - k2);
   }
   const pulse = 0.5 + 0.5 * Math.sin(now * 0.004);

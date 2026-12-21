@@ -81,7 +81,7 @@ const TEXT = {
     loading: 'Lisboa a construir', kicker: 'Esboço, o percurso da meia maratona',
     nav: { hero: 'Início', course: 'Percurso', explore: 'Explorar' },
     title: { m: 'Meia Maratona de Lisboa' }, race: { m: 'Meia maratona' },
-    sub: 'Da Ponte 25 de Abril aos Jerónimos, sempre junto ao Tejo.', big: ['', ''],
+    sub: 'Da Ponte 25 de Abril aos Jerónimos,\nsempre junto ao Tejo.', big: ['', ''],
     facts: ['Domingo, 7 de março de 2027', 'Partida na Ponte 25 de Abril, meta nos Jerónimos'],
     'course.h': 'O percurso', play: 'Reproduzir', pause: 'Pausa', lap1: '', lap2: '',
     'course.m': 'A partida é no tabuleiro da Ponte 25 de Abril, 70 metros acima do Tejo. Desce-se para Alcântara e segue-se junto ao rio até Santos. Depois, para oeste por Belém até Algés, passando o Padrão dos Descobrimentos e a Torre de Belém. A meta fica em frente ao Mosteiro dos Jerónimos.',
@@ -96,7 +96,7 @@ const TEXT = {
     loading: 'Building Lisbon', kicker: 'Concept sketch, the half marathon course',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { m: 'Lisbon Half Marathon' }, race: { m: 'Half marathon' },
-    sub: 'From the 25 de Abril bridge to the Jerónimos monastery, along the Tagus all the way.', big: ['', ''],
+    sub: 'From the 25 de Abril bridge to the Jerónimos monastery,\nalong the Tagus all the way.', big: ['', ''],
     facts: ['Sunday 7 March 2027', 'Start on the 25 de Abril bridge, finish at the Jerónimos'],
     'course.h': 'The course', play: 'Play', pause: 'Pause', lap1: '', lap2: '',
     'course.m': 'The start is on the deck of the 25 de Abril bridge, 70 metres above the Tagus. Down into Alcântara and along the river to Santos. Then west through Belém to Algés, past the Monument to the Discoveries and Belém Tower. The finish is in front of the Jerónimos monastery.',
@@ -208,7 +208,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=dcbc5a5c', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=4faa70e7', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -402,7 +402,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=dcbc5a5c';
+const REGION_SRC = './data/region.png?v=4faa70e7';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -1024,6 +1024,10 @@ function buildHCAHus(hm) {
    that turn on round piers by the quays; a low, slender deck with the road, a wide cycle path and lamp masts.
    The deck is raised a few metres so the course (2nd lap) rides over it. */
 let ODINS = null;
+function liftD(d) {      // the lift at course distance d, knowing which way the course runs there
+  const p = R.at(d, {}), [hx, hz] = R.heading(d, 20);
+  return ODINS ? liftAt(p.x, p.z) : Math.max(terrainH(p.x, p.z), vbLift(p.x, p.z, hx, hz));
+}
 function liftAt(x, z) {
   if (!ODINS) return Math.max(terrainH(x, z), vbLift(x, z));
   const { A, ux, uz, L, t0, t1, H, ramp } = ODINS, dx = x - A[0], dz = z - A[1], s = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux);
@@ -1387,13 +1391,13 @@ const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new 
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
 function heroView(angle = 0, dist = 1) {
   const a = routeData.lm.find((s) => s.key === 'ponte') || { x: CENTER[0], z: CENTER[1] }, k = routeData.lm.find((s) => s.key === 'padrao') || a;
-  const tw = { x: a.x * 0.65 + k.x * 0.35, z: Math.min(a.z, k.z) - 500 }, ly = liftAt(tw.x, tw.z);      // the Lisbon riverfront between the bridge and Belém
-  const az = -0.67 + angle, D = 2100 * dist, narrow = innerWidth < 760;      // from over the Tagus and Almada towards Lisbon: the same way the start shot looks, so the camera does not swing round into the course (21 Dec 2026)
+  const tw = { x: a.x * 0.92 + k.x * 0.08, z: a.z - 380 }, ly = liftAt(tw.x, tw.z);      // the bridge's north half, Lisbon behind it
+  const az = -0.95 + angle, D = 1700 * dist, narrow = innerWidth < 760;      // from over the Tagus and Almada towards Lisbon: the same way the start shot looks, so the camera does not swing round into the course (21 Dec 2026)
   const rx = Math.cos(az), rz = Math.sin(az), bx = -Math.sin(az), bz = Math.cos(az);
-  const side = narrow ? 0 : -D * 0.22, back = narrow ? -D * 0.3 : -D * 0.1;
+  const side = narrow ? 0 : -D * 0.34, back = narrow ? -D * 0.3 : -D * 0.1;
   const tx = tw.x + rx * side + bx * back, tz = tw.z + rz * side + bz * back;
   wantTgt.set(tx, ly * 0.8 + 40, tz);
-  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.62, tz + Math.cos(az) * D);
+  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.42, tz + Math.cos(az) * D);
 }
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
@@ -1418,7 +1422,7 @@ function startPose(P, Tg) {    // the opening shot of Ruten: from behind the sta
 }
 function follow(d, back = 520, up = 360, side = 160) {
   const p = R.at(d, {}), [hx, hz] = camHeading(d);
-  const ly = liftAt(p.x, p.z);
+  const ly = liftD(d);
   wantTgt.set(p.x + hx * 120, ly, p.z + hz * 120);
   wantPos.set(p.x - hx * back - hz * side, up + ly, p.z - hz * back + hx * side);
 }
@@ -1501,7 +1505,7 @@ function chapterState(ch, now) {
     case 'explore': {
       const km = sliderKm(), d = R.kmToD(km), o = R.at(d, {});
       birdsEye(); reveal = d + 2; litKm = km + 0.01; lead = d;
-      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40 + liftAt(o.x, o.z), o.z);
+      showPin = km < MARATHON - 0.01; pinLabel.p.set(o.x, 40 + liftD(d), o.z);
       setLabel(pinLabel, `km ${fmtDec(km)}<small>${nearestSightName(km)}</small>`);
       break;
     }
@@ -1740,7 +1744,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=dcbc5a5c'), getJSON('./data/route.json?v=dcbc5a5c')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=4faa70e7'), getJSON('./data/route.json?v=4faa70e7')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
@@ -1823,7 +1827,7 @@ function loop(now) {
   startRing.scale.setScalar(ps);
   leadPuck.visible = st.lead >= 0;
   if (leadPuck.visible) {
-    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftAt(o.x, o.z), o.z); leadPuck.scale.setScalar(ps);
+    const o = R.at(st.lead, {}); leadPuck.position.set(o.x, 2.4 + liftD(st.lead), o.z); leadPuck.scale.setScalar(ps);
     const k2 = (now * 0.0012) % 1; leadPuck.userData.pulse.scale.setScalar(1 + k2 * 1.4); leadPuck.userData.pulse.material.opacity = REDUCED ? 0 : 0.8 * (1 - k2);
   }
   const pulse = 0.5 + 0.5 * Math.sin(now * 0.004);

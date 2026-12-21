@@ -111,9 +111,9 @@ const TEXT = {
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 
 /* ── palette ──────────────────────────────────────────────────────────── */
-const PAL = {   // Göteborgsvarvet: red #E4002B (the course, their date-badge red; the user asked 21 Dec 2026), blue #134F97 (UI), orange #FF8F1C (accents, km poles). Gothenburg from the air: red-brown
+const PAL = {   // Göteborgsvarvet: red #AB1C46 (the course: the red of their site header, darker than the date badges; the user asked 21 Dec 2026), blue #134F97 (UI), orange #FF8F1C (accents, km poles). Gothenburg from the air: red-brown
   // tile and dark tin roofs, ochre and pale plaster, brick, granite rock outcrops, the river and the harbour.
-  blue: '#e4002b', teal: '#ff8f1c', navy: '#134f97', orange: '#ff8f1c', sand: '#cdbfa9', brown: '#8c7461', red: '#d3302b',
+  blue: '#ab1c46', teal: '#ff8f1c', navy: '#134f97', orange: '#ff8f1c', sand: '#cdbfa9', brown: '#8c7461', red: '#d3302b',
   skyTop: '#9dbcd9', skyHorizon: '#edf0ef', fog: '#e8ebe8',
   land: '#e4ddcf', green: '#b2c897', water: '#9fbfd2', pier: '#d8d2c6', beach: '#e7dfc8',
   road: ['#f8f5ee', '#f4f0e8', '#efeae0', '#eae3d6'],
@@ -209,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=dbb95320', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=e2b751a2', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -404,7 +404,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=dbb95320';
+const REGION_SRC = './data/region.png?v=e2b751a2';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -720,7 +720,16 @@ function buildAlvsborg(v) {
       hang.push(new THREE.BoxGeometry(0.22, yc - yd, 0.22).translate(x - Math.sin(a) * l, (yc + yd) / 2, z + Math.cos(a) * l).toNonIndexed()); }
   }
   lmAt(mergeGeo(tubes), cable, 0); lmAt(mergeGeo(hang), cable, 0);
-  bridgePiers(B, HW, 34, conc, (s) => (s > sT[0] - 20 && s < sT[1] + 20) || B.water(s));
+  // the approach viaducts: slim twin columns about every 62 m, not walls (21 Dec 2026, the user: too many supports)
+  const cols = [];
+  for (let s = 40; s < B.L - 30; s += 62) {
+    if ((s > sT[0] - 40 && s < sT[1] + 40) || B.water(s)) continue;
+    const [x, z, a] = B.at(s), y = B.y(s) - 4.2, g0 = gnd(x, z) - 2; if (y - g0 < 8) continue;
+    const nx = -Math.sin(a), nz = Math.cos(a);
+    for (const l of [-HW * 0.45, HW * 0.45]) cols.push(new THREE.BoxGeometry(2.4, y - g0, 2.4).rotateY(-a).translate(x + nx * l, (y + g0) / 2, z + nz * l).toNonIndexed());
+    cols.push(new THREE.BoxGeometry(2.6, 2, HW * 1.25).rotateY(-a).translate(x, y - 1, z).toNonIndexed());
+  }
+  if (cols.length) lmAt(mergeGeo(cols), conc, 0);
 }
 
 /* Hisingsbron (2021): the low bridge from the centre to Hisingen, a vertical-lift span over the channel between four slim
@@ -804,49 +813,25 @@ function buildKranen(flat) {
   lmAt(new THREE.BoxGeometry(4, 4, 4).rotateY(o.ry).translate(tx, H0 - 3, tz), LM_MAT({ color: C('#3b4248') }), 0);         // the cab under the girder
 }
 
-/* Karlatornet (SOM, 2024): Scandinavia's tallest building, 246 m on the old shipyard at Lindholmen. A square tower whose
-   pale finned base pinches in at the waist, the corners folding and turning, then opens out again as a dark blue glass
-   shaft; the top splits into two blades with a notch between them (21 Dec 2026, after the user's note that it looked
-   nothing like it). Built as a loft of chamfered-square rings. */
+/* Karlatornet (SOM, 2024): Scandinavia's tallest building, 246 m. Since 21 Dec 2026 the mesh is the user's own 3D-print
+   model of the tower (brand/karla.json: the two printed halves stacked, scaled to 246 m, simplified on a 0.4 m grid), white
+   fins up through the twisting waist, blue glass above. It loads after the page has started; its materials are made here
+   so the pause still dims everything else. */
 function buildKarla(flat) {
-  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), H = 246, s0 = Math.min(o.L, o.W) * 0.42;
-  const sm = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-  const half = (h) => s0 * (1 - 0.2 * sm(55, 100, h) + 0.16 * sm(100, 150, h) - 0.03 * sm(150, 240, h));   // the hourglass
-  const cham = (h) => s0 * (0.08 + 0.42 * sm(50, 100, h) - 0.36 * sm(100, 150, h));                         // corners fold in at the waist
-  const twist = (h) => -o.ry + 0.42 * sm(60, 150, h);                                                         // and turn
-  const ringAt = (h) => { const s = half(h), c = Math.min(cham(h), s * 0.9), r = twist(h), cs = Math.cos(r), sn = Math.sin(r), pts = [];
-    for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {         // each corner cut: two points
-      const p1 = [a * s, b * (s - c)], p2 = [a * (s - c), b * s];
-      for (const [u, v] of (a * b > 0 ? [p1, p2] : [p2, p1])) pts.push([o.c[0] + u * cs - v * sn, h, o.c[1] + u * sn + v * cs]); }
-    return pts; };
-  const loft = (h0, h1, step, mat, vScale) => {
-    const pos = [], uv = [], idx = []; let n = 0; const rows = [];
-    for (let h = h0; h <= h1 + 1e-6; h += step) rows.push(ringAt(Math.min(h, h1)));
-    rows.forEach((R, j) => { let acc = 0; for (let i = 0; i <= R.length; i++) { const P = R[i % R.length]; if (i) { const Q = R[i - 1]; acc += Math.hypot(P[0] - Q[0], P[2] - Q[2]); }
-      pos.push(P[0], P[1], P[2]); uv.push(acc / 14, P[1] / vScale); } });
-    const W = rows[0].length + 1;
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx); g.computeVertexNormals(); return lmAt(g, mat, y); };
-  const fins = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#f1efe9'; g.fillRect(0, 0, w, h);          // the base: white fins
-    g.fillStyle = 'rgba(70,78,88,.55)'; for (let x = 0; x < w; x += 8) g.fillRect(x + 5, 0, 3, h);
-    g.fillStyle = 'rgba(70,78,88,.25)'; g.fillRect(0, h - 3, w, 3); });
-  const glass = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#3e6188'; g.fillRect(0, 0, w, h);           // the shaft: dark blue glass
-    g.fillStyle = 'rgba(160,185,210,.35)'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h);
-    g.fillStyle = 'rgba(15,25,40,.45)'; g.fillRect(0, h - 4, w, 4);
-    g.fillStyle = 'rgba(190,210,230,.18)'; g.fillRect(0, 0, w * 0.4, h); });
-  const waist = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c9ccd0'; g.fillRect(0, 0, w, h);          // the waist: the fins thin out into glass
-    g.fillStyle = 'rgba(47,74,107,.7)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 5, h); });
-  for (const t of [fins, glass, waist]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  loft(0, 70, 5, LM_MAT({ map: fins }), 3.5);
-  loft(70, 140, 3.5, LM_MAT({ map: waist }), 3.5);
-  loft(140, 220, 4, LM_MAT({ map: glass }), 3.2);
-  // the top: two blades on opposite sides, a notch between them
-  const R = ringAt(220), s = half(220), r = twist(220), cs = Math.cos(r), sn = Math.sin(r), bl = LM_MAT({ map: glass });
-  lmAt(new THREE.BoxGeometry(2 * s, 1, 2 * s).rotateY(-r).translate(o.c[0], 220.5, o.c[1]), LM_MAT({ color: C('#7b8794') }), y);
-  for (const sgn of [-1, 1]) { const off = sgn * s * 0.66, [bx, bz] = [o.c[0] + off * cs, o.c[1] + off * sn];
-    lmAt(new THREE.BoxGeometry(s * 0.68, H - 220, 2 * s * 0.96).rotateY(-r).translate(bx, 220 + (H - 220) / 2, bz), bl, y); }      // 26 m blades, a 9 m gap
-  void R;
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring);
+  const mat = LM_MAT({ vertexColors: true });
+  const white = new THREE.Color('#efece4'), glass = new THREE.Color('#6d88a6'), c = new THREE.Color();
+  fetch('./data/karla.json').then((r) => r.json()).then((d) => {
+    const n = d.v.length / 3, pos = new Float32Array(d.v.length), col = new Float32Array(d.v.length);
+    for (let k = 0; k < n; k++) {
+      const yy = d.v[3 * k + 1] * d.cell; pos[3 * k] = d.v[3 * k] * d.cell; pos[3 * k + 1] = yy; pos[3 * k + 2] = d.v[3 * k + 2] * d.cell;
+      c.copy(white).lerp(glass, clamp((yy - 178) / 14, 0, 1)); col[3 * k] = c.r; col[3 * k + 1] = c.g; col[3 * k + 2] = c.b;
+    }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(d.i); g = g.toNonIndexed(); g.computeVertexNormals();
+    g.rotateY(o.ry).translate(o.c[0], 0, o.c[1]);
+    lmAt(g, mat, y);
+  }).catch(() => {});
 }
 
 /* Götaplatsen: the square at the top of Avenyn, Göteborgs konstmuseum (1923) in yellow-brown brick with its tall arched
@@ -1794,7 +1779,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=dbb95320'), getJSON('./data/route.json?v=dbb95320')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=e2b751a2'), getJSON('./data/route.json?v=e2b751a2')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
