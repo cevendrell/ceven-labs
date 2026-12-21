@@ -24,7 +24,10 @@ const KM_EVERY = 5;          // a km post every … km
 const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').value);
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
-const FOCUS = { kultur: { g: 'bridges', r: 150, ty: 3, R: 360, Y: 260 }, limfjord: { g: 'bridges', r: 170, ty: 3, R: 400, Y: 280 } };   // highlight -> its model, and how far to circle (m)
+const FOCUS = {
+  kultur: { g: 'kultur', also: ['taarn'], r: 150, ty: 8, R: 560, Y: 250 },
+  limfjord: { g: 'limfjord', also: ['slot', 'utzon', 'musik'], r: 160, ty: 8, R: 620, Y: 280 },
+};   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
 let DW = [], DW_W = 0, DW_M = 1;
@@ -64,54 +67,55 @@ const C = (hex) => new THREE.Color(hex);
 
 /* ── language ─────────────────────────────────────────────────────────── */
 let LANG = 'da';
-try { LANG = localStorage.getItem('aam-lang') || 'da'; } catch { /* storage blocked */ }
-try { const v = localStorage.getItem('aam-race'); if (v && DISTS[v]) RACE = v; } catch { /* storage blocked */ }
+try { LANG = localStorage.getItem('aal-lang') || 'da'; } catch { /* storage blocked */ }
+try { const v = localStorage.getItem('aal-race'); if (v && DISTS[v]) RACE = v; } catch { /* storage blocked */ }
 const fmtDec = (n, d = 1) => (LANG === 'da' ? n.toFixed(d).replace('.', ',') : n.toFixed(d));
-const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d === 21.0975 ? 4 : 1); };
+const distTxt = () => { const d = DISTS[RACE]; return fmtDec(d, d === 42.195 ? 3 : d % 1 ? 1 : 0); };   // 21,1 km and 10 km, as races write them
 const fmtKm = (s) => (s.kind === 'finish' ? distTxt() : fmtDec(s.km));               // the finish shows the exact race distance
-const stopName = (s) => (s.kind === 'start' ? 'Lindholm Strandpark' : sight(s));       // the stop list names the start venue; its map label keeps the street
+const stopName = (s) => sight(s);       // the stop list names the start venue; its map label keeps the street
 const TEXT = {
   da: {
     'prof.h': 'Højdeprofil',
-    loading: 'Bygger Aalborg', kicker: 'Konceptskitse · Ruten 2027',
+    loading: 'Bygger Aalborg', kicker: 'Konceptskitse, ruten 2027',
     nav: { hero: 'Start', course: 'Ruten', explore: 'Udforsk' },
     title: { m: 'Aalborg Marathon', h: 'Aalborg Halvmarathon' }, race: { m: 'Marathon', h: 'Halvmarathon' },
-    sub: 'Fjordnære ruter langs og over Limfjorden, på en dag hvor', big: ['hele familien og', 'alle kollegaerne kan være med'],
-    facts: ['Lørdag 14. august 2027', 'Lindholm Strandpark', 'Over Kulturbroen og Limfjordsbroen', '5 · 10 · 21,1 · 42,2 km'],
+    sub: 'Langs og over Limfjorden, fra Lindholm Strandpark over Kulturbroen og hjem over Limfjordsbroen.', big: ['', ''],
+    facts: ['Lørdag 14. august 2027', 'Start og mål i Lindholm Strandpark'],
     'course.h': 'Ruten', play: 'Afspil', pause: 'Pause', lap1: '1. omgang', lap2: '2. omgang',
-    'course.m': 'To omgange på den 21,1 km lange rute: ud mod Verdens Ende, over Kulturbroen, langs havnen og hjem over Limfjordsbroen.',
-    'course.h2': 'Én omgang: ud mod Verdens Ende, over Kulturbroen, langs havnen i Aalborg og hjem over Limfjordsbroen.',
+    'course.m': 'To omgange på halvmarathonruten. Fra Lindholm Strandpark ud mod Verdens Ende og over Kulturbroen. Langs Vestre Havn og hjem over Limfjordsbroen.',
+    'course.h2': 'Én omgang. Fra Lindholm Strandpark ud mod Verdens Ende og over Kulturbroen. Langs Vestre Havn og hjem over Limfjordsbroen.',
     'ex.h': 'Udforsk', 'ex.p': 'Hele ruten set oppefra med nord opad. Træk i kortet for at flytte det, og træk med højre museknap (eller hold Shift) for at dreje og vippe. Zoom med knapperne eller knib. Skyderen tegner ruten frem til et bestemt sted.', 'ex.km': 'Km',
     'ex.sights': 'Steder', 'ex.kms': 'Km-skilte',
     start: 'Start og mål', finish: 'Mål', music: 'Musik', sketch: 'Konceptskitse',
-    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Aalborg Marathon, og den må ikke bruges eller deles uden aftale. Ruten er tegnet efter det offentlige rutekort for 2027 og kan afvige fra den endelige rute; se aalborgmaraton.dk. Kortdata © OpenStreetMap-bidragydere.',
+    footer: 'Konceptskitse fra Ceven Labs. Ikke et officielt produkt fra Aalborg Marathon, og den må ikke bruges eller deles uden aftale. Ruten er tegnet efter det offentlige rutekort for 2027 og kan afvige fra den endelige rute; se aalborgmaraton.dk. Højder: Copernicus DEM. Kortdata © OpenStreetMap-bidragydere.',
   },
   en: {
     'prof.h': 'Elevation',
-    loading: 'Building Aalborg', kicker: 'Concept sketch · The 2027 course',
+    loading: 'Building Aalborg', kicker: 'Concept sketch, the 2027 course',
     nav: { hero: 'Start', course: 'Course', explore: 'Explore' },
     title: { m: 'Aalborg Marathon', h: 'Aalborg Half Marathon' }, race: { m: 'Marathon', h: 'Half' },
-    sub: 'Courses along and across the Limfjord, on a day when', big: ['the whole family and', 'all your colleagues can join in'],
-    facts: ['Saturday 14 August 2027', 'Lindholm Strandpark', 'Over Kulturbroen and the Limfjord Bridge', '5 · 10 · 21.1 · 42.2 km'],
+    sub: 'Along and across the Limfjord, from Lindholm Strandpark over Kulturbroen and home over the Limfjord Bridge.', big: ['', ''],
+    facts: ['Saturday 14 August 2027', 'Start and finish in Lindholm Strandpark'],
     'course.h': 'The course', play: 'Play', pause: 'Pause', lap1: 'Lap 1', lap2: 'Lap 2',
-    'course.m': 'Two laps of the 21.1 km course: out towards Verdens Ende, over Kulturbroen, along the harbour and home over the Limfjord Bridge.',
-    'course.h2': 'One lap: out towards Verdens Ende, over Kulturbroen, along the Aalborg waterfront and home over the Limfjord Bridge.',
+    'course.m': 'Two laps of the half marathon course. From Lindholm Strandpark out towards Verdens Ende and over Kulturbroen. Along Vestre Havn and home over the Limfjord Bridge.',
+    'course.h2': 'One lap. From Lindholm Strandpark out towards Verdens Ende and over Kulturbroen. Along Vestre Havn and home over the Limfjord Bridge.',
     'ex.h': 'Explore', 'ex.p': 'The whole course from above, north up. Drag the map to move it, and drag with the right mouse button (or hold Shift) to rotate and tilt. Zoom with the buttons or pinch. The slider draws the course up to any point.', 'ex.km': 'Km',
     'ex.sights': 'Places', 'ex.kms': 'Km markers',
     start: 'Start and finish', finish: 'Finish', music: 'Music', sketch: 'Concept sketch',
-    footer: 'Concept sketch by Ceven Labs. Not an official product of Aalborg Marathon; not to be used or shared without agreement. The course is drawn from the public 2027 route map and may differ from the final course; see aalborgmaraton.dk. Map data © OpenStreetMap contributors.',
+    footer: 'Concept sketch by Ceven Labs. Not an official product of Aalborg Marathon; not to be used or shared without agreement. The course is drawn from the public 2027 route map and may differ from the final course; see aalborgmaraton.dk. Elevation: Copernicus DEM. Map data © OpenStreetMap contributors.',
   },
 };
 const T = (k) => TEXT[LANG][k] ?? TEXT.da[k] ?? k;
 
 /* ── palette ──────────────────────────────────────────────────────────── */
-const PAL = {   // Aalborg Marathon: purple #381D92 and ink #0B0620 (aalborgmaraton.dk), gold and orange from the logo
-  blue: '#381d92', teal: '#5a3fc0', navy: '#1c1450', orange: '#e2a43a', sand: '#cdbfa9', brown: '#8c7461', red: '#d7141a',
-  skyTop: '#9dbcd9', skyHorizon: '#efe9df', fog: '#ebe5da',
-  land: '#e6dccb', green: '#b4c99a', water: '#a9c6d6', pier: '#dcd1bf', beach: '#e9dfc4',
-  road: ['#f8f3ea', '#f5efe4', '#f1eadd', '#ece3d4'],
-  wall: '#efe6d8', roofFlat: '#cdbfa9', roofTile: '#b4826a', roofSlate: '#8a8580',
-  tree: ['#8aa872', '#779a60', '#9cb783', '#6b8d57'],
+const PAL = {   // Aalborg Marathon: lap 1 in their purple #381D92, lap 2 in their red #DA2B2A, ink #0B0620. Aalborg from the air:
+  // red tile and dark glazed roofs, yellow and red brick, the wide grey-blue Limfjord, the green fjord parks.
+  blue: '#5a3fd0', teal: '#381d92', navy: '#da2b2a', orange: '#da2b2a', sand: '#d8ccb6', brown: '#8a6a52', red: '#da2b2a',
+  skyTop: '#a3c0da', skyHorizon: '#eef1f4', fog: '#e9edf0',
+  land: '#e5e1d8', green: '#acc597', water: '#9fbccc', pier: '#d8d2c6', beach: '#e8dfc6',
+  road: ['#f8f6f2', '#f3f0eb', '#eeeae3', '#e8e3da'],
+  wall: '#d9c3a4', roofFlat: '#b9b4ad', roofTile: '#a85a40', roofSlate: '#4d5054',
+  tree: ['#7fa06a', '#6c9259', '#93b07c', '#5f8551'],
 };
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
@@ -130,14 +134,14 @@ scene.add(new THREE.HemisphereLight(C('#eef1f5'), C(PAL.sand), 1.15));
 const sun = new THREE.DirectionalLight(C('#fff3e0'), 2.1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 1.2;
+sun.shadow.bias = -0.0012; sun.shadow.normalBias = 2.4;
 sun.shadow.camera.near = 10; sun.shadow.camera.far = 9000;
 scene.add(sun, sun.target);
 const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: must stand alone
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 3.0; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -147,13 +151,62 @@ function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the
   const e = Math.min(x - WIN[0], WIN[1] - x, z - WIN[2], WIN[3] - z);
   return Math.max(0, v) * smooth(clamp(e / 600, 0, 1));
 }
-const terrainH = (x, z) => terrainRaw(x, z) * EXAG;
+let PADS = []; const PAD_EDGE = 16;     // level pads under the hand-built landmarks (see setPads)
+function padDist(p, ring) {        // 0 inside the ring, else the distance to its edge
+  let ins = false, best = 1e18;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i];
+    if ((bz > p[1]) !== (az > p[1]) && p[0] < (ax - bx) * (p[1] - bz) / (az - bz) + bx) ins = !ins;
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / L));
+    best = Math.min(best, Math.hypot(p[0] - ax - t * dx, p[1] - az - t * dz));
+  }
+  return ins ? 0 : best;
+}
+let CORR = null; const CORR_W = 12, CORR_E = 22, CORR_C = 25;
+function setCorridor(c) {
+  CORR = null; if (!c || !c.pts || !TER) return;
+  const P = c.pts, n = P.length / 2, xs = new Float32Array(n), zs = new Float32Array(n), raw = new Float32Array(n), lo = new Float32Array(n), hs = new Float32Array(n), grid = new Map();
+  const wet = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { xs[i] = P[2 * i] / 10; zs[i] = P[2 * i + 1] / 10; raw[i] = terrainRaw(xs[i], zs[i]); wet[i] = raw[i] < 0.3 ? 1 : 0; }
+  for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++) if (!wet[k]) m = Math.min(m, raw[k]); lo[i] = m < 1e8 ? m : raw[i]; }
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let k = Math.max(0, i - 12); k <= Math.min(n - 1, i + 12); k++) { if (wet[k]) continue; const q = 1 - Math.abs(k - i) / 13; a += lo[k] * q; w += q; } hs[i] = w ? a / w : raw[i]; }
+  for (let i = 0; i < n; i++) if (wet[i]) xs[i] = 1e9;          // course points over water are not part of the corridor
+  for (let i = 0; i < n; i++) { const key = (Math.floor(xs[i] / CORR_C) + 4096) * 8192 + Math.floor(zs[i] / CORR_C) + 4096; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(i); }
+  CORR = { xs, zs, hs, grid };
+}
+function corrAt(x, z) {        // [smoothed course height, weight] near the course, else null
+  const { xs, zs, hs, grid } = CORR, gx = Math.floor(x / CORR_C) + 4096, gz = Math.floor(z / CORR_C) + 4096; let best = CORR_E * CORR_E, bi = -1;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) * 8192 + gz + b); if (!L) continue;
+    for (const i of L) { const d = (xs[i] - x) ** 2 + (zs[i] - z) ** 2; if (d < best) { best = d; bi = i; } } }
+  if (bi < 0) return null; const d = Math.sqrt(best);
+  return [hs[bi], d <= CORR_W ? 1 : smooth(1 - (d - CORR_W) / (CORR_E - CORR_W))];
+}
+function terrainPadded(x, z) {
+  let v = terrainRaw(x, z);
+  if (CORR && v > 0.3) { const c = corrAt(x, z); if (c) v += (c[0] - v) * c[1]; }
+  for (const pd of PADS) {
+    if (x < pd.b[0] || x > pd.b[1] || z < pd.b[2] || z > pd.b[3]) continue;
+    const d = padDist([x, z], pd.ring); if (d >= PAD_EDGE) continue;
+    const w = smooth(1 - d / PAD_EDGE); v = v + (pd.h - v) * w;
+  }
+  return v;
+}
+function setPads(models) {         // one pad per hand-built landmark footprint
+  PADS = [];
+  for (const flat of (models && models.replace) || []) {
+    const ring = ringOf(flat); if (ring.length < 3) continue;
+    const c = centroid(ring), hs = [...ring, c].map(([x, z]) => terrainRaw(x, z)), h = hs.reduce((a, b) => a + b, 0) / hs.length;
+    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+    PADS.push({ ring, h, b: [Math.min(...xs) - PAD_EDGE, Math.max(...xs) + PAD_EDGE, Math.min(...zs) - PAD_EDGE, Math.max(...zs) + PAD_EDGE] });
+  }
+}
+const terrainH = (x, z) => terrainPadded(x, z) * EXAG;
 function terrainN(x, z, o) {      // slope shading, softened (half way to flat) so exaggerated hills read without dark smudges
   const e = 5, gx = (terrainH(x + e, z) - terrainH(x - e, z)) / (2 * e), gz = (terrainH(x, z + e) - terrainH(x, z - e)) / (2 * e); return o.set(-gx * 0.55, 1, -gz * 0.55).normalize();
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=e4627162', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -194,9 +247,14 @@ function terrainGround() {      // the land itself: one regular mesh over the te
     pos[q] = x; pos[q + 1] = sea ? -3 : terrainH(x, z); pos[q + 2] = z;
     terrainN(x, z, v); nor[q] = v.x; nor[q + 1] = v.y; nor[q + 2] = v.z;
   }
+  if (TER.shore) for (let n = 0; n < TER.shore.length; n += 2) {   // corners near the coast: height from the distance to the real shore
+    const vi = TER.shore[n], i = vi % nx, j = (vi - i) / nx; if (i % k || j % k) continue;
+    const q = ((j / k) * cx + i / k) * 3, sd = TER.shore[n + 1] / 10;
+    pos[q + 1] = sd < 0 ? Math.max(-3, sd * 0.3) : lerp(sd * 0.3, terrainH(pos[q], pos[q + 2]), smooth(clamp(sd / 15, 0, 1)));
+  }
   for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) {
     const a = j * cx + i, b = a + 1, c = a + cx, d = c + 1;
-    if (h[j * k * nx + i * k] < 0 && h[j * k * nx + (i + 1) * k] < 0 && h[(j + 1) * k * nx + i * k] < 0 && h[(j + 1) * k * nx + (i + 1) * k] < 0) continue;   // open water
+    if (pos[a * 3 + 1] < -0.3 && pos[b * 3 + 1] < -0.3 && pos[c * 3 + 1] < -0.3 && pos[d * 3 + 1] < -0.3) continue;   // open water
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -248,7 +306,7 @@ function buildSky() {
   sky.renderOrder = -10; scene.add(sky);
 }
 function lambert(hex, off = 0, fade = true) {
-  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off });
+  const m = new THREE.MeshLambertMaterial({ color: C(hex), polygonOffset: off !== 0, polygonOffsetFactor: off * 0.3, polygonOffsetUnits: off * 6 });
   return fade ? withFade(m) : m;
 }
 function upTri(pos, ax, az, bx, bz, cx, cz, y) {
@@ -320,15 +378,15 @@ function buildGround(city) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000).rotateX(-Math.PI / 2), lambert(PAL.water, 0, true));   // sea under everything: land polygons from the coastline sit on top
   sea.position.y = -0.4; scene.add(sea);
   add(TER ? terrainGround() : polyGeometry(city.land, u, 0), lambert(PAL.land, -1, true));
-  add(polyGeometry(city.beach, u, 0.08), lambert(PAL.beach, -2));
-  add(polyGeometry(city.green, u, 0.1), lambert(PAL.green, -2));
-  add(polyGeometry(city.railArea, u, 0.12), lambert('#d3cbbd', -2));
-  add(polyGeometry(city.water, u, 0.2), lambert(PAL.water, -3));
-  add(ribbonGeometry(city.rivers, u, 7, 0.2), lambert(PAL.water, -3));
-  add(polyGeometry(city.pier, u, 0.25), lambert(PAL.pier, -3));
+  add(polyGeometry(city.beach, u, 0.15), lambert(PAL.beach, -2));
+  add(polyGeometry(city.green, u, 0.25), lambert(PAL.green, -2));
+  add(polyGeometry(city.railArea, u, 0.35), lambert('#d3cbbd', -2));
+  add(polyGeometry(city.water, u, 0.45), lambert(PAL.water, -3));
+  add(ribbonGeometry(city.rivers, u, 7, 0.45), lambert(PAL.water, -3));
+  add(polyGeometry(city.pier, u, 0.55), lambert(PAL.pier, -3));
   const widths = [13, 9, 6.5, 2.6];
-  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.28 + (3 - k) * 0.02), lambert('#d6ccbb', -4 - (3 - k)));
-  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.3 + (3 - k) * 0.02), lambert(PAL.road[k], -4 - (3 - k)));
+  for (let k = 2; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k] + 1.1, 0.45 + (3 - k) * 0.05), lambert('#d6ccbb', -4 - (3 - k)));
+  for (let k = 3; k >= 0; k--) add(ribbonGeometry(city.roads[k], u, widths[k], 0.95 + (3 - k) * 0.15), lambert(PAL.road[k], -4 - (3 - k)));
   const track = canvasTex(64, 128, (g, w, h) => {
     g.fillStyle = '#9a9086'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(60,50,40,.18)' : 'rgba(255,255,255,.14)'; g.fillRect(hash(i) * w, hash(i + 999) * h, 2, 2); }
@@ -338,11 +396,11 @@ function buildGround(city) {
   });
   track.wrapS = THREE.ClampToEdgeWrapping;
   const tmat = () => withFade(new THREE.MeshLambertMaterial({ map: track, polygonOffset: true, polygonOffsetFactor: -9, polygonOffsetUnits: -9 }));
-  add(trackGeometry(city.rail, u, 3.4, 0.42), tmat());
+  add(trackGeometry(city.rail, u, 3.4, 1.5), tmat());
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=e4627162';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -357,7 +415,7 @@ function buildRegion([x0, x1, z0, z1]) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.PlaneGeometry((x1 - x0) * 3, (z1 - z0) * 3).rotateX(-Math.PI / 2);
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + cx - x0) / (x1 - x0), 1 - (p.getZ(i) + cz - z0) / (z1 - z0));   // picture row 0 = north
-  const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
+  m.polygonOffset = true; m.polygonOffsetFactor = -14; m.polygonOffsetUnits = -60; const mesh = new THREE.Mesh(g, m); mesh.position.set(cx, 0.45, cz); mesh.renderOrder = 1; scene.add(mesh);
 }
 
 /* ── buildings ────────────────────────────────────────────────────────── */
@@ -383,10 +441,23 @@ function satRoof(hex, fallback) {      // a roof colour from satellite imagery, 
 function buildBuildings(city, models) {
   const u = city.unit, cols = (city.cols || []).map((h) => C(h));
   const wallBase = C(PAL.wall), flatBase = C(PAL.roofFlat), tile = C(PAL.roofTile), slate = C(PAL.roofSlate);
+  // Florence from the air: [colour, share], picked per building by a fixed hash
+  const pick = (list, r) => { let a = 0; for (const [c, w] of list) { a += w; if (r < a) return C(c); } return C(list[list.length - 1][0]); };
+  const ROOF_COTTO = [['#a85a40', 0.32], ['#3f4246', 0.26], ['#8a3f30', 0.18], ['#6a6c70', 0.12], ['#b86a4d', 0.12]];
+  const ROOF_FLAT = [['#a9a196', 0.4], ['#b8b0a3', 0.3], ['#b4553a', 0.3]];
+  const WALL_OLD = [['#d8b779', 0.22], ['#a4583f', 0.22], ['#b8694c', 0.14], ['#e9e2d2', 0.16], ['#c9a473', 0.12], ['#d8d3ca', 0.14]];
+  const WALL_NEW = [['#e6dfd1', 0.45], ['#d9d0bf', 0.35], ['#e7cfa3', 0.2]];
+  const fpArea = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const j = (i + 1) % p.length; a += p[i][0] * p[j][1] - p[j][0] * p[i][1]; } return Math.abs(a) / 2; };
+  const hull = (p) => { const q = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = [];
+    for (const x of q) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], x) <= 0) lo.pop(); lo.push(x); }
+    for (const x of q.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], x) <= 0) up.pop(); up.push(x); }
+    return lo.slice(0, -1).concat(up.slice(0, -1)); };
+  const hipOK = (p, h) => p.length <= 14 && h < 30 && fpArea(p) > 40 && fpArea(p) < 5000 && fpArea(p) / Math.max(1, fpArea(hull(p))) > 0.88;
   const replaced = [];
   for (const d of Object.values(models.detail || {})) replaced.push(ringOf(d.out));
   if (models.stadium) replaced.push(scaleRing(ringOf(models.stadium.out), 1.08));      // the hand-built athletics stadium and its stand
-  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.6));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
+  for (const r of models.replace || []) replaced.push(scaleRing(ringOf(r), 1.06));
+  for (const r of models.hide || []) replaced.push(ringOf(r));   // hand-built landmarks          // Kengo Kuma's pavilions are built by hand
   const radhus = null, stadNear = null, tivPark = null, TIV = [];
   const marble = C('#d9d6cd'), copper = C('#8fb3a1'), leadGrey = C('#9a9c9e');
   const cells = new Map(); let pos, col;     // one mesh per ~700 m tile: off-screen tiles are skipped when drawing and in the shadow pass
@@ -395,10 +466,11 @@ function buildBuildings(city, models) {
   const tri = (a, b, c, k) => { push(a[0], a[1], a[2], k); push(b[0], b[1], b[2], k); push(c[0], c[1], c[2], k); };
   for (let bi = 0; bi < city.b.length; bi++) {
     const b = city.b[bi];
-    const h = b[0] * u, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
+    const h = b[0] * u + hash(bi * 29 + 7) * 0.15, mh = b[1] * u, rc = b[2], rh = b[3] * u, wc = b[4], rcol = b[5];
     const pts = []; for (let i = 6; i < b.length; i += 2) pts.push([b[i] * u, b[i + 1] * u]);
     const n = pts.length; if (n < 3) continue;
     const ctr = centroid(pts);
+    { const k = 1 - 0.002 - hash(bi * 17 + 3) * 0.004; for (const q2 of pts) { q2[0] = ctr[0] + (q2[0] - ctr[0]) * k; q2[1] = ctr[1] + (q2[1] - ctr[1]) * k; } }
     GY = TER ? Math.min(...pts.map((q2) => terrainH(q2[0], q2[1]))) : 0;
     if (replaced.some((r) => pip(ctr[0], ctr[1], r) || pts.filter((q2) => pip(q2[0], q2[1], r)).length * 2 >= n)) continue;   // inside a hand-built model, or mostly
     const ck = tivPark && pip(ctr[0], ctr[1], tivPark) ? 'tivoli' : Math.floor(ctr[0] / 700) + ',' + Math.floor(ctr[1] / 700);
@@ -409,12 +481,13 @@ function buildBuildings(city, models) {
     let roof;
     if (inRadhus) roof = (h >= 54 ? copper : leadGrey).clone();
     else if (rcol >= 0) roof = flatBase.clone().lerp(cols[rcol], 0.7);
-    else if (rc === 1 || rc === 2) roof = (hash(bi * 3 + 1) < 0.62 ? tile : slate).clone();
-    else roof = flatBase.clone();
+    else if (rc === 1 || rc === 2 || rc === 0 && hipOK(pts, h)) roof = pick(ROOF_COTTO, hash(bi * 3 + 1));
+    else if (h < 24) roof = pick(ROOF_COTTO, hash(bi * 3 + 1));
+    else roof = pick(ROOF_FLAT, hash(bi * 11));
     const sat = !inRadhus && city.sat ? satRoof(city.sat[bi], roof) : null;
     if (sat) roof = sat;
     roof.offsetHSL(0, 0, jitter);
-    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : wallBase.clone()).offsetHSL(0, 0, jitter);
+    let wall = (wc >= 0 ? wallBase.clone().lerp(cols[wc], 0.55) : pick(h > 24 ? WALL_NEW : WALL_OLD, hash(bi * 7 + 5))).offsetHSL(0, 0, jitter);
     if (sat && wc < 0) wall.lerp(sat, 0.14);
     if (inRadhus) wall = marble.clone();
     if (tivPark && pip(ctr[0], ctr[1], tivPark)) { wall = C(TIV[bi % TIV.length]); roof = C(TIV[(bi * 3 + 2) % TIV.length]).lerp(C('#ffffff'), 0.15); }   // Tivoli Friheden: lively colours
@@ -447,6 +520,12 @@ function buildBuildings(city, models) {
           prev = ring;
         }
       }
+    } else if (rc === 0 && hipOK(pts, h)) {        // a low hipped roof: the eaves up to an inner ring, a short flat ridge on top
+      const [cx, cz] = ctr, rise = clamp(Math.sqrt(fpArea(pts)) * 0.16, 1.6, 4), inn = pts.map((q2) => [cx + (q2[0] - cx) * 0.55, cz + (q2[1] - cz) * 0.55]);
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri([pts[i][0], h, pts[i][1]], [pts[j][0], h, pts[j][1]], [inn[j][0], h + rise, inn[j][1]], roof); tri([pts[i][0], h, pts[i][1]], [inn[j][0], h + rise, inn[j][1]], [inn[i][0], h + rise, inn[i][1]], roof); }
+      let tr2; try { tr2 = THREE.ShapeUtils.triangulateShape(inn.map((q2) => new THREE.Vector2(q2[0], q2[1])), []); } catch { tr2 = []; }
+      const top = roof.clone().offsetHSL(0, 0, -0.03);
+      for (const t of tr2) tri([inn[t[0]][0], h + rise, inn[t[0]][1]], [inn[t[1]][0], h + rise, inn[t[1]][1]], [inn[t[2]][0], h + rise, inn[t[2]][1]], top);
     } else {
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts.map((q2) => new THREE.Vector2(q2[0], q2[1])), []); } catch { tris = []; }
       for (const t of tris) tri([pts[t[0]][0], eave, pts[t[0]][1]], [pts[t[1]][0], eave, pts[t[1]][1]], [pts[t[2]][0], eave, pts[t[2]][1]], roof);
@@ -465,6 +544,15 @@ function buildBuildings(city, models) {
 }
 function buildTrees(city, models = {}) {
   const u = city.unit, greens = PAL.tree.map((h) => C(h));
+  { // trees inside or within 10 m of a hand-built landmark (a crown is up to ~13 m across) and trees in the water are left out
+    const rr = [], gap = [];
+    for (const r of models.replace || []) { rr.push(ringOf(r)); gap.push(10); }
+    for (const w of city.water || []) { const r = []; for (let i = 0; i < w.length; i += 2) r.push([w[i] * u, w[i + 1] * u]); if (r.length > 2) { rr.push(r); gap.push(0); } }
+    const bb = rr.map((r, k) => { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); return [Math.min(...xs) - gap[k], Math.max(...xs) + gap[k], Math.min(...zs) - gap[k], Math.max(...zs) + gap[k]]; });
+    if (rr.length) for (const key of ['trees', 'stTrees']) { const a = city[key]; if (!a) continue; const keep = [];
+      for (let i = 0; i < a.length; i += 2) { const x = a[i] * u, z = a[i + 1] * u;
+        if (!rr.some((r, k) => x >= bb[k][0] && x <= bb[k][1] && z >= bb[k][2] && z <= bb[k][3] && (gap[k] ? padDist([x, z], r) < gap[k] : pip(x, z, r)))) keep.push(a[i], a[i + 1]); }
+      city[key] = keep; } }
   const nk = ((models.nordre && models.nordre.out) || []).map(ringOf);
   if (nk.length && city.trees) {         // thin out the generic park trees inside Nordre Kirkegård (its avenues are planted separately)
     const keep = []; for (let i = 0; i < city.trees.length; i += 2) { const x = city.trees[i] * u, z = city.trees[i + 1] * u; if (!nk.some((r) => pip(x, z, r)) || hash(i) < 0.4) keep.push(city.trees[i], city.trees[i + 1]); }
@@ -531,36 +619,239 @@ const FACADE = {
   dokk1: () => canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#dedad2'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a5560'; g.fillRect(0, h * 0.36, w, h * 0.34); g.fillStyle = 'rgba(255,255,255,.25)'; for (let x = 0; x < w; x += 32) g.fillRect(x, h * 0.36, 2, h * 0.34); }),
   glass: () => canvasTex(128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9db8c2'); gr.addColorStop(1, '#7f9ea9'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#eef0ee'; g.fillRect(0, 0, w, 10); g.fillStyle = 'rgba(238,240,238,.8)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h); }),
 };
+/* Aalborg Marathon sketch, rebuilt 21 Dec 2026: the hand-built landmarks. Composed into event_config.py by compose.py. */
 function buildLandmarks(m) {
-  LM_GROUP = 'bridges'; if (m.bridges) buildBridges(m.bridges);
+  LM_GROUP = 'kultur'; if (m.kultur) buildKulturbro(m.kultur);
+  LM_GROUP = 'limfjord'; if (m.limfjord) buildLimfjordsbro(m.limfjord);
+  LM_GROUP = 'utzon'; if (m.utzon) buildUtzon(m.utzon, m.front && m.front.utzon);
+  LM_GROUP = 'musik'; if (m.musik) buildMusik(m.musik, m.front && m.front.musik);
+  LM_GROUP = 'slot'; if (m.slot) buildSlot(m.slot);
+  LM_GROUP = 'taarn'; if (m.taarn) buildTaarn(m.taarn);
   LM_GROUP = 'other';
 }
-/* Kulturbroen and Limfjordsbroen: decks over the fjord from the OSM bridge ways, with railings, lamp posts and piers */
-function buildBridges(list) {
-  const deck = [], side = [], rail = [], pier = [], lamp = [];
-  for (const b of list) {
-    const P = ringOf(b.p), HW = b.w / 2, kultur = b.name === 'Kulturbroen';
-    for (let i = 0; i < P.length - 1; i++) {
-      const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-      const ux = (bx - ax) / L, uz = (bz - az) / L, ry = -Math.atan2(uz, ux), cx = (ax + bx) / 2, cz = (az + bz) / 2;
-      boxAt(deck, cx, 1.15, cz, L + 0.6, 0.3, b.w, ry);                       // the running surface, just under the ribbon
-      boxAt(side, cx, 0.1, cz, L + 0.6, 1.8, b.w + 0.8, ry);                  // the deck's edge beam
-      for (const sg of [-1, 1]) {
-        const ox = -uz * (HW + 0.2) * sg, oz = ux * (HW + 0.2) * sg;
-        boxAt(rail, cx + ox, 2.4, cz + oz, L + 0.3, 0.18, 0.2, ry);
-        for (let s = 0; s < L; s += 2.6) boxAt(rail, ax + ux * s + ox, 1.8, az + uz * s + oz, 0.14, 1.2, 0.14);
-        if (!kultur) for (let s = 12; s < L; s += 30) boxAt(lamp, ax + ux * s + ox, 6, az + uz * s + oz, 0.4, 10, 0.4);
-      }
-      for (let s = 0; s < L; s += kultur ? 45 : 38) { const g = new THREE.CylinderGeometry(kultur ? 1.6 : 2.4, kultur ? 1.9 : 2.8, 7, 14); g.translate(ax + ux * s, -3.4, az + uz * s); pier.push(g.toNonIndexed()); }
-      if (kultur) boxAt(side, cx - uz * (HW + 4.5), 3.2, cz + ux * (HW + 4.5), L + 0.6, 2.6, 1.2, ry);   // the steel girder of the railway bridge alongside
-    }
-  }
-  lm(mergeGeo(deck), LM_MAT({ color: C('#8a8d92') })).receiveShadow = true;
-  lm(mergeGeo(side), LM_MAT({ color: C('#d9d6d0') }));
-  lm(mergeGeo(rail), LM_MAT({ color: C('#f2f3f3') }));
-  lm(mergeGeo(pier), LM_MAT({ color: C('#bdb8ae') }));
-  if (lamp.length) lm(mergeGeo(lamp), LM_MAT({ color: C('#9aa1a7') }));
+function poiTick() {}                     // no organiser map icons on this sketch
+const EXF = () => (typeof EXAG !== 'undefined' && EXAG ? EXAG : 1);
+const fbox = (w, h, d, x, y, z, ry = 0) => new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z).toNonIndexed();
+const pArea = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+
+/* Bridge decks the course rides on: the course's own line over each bridge, level with the higher bank and a gentle hump. */
+const BRIDGES = [];
+function bridgeOf(flat, top, shape) {
+  const raw = []; for (let i = 0; i < flat.length; i += 2) raw.push([flat[i], flat[i + 1]]);
+  const P = raw.map((p, i) => { let sx = 0, sz = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = raw[clamp(i + k, 0, raw.length - 1)]; sx += q[0]; sz += q[1]; n++; } return [sx / n, sz / n]; });
+  P[0] = raw[0]; P[P.length - 1] = raw[raw.length - 1];
+  const cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const B = { P, cum, L: cum[cum.length - 1], hA: gnd(...P[0]), hB: gnd(...P[P.length - 1]), top, shape };
+  B.at = (s) => { let i = 0; while (i < cum.length - 2 && cum[i + 1] < s) i++; const t = (s - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]); return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t), Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0])]; };
+  B.y = (s) => { const t = clamp(s / B.L, 0, 1), base = lerp(B.hA, B.hB, t); return base + Math.max(0, B.top - lerp(B.hA, B.hB, 0.5)) * B.shape(t); };
+  B.water = (s) => { const [x, z] = B.at(s); return terrainRaw(x, z) < 0.3; };
+  BRIDGES.push(B); return B;
 }
+function vbLift(x, z) {
+  let out = -1e9;
+  for (const B of BRIDGES) {
+    const { P, cum } = B; let best = 1e9, bs = 0;
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1);
+      const d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < best) { best = d; bs = cum[i] + t * Math.sqrt(L2); }
+    }
+    if (best < 16 && bs > 0 && bs < B.L) out = Math.max(out, B.y(bs));
+  }
+  return out;
+}
+const geoOf = (p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; };
+function deckGeo(B, HW, depth, step = 4) {      // the deck top, the girder's sides and underside, the railings
+  const deck = [], side = [], rail = [], N = Math.ceil(B.L / step);
+  for (let i = 0; i < N; i++) {
+    const s0 = i / N * B.L, s1 = (i + 1) / N * B.L, [x0, z0, a0] = B.at(s0), [x1, z1, a1] = B.at(s1), y0 = B.y(s0), y1 = B.y(s1);
+    const n0 = [-Math.sin(a0), Math.cos(a0)], n1 = [-Math.sin(a1), Math.cos(a1)], p = (x, z, n, l, y) => [x + n[0] * l, y, z + n[1] * l];
+    const a = p(x0, z0, n0, -HW, y0), b = p(x1, z1, n1, -HW, y1), c = p(x1, z1, n1, HW, y1), d = p(x0, z0, n0, HW, y0);
+    deck.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (const [q0, q1] of [[a, b], [d, c]]) side.push(...q0, ...q1, q1[0], q1[1] - depth, q1[2], ...q0, q1[0], q1[1] - depth, q1[2], q0[0], q0[1] - depth, q0[2]);
+    side.push(a[0], a[1] - depth, a[2], c[0], c[1] - depth, c[2], b[0], b[1] - depth, b[2], a[0], a[1] - depth, a[2], d[0], d[1] - depth, d[2], c[0], c[1] - depth, c[2]);
+    for (const l of [-HW + 0.3, HW - 0.3]) { const r0 = p(x0, z0, n0, l, y0 + 1.1), r1 = p(x1, z1, n1, l, y1 + 1.1); rail.push(...r0, ...r1, r1[0], r1[1] + 0.12, r1[2], ...r0, r1[0], r1[1] + 0.12, r1[2], r0[0], r0[1] + 0.12, r0[2]); }
+  }
+  return { deck: geoOf(deck), side: geoOf(side), rail: geoOf(rail) };
+}
+function piers(B, HW, every, mat) {
+  const list = [];
+  for (let s = 20; s < B.L - 20; s += every) { const [x, z, a] = B.at(s), y = B.y(s), g0 = Math.min(0, gnd(x, z)) - 3; if (y - g0 < 3) continue;
+    list.push(new THREE.BoxGeometry(5, y - g0 - 1.6, HW * 1.8).rotateY(-a).translate(x, (y - 1.6 + g0) / 2, z).toNonIndexed()); }
+  if (list.length) lmAt(mergeGeo(list), mat, 0);
+}
+const deckFlat = (v) => (v && v.P ? v.P : v);
+
+/* Kulturbroen (2014): the old railway bridge of 1879 between Aalborg and Nørresundby, given a new deck for people on foot and
+   bike: a long low steel span on the old stone piers, a slim girder in dark grey. The course crosses it at 6 km (and 27 km). */
+function buildKulturbro(v) {
+  const flat = deckFlat(v); if (!flat || flat.length < 4) return;
+  const a = gnd(flat[0], flat[1]), b = gnd(flat[flat.length - 2], flat[flat.length - 1]), B = bridgeOf(flat, Math.max(a, b) + 6 * EXF(), (t) => Math.min(1, Math.sin(Math.PI * t) * 2.5)), HW = 5.5;
+  const g = deckGeo(B, HW, 2.2); lmAt(g.deck, LM_MAT({ color: C('#c9c6bf') }), 0); lmAt(g.side, LM_MAT({ color: C('#545a60') }), 0); lmAt(g.rail, LM_MAT({ color: C('#2f3337') }), 0);
+  piers(B, HW, 44, LM_MAT({ color: C('#a89f8f') }));
+}
+
+/* Limfjordsbroen (1933): the road bridge between the two city centres, steel girders on concrete piers, the bascule span in the
+   middle with its two small bridge-keeper towers. The course comes home over it at 13 km (and 34 km). */
+function buildLimfjordsbro(v) {
+  const flat = deckFlat(v); if (!flat || flat.length < 4) return;
+  const a = gnd(flat[0], flat[1]), b = gnd(flat[flat.length - 2], flat[flat.length - 1]), B = bridgeOf(flat, Math.max(a, b) + 5 * EXF(), (t) => Math.min(1, Math.sin(Math.PI * t) * 3)), HW = 11;
+  const g = deckGeo(B, HW, 2.6); lmAt(g.deck, LM_MAT({ color: C('#8a8c8e') }), 0); lmAt(g.side, LM_MAT({ color: C('#4f6a6e') }), 0); lmAt(g.rail, LM_MAT({ color: C('#d9d9d6') }), 0);
+  piers(B, HW, 38, LM_MAT({ color: C('#c9c3b6') }));
+  let w0 = null, w1 = null; for (let s = 0; s <= B.L; s += 5) if (B.water(s)) { if (w0 === null) w0 = s; w1 = s; }
+  const mid = w0 === null ? B.L / 2 : (w0 + w1) / 2, tw = [], roofs = [];
+  for (const ds of [-16, 16]) { const [x, z, ang] = B.at(mid + ds), y = B.y(mid + ds);
+    for (const side of [-1, 1]) { const px = x - Math.sin(ang) * side * (HW + 3), pz = z + Math.cos(ang) * side * (HW + 3);
+      tw.push(fbox(5, 9, 5, px, y - 1, pz, -ang)); roofs.push(new THREE.ConeGeometry(3.9, 3, 4).rotateY(Math.PI / 4 - ang).translate(px, y + 9.5, pz).toNonIndexed()); } }
+  lmAt(mergeGeo(tw), LM_MAT({ map: winTex('#ded6c4', '#ece6d8', 2, false) }), 0); lmAt(mergeGeo(roofs), LM_MAT({ color: C('#5f8a7a') }), 0);
+}
+
+/* Utzon Center (Jørn Utzon, 2008): his last building, on the harbour by his childhood home, low white walls under a family of
+   curved roof shells, the tallest over the hall. */
+function buildUtzon(flat, front) {
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring), white = LM_MAT({ color: C('#efeeea') });
+  lmAt(wallGeo(ring, 0, 6, 6, 6), LM_MAT({ map: winTex('#efeeea', '#f6f5f2', 1, false, '#6f8796') }), y); lmAt(capGeo(ring, 6), LM_MAT({ color: C('#d9d7d1') }), y);
+  const cv = (o.v0 + o.v1) / 2, sh = [];
+  for (let k = 0; k < 4; k++) { const [x, z] = toW(o, o.u0 + o.L * (0.2 + k * 0.2), cv), r = Math.min(o.W, o.L / 4) * 0.45, H = k === 1 ? 14 : 8;
+    sh.push(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, H, r * 1.4).rotateY(o.ry).translate(x, 6, z).toNonIndexed()); }
+  lmAt(mergeGeo(sh), white, y);
+}
+
+/* Musikkens Hus (Coop Himmelb(l)au, 2014): the concert house on the harbour, a white block with a huge glazed foyer facing the
+   fjord and the angular concert hall rising behind it. */
+function buildMusik(flat, front) {
+  const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring);
+  lmAt(wallGeo(ring, 0, 18, 6, 9), LM_MAT({ map: winTex('#eeeeeb', '#f6f6f4', 2, false, '#7d96a6') }), y); lmAt(capGeo(ring, 18), LM_MAT({ color: C('#d9d9d6') }), y);
+  const [hx, hz] = o.c; lmAt(new THREE.BoxGeometry(o.L * 0.42, 14, o.W * 0.5).rotateZ(0.12).rotateY(o.ry).translate(hx, 24, hz).toNonIndexed(), LM_MAT({ color: C('#f3f3f0') }), y);
+}
+
+/* Aalborghus Slot (1539-55): the half-timbered royal castle by the harbour, a long yellow-washed wing with black timbers under a
+   red tile roof. */
+function buildSlot(flat) {
+  const ring = ringOf(flat), [y] = span(ring), H = 9;
+  const tt = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#ecd8a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2522'; for (let x = 0; x < w; x += 12) g.fillRect(x, 0, 2, h); g.fillRect(0, h * 0.48, w, 2); g.fillRect(0, 0, w, 2);
+    for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, h * 0.5); g.lineTo(x + 12, 0); g.lineWidth = 1.5; g.strokeStyle = '#2b2522'; g.stroke(); } });
+  lmAt(wallGeo(ring, 0, H, 6, H / 2), LM_MAT({ map: tt }), y);
+  const inn = scaleRing(ring, 0.6); lmAt(slope(ring, inn, H, H + 6), LM_MAT({ color: C('#a85a40') }), y); lmAt(capGeo(inn, H + 6), LM_MAT({ color: C('#a85a40') }), y);
+}
+
+/* Aalborgtårnet (1933): the 55 m lookout tower on Skovbakken above the city, a white steel lattice with the restaurant drum at
+   the top. */
+function buildTaarn(flat) {
+  const ring = ringOf(flat), [x, z] = centroid(ring), y = gnd(x, z), white = LM_MAT({ color: C('#f1f1ee') }), legs = [];
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4;
+    legs.push(new THREE.CylinderGeometry(0.5, 0.7, 44, 6).rotateZ(Math.cos(a) * 0.08).rotateX(-Math.sin(a) * 0.08).translate(x + Math.cos(a) * 3.2, 22, z + Math.sin(a) * 3.2).toNonIndexed()); }
+  for (let h = 6; h < 44; h += 7) legs.push(new THREE.BoxGeometry(6.4 - h * 0.05, 0.4, 6.4 - h * 0.05).translate(x, h, z).toNonIndexed());
+  lmAt(mergeGeo(legs), white, y);
+  lmAt(new THREE.CylinderGeometry(5.5, 4.5, 6, 18).translate(x, 47, z).toNonIndexed(), LM_MAT({ map: winTex('#f1f1ee', '#f6f6f4', 1, false, '#5d7486') }), y);
+  lmAt(new THREE.CylinderGeometry(0.2, 0.2, 6, 4).translate(x, 53, z).toNonIndexed(), LM_MAT({ color: C('#da2b2a') }), y);
+}
+
+const gnd = (x, z) => ((typeof terrainH === 'function' && typeof TER !== 'undefined' && TER) ? terrainH(x, z) : 0);
+const span = (ring) => { const hs = ring.map(([x, z]) => gnd(x, z)); return [Math.min(...hs), Math.max(...hs) - Math.min(...hs)]; };
+function lmAt(geo, mat, y) { geo.translate(0, y, 0); const ms = new THREE.Mesh(geo, mat); ms.castShadow = ms.receiveShadow = true; scene.add(ms); return ms; }
+function obbOf(ring) {
+  const c = centroid(ring), [ux, uz] = obbAxis(ring); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  for (const [x, z] of ring) { const u = (x - c[0]) * ux + (z - c[1]) * uz, v = -(x - c[0]) * uz + (z - c[1]) * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  return { ux, uz, u0, u1, v0, v1, L: u1 - u0, W: v1 - v0, c, ry: -Math.atan2(uz, ux) };
+}
+const toW = (o, u, v) => [o.c[0] + o.ux * u - o.uz * v, o.c[1] + o.uz * u + o.ux * v];
+function nearestOn(ring, p) {
+  let best = 1e18, q = ring[0];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = dx * dx + dz * dz || 1e-9;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / L)), x = a[0] + t * dx, z = a[1] + t * dz, d = (x - p[0]) ** 2 + (z - p[1]) ** 2;
+    if (d < best) { best = d; q = [x, z]; }
+  }
+  return q;
+}
+function ringRoof(ring, other, y0, y1) {   // one slope of a courtyard roof: each eave edge of `ring` up to the ridge halfway to `other`
+  const n = ring.length, R = ring.map((p) => { const q = nearestOn(other, p); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }), pos = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n], ra = R[i], rb = R[(i + 1) % n];
+    pos.push(a[0], y0, a[1], b[0], y0, b[1], rb[0], y1, rb[1], a[0], y0, a[1], rb[0], y1, rb[1], ra[0], y1, ra[1]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return { g, R };
+}
+function slope(outer, inner, yo, yi) {      // a band from one ring to its nearest points on another (stands, roofs)
+  const n = outer.length, R = outer.map((p) => nearestOn(inner, p)), pos = [];
+  for (let i = 0; i < n; i++) {
+    const a = outer[i], b = outer[(i + 1) % n], ra = R[i], rb = R[(i + 1) % n];
+    pos.push(a[0], yo, a[1], b[0], yo, b[1], rb[0], yi, rb[1], a[0], yo, a[1], rb[0], yi, rb[1], ra[0], yi, ra[1]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function holeCap(out, inn, y) {      // a flat roof with a courtyard
+  const sh = new THREE.Shape(out.map(([x, z]) => new THREE.Vector2(x, -z)));
+  for (const r of inn) sh.holes.push(new THREE.Path(r.map(([x, z]) => new THREE.Vector2(x, -z))));
+  const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g;
+}
+const winTex = (base, frame, rows, arch, glass = '#3b434b') => canvasTex(64, 128, (g, w, h) => {
+  g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let k = 0; k < h; k += 6) g.fillRect(0, k, w, 1);
+  for (let r = 0; r < rows; r++) {
+    const y0 = h * (0.14 + r * 0.78 / rows), y1 = y0 + h * 0.78 / rows * 0.6;
+    g.fillStyle = frame; g.fillRect(w * 0.3, y0 - 2, w * 0.4, y1 - y0 + 4); g.fillStyle = glass; g.fillRect(w * 0.35, y0, w * 0.3, y1 - y0);
+    if (arch) { g.fillStyle = frame; g.beginPath(); g.arc(w * 0.5, y0, w * 0.2, Math.PI, 0); g.fill(); g.fillStyle = glass; g.beginPath(); g.arc(w * 0.5, y0, w * 0.15, Math.PI, 0); g.fill(); }
+  }
+});
+const brickTex = (base, rows, arch) => canvasTex(64, 128, (g, w, h) => {      // red brick with darker courses
+  g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.08)'; for (let k = 0; k < h; k += 4) g.fillRect(0, k, w, 1);
+  for (let r = 0; r < rows; r++) {
+    const y0 = h * (0.16 + r * 0.76 / rows), y1 = y0 + h * 0.76 / rows * 0.62;
+    g.fillStyle = '#3a3330'; g.fillRect(w * 0.34, y0, w * 0.32, y1 - y0);
+    if (arch) { g.beginPath(); g.arc(w * 0.5, y0, w * 0.16, Math.PI, 0); g.fill(); }
+  }
+});
+
+function stadiumShape(c, ux, uz, a, r, N) {     // a running-track shape: straights of 2a, bends of radius r, as [x, z, nx, nz]
+  const vx = -uz, vz = ux, pts = [], arc = Math.PI * r, Ltot = 4 * a + 2 * arc;
+  for (let i = 0; i < N; i++) {
+    let s = i / N * Ltot, u, v, nu, nv;
+    if (s < 2 * a) { u = -a + s; v = -r; nu = 0; nv = -1; }
+    else if ((s -= 2 * a) < arc) { const t = -Math.PI / 2 + s / r; u = a + Math.cos(t) * r; v = Math.sin(t) * r; nu = Math.cos(t); nv = Math.sin(t); }
+    else if ((s -= arc) < 2 * a) { u = a - s; v = r; nu = 0; nv = 1; }
+    else { s -= 2 * a; const t = Math.PI / 2 + s / r; u = -a + Math.cos(t) * r; v = Math.sin(t) * r; nu = Math.cos(t); nv = Math.sin(t); }
+    pts.push([c[0] + ux * u + vx * v, c[1] + uz * u + vz * v, ux * nu + vx * nv, uz * nu + vz * nv]);
+  }
+  return pts;
+}
+function rayRing(p, n, ring) {    // distance from p along n to the ring (first hit), or null
+  let best = null;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], ex = bx - ax, ez = bz - az, den = n[0] * ez - n[1] * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((ax - p[0]) * ez - (az - p[1]) * ex) / den, u = ((ax - p[0]) * n[1] - (az - p[1]) * n[0]) / den;
+    if (t > 0 && u >= 0 && u <= 1 && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+function stripGeo(A, B, closed = true) {     // quads between two point lists [x, y, z]
+  const pos = [], n = A.length, m = closed ? n : n - 1;
+  for (let i = 0; i < m; i++) { const j = (i + 1) % n; pos.push(...A[i], ...A[j], ...B[j], ...A[i], ...B[j], ...B[i]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function wallVar(ring, yb, yt, mat, y, su = 6, sv = 6) {   // a wall round a ring whose bottom and top heights vary along it: yb(x, z), yt(x, z)
+  const pos = [], uv = []; let s = 0;
+  for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3));
+    for (let k = 0; k < n; k++) { const p = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)], q = [lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n)];
+      const pb = yb(...p), pt = yt(...p), qb = yb(...q), qt = yt(...q), s0 = s / su, s1 = (s + L / n) / su; s += L / n;
+      pos.push(p[0], pb, p[1], q[0], qb, q[1], q[0], qt, q[1], p[0], pb, p[1], q[0], qt, q[1], p[0], pt, p[1]);
+      uv.push(s0, pb / sv, s1, qb / sv, s1, qt / sv, s0, pb / sv, s1, qt / sv, s0, pt / sv); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  return lmAt(g, mat, y);
+}
+function capVar(ring, yf, mat, y) {        // a roof over a ring whose height varies: yf(x, z)
+  const g = capGeo(ring, 0), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, yf(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals(); return lmAt(g, mat, y);
+}
+function resample(raw, step = 2, sm = 2) {   // an outline every `step` m, lightly smoothed
+  const pts = []; for (let i = 0; i < raw.length; i++) { const a = raw[i], b = raw[(i + 1) % raw.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / step));
+    for (let k = 0; k < n; k++) pts.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); }
+  return pts.map((_, i) => { let sx = 0, sz = 0; for (let k = -sm; k <= sm; k++) { const q = pts[(i + k + pts.length) % pts.length]; sx += q[0]; sz += q[1]; } return [sx / (2 * sm + 1), sz / (2 * sm + 1)]; });
+}
+const facing = (o, f) => (f ? Math.sign(((f[0] - o.c[0]) * -o.uz + (f[1] - o.c[1]) * o.ux)) || 1 : 1);   // which long side (+v / -v) faces the course
+
+
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
   const pos = [], uv = [];
   for (const g of list) { const p = g.attributes.position.array, u = g.attributes.uv ? g.attributes.uv.array : null; for (let i = 0; i < p.length; i++) pos.push(p[i]); for (let i = 0; i < p.length / 3; i++) uv.push(u ? u[i * 2] : 0, u ? u[i * 2 + 1] : 0); }
@@ -657,7 +948,7 @@ function buildHCAHus(hm) {
    The deck is raised a few metres so the course (2nd lap) rides over it. */
 let ODINS = null;
 function liftAt(x, z) {
-  if (!ODINS) return terrainH(x, z);
+  if (!ODINS) return Math.max(terrainH(x, z), vbLift(x, z));
   const { A, ux, uz, L, t0, t1, H, ramp } = ODINS, dx = x - A[0], dz = z - A[1], s = dx * ux + dz * uz, lat = Math.abs(-dx * uz + dz * ux);
   if (lat > 24) return 0;
   const a = t0 * L, b = t1 * L;
@@ -842,16 +1133,20 @@ function makeRoute(route, DIST) {
   function heading(d, span = 160) { const a = at(d - span), b = at(d + span); const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; }
   return { n, x, z, step, len, at, heading, kmToD: (km) => km / DIST * len, dToKm: (d) => d / len * DIST };
 }
+let UNDER_STAND = null;
+let RIB_UNI = null;
 function buildRibbon(tunnel, lap2) {      // one band, constant width, edges turned over ~50 m so it never twists; teal on lap 1, navy on lap 2
   const n = R.n, W = 5.2, S = 6;
-  const pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2);
+  const pos = new Float32Array(n * 6), dist = new Float32Array(n * 2), side = new Float32Array(n * 2), nrm = new Float32Array(n * 4), two = lap2 < 1e8;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - S), b = Math.min(n - 1, i + S);
     let dx = R.x[b] - R.x[a], dz = R.z[b] - R.z[a]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     const y = 1.6 + liftAt(R.x[i], R.z[i]);          // rides up over Odins Bro
     for (let s = 0; s < 2; s++) {
       const sg = s ? 1 : -1, k = i * 2 + s;
-      pos[k * 3] = R.x[i] - dz * W * sg; pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * W * sg;
+      const off = two ? (i * R.step > lap2 ? 1 : -1) * W * 0.5 : 0, hw = two ? W * 0.5 : W;
+      pos[k * 3] = R.x[i] - dz * (off + hw * sg); pos[k * 3 + 1] = y; pos[k * 3 + 2] = R.z[i] + dx * (off + hw * sg);
+      nrm[k * 2] = -dz; nrm[k * 2 + 1] = dx;
       dist[k] = i * R.step; side[k] = sg;
     }
   }
@@ -859,22 +1154,25 @@ function buildRibbon(tunnel, lap2) {      // one band, constant width, edges tur
   const mk = (keep) => { const i1 = [], i2 = []; for (let i = 0; i < n - 1; i++) if (keep(i * R.step)) { const a = i * 2; (i * R.step > lap2 ? i2 : i1).push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } return i2.concat(i1); };
   const inTun = (d) => tunnel.some(([a, b]) => d >= a && d <= b);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
-  g.setIndex(mk((d) => !inTun(d)));
-  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') } };
-  const mat = (tun) => new THREE.ShaderMaterial({
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDist', new THREE.BufferAttribute(dist, 1)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); g.setAttribute('aN', new THREE.BufferAttribute(nrm, 2));
+  const hid = (d) => { const i = Math.round(d / R.step); return !!UNDER_STAND && UNDER_STAND(R.x[i], R.z[i]); };
+  g.setIndex(mk((d) => !inTun(d) && !hid(d)));
+  const uni = { uReveal: { value: 1e9 }, uBlue: { value: C(PAL.blue) }, uNavy: { value: C(PAL.navy) }, uLap: { value: lap2 }, uGrey: { value: C('#8f8b86') }, uW: { value: 0 }, uTwo: { value: two ? 1 : 0 } };
+  RIB_UNI = uni;
+  const mat = (tun, dash = tun ? 2 : 0) => new THREE.ShaderMaterial({   // dash 0: the coloured band only, 1: the grey dashes only, 2: both
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12, depthWrite: false, depthTest: !tun, transparent: tun,
     uniforms: uni,
-    vertexShader: `attribute float aDist; attribute float aSide; varying float vD; varying float vS;
-      void main(){ vD = aDist; vS = aSide; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    vertexShader: `attribute float aDist; attribute float aSide; attribute vec2 aN; uniform float uW; uniform float uLap; uniform float uTwo; varying float vD; varying float vS;
+      void main(){ vD = aDist; vS = aSide; float lane = uTwo > 0.5 ? (aDist > uLap ? 1.0 : -1.0) : 0.0; vec3 p = position + vec3(aN.x, 0.0, aN.y) * uW * (aSide + lane); gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
     fragmentShader: `uniform float uReveal; uniform vec3 uBlue; uniform vec3 uNavy; uniform float uLap; uniform vec3 uGrey; varying float vD; varying float vS;
       void main(){
         vec3 col = vD > uLap ? uNavy : uBlue;
-        if (vD > uReveal) { if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
-        else { float edge = smoothstep(1.0, 0.9, abs(vS)); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
+        if (vD > uReveal) { ${dash === 0 ? 'discard;' : ''} if (abs(vS) > 0.55 || fract(vD / 36.0) > 0.5) discard; gl_FragColor = vec4(uGrey, ${tun ? '0.55' : '1.0'}); }
+        else { ${dash === 1 ? 'discard;' : ''} float edge = smoothstep(1.0, 0.9, abs(vS)); if (abs(vS) > 0.72) col = vec3(1.0); ${tun ? 'if (fract(vD / 14.0) > 0.6) discard;' : ''} gl_FragColor = vec4(col * (0.92 + 0.08 * edge), ${tun ? '0.8' : '1.0'}); }
         ${OUTPUT} }`,
   });
   const mesh = new THREE.Mesh(g, mat(false)); mesh.renderOrder = 20; scene.add(mesh);
+  const dashes = new THREE.Mesh(g, mat(false, 1)); dashes.renderOrder = 19; mesh.add(dashes);
   if (tunnel.length) {          // under the buildings (the car park below Thomas B. Thriges Gade and Albani Torv): dashed, drawn through the roofs
     const g2 = g.clone(); g2.setIndex(mk(inTun));
     const t = new THREE.Mesh(g2, mat(true)); t.renderOrder = 27; mesh.add(t);
@@ -1014,6 +1312,16 @@ function activeChapter() {
 }
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
+function heroView(angle = 0, dist = 1) {
+  const a = routeData.lm.find((s) => s.key === 'kultur') || { x: CENTER[0], z: CENTER[1] }, k = routeData.lm.find((s) => s.key === 'limfjord') || a;
+  const tw = { x: a.x * 0.75 + k.x * 0.25, z: a.z * 0.75 + k.z * 0.25 }, ly = liftAt(tw.x, tw.z);
+  const az = 2.2 + angle, D = 2300 * dist, narrow = innerWidth < 760;
+  const rx = Math.cos(az), rz = Math.sin(az), bx = -Math.sin(az), bz = Math.cos(az);
+  const side = narrow ? 0 : -D * 0.22, back = narrow ? -D * 0.3 : -D * 0.1;
+  const tx = tw.x + rx * side + bx * back, tz = tw.z + rz * side + bz * back;
+  wantTgt.set(tx, ly * 0.8 + 40, tz);
+  wantPos.set(tx - Math.sin(az) * D, ly + D * 0.5, tz + Math.cos(az) * D);
+}
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
   wantTgt.set(CENTER[0], 0, CENTER[1]);
@@ -1055,13 +1363,13 @@ function fitDist() {      // camera distance that fits the whole course beside t
   const W = innerWidth, H = innerHeight, card = RECT.explore || { left: W * 0.6 };
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  return 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  return 1.4 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
 }
 function birdsEye() {      // the whole course from above (tilted ~7 degrees), north at the top, fitted to the space beside the card
   const W = innerWidth, H = innerHeight, card = RECT.explore;
   const free = W > 860 ? Math.max(320, card.left) : W, freeH = W > 860 ? H : H * 0.85;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = RBOX[1] - RBOX[0], h = RBOX[3] - RBOX[2];
-  const D = 1.1 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
+  const D = 1.4 * Math.max(h / 2 / t / (freeH / H), w / 2 / (t * free / H));
   wantTgt.set((RBOX[0] + RBOX[1]) / 2 + PAN.x, 0, (RBOX[2] + RBOX[3]) / 2 + PAN.z);
   wantPos.set(wantTgt.x, D * Math.cos(0.12), wantTgt.z + D * Math.sin(0.12));
 }
@@ -1080,7 +1388,7 @@ function chapterState(ch, now) {
   const sights = routeData.lm, notes = routeData.notes;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, focusDepot = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': heroView(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -1089,8 +1397,14 @@ function chapterState(ch, now) {
         const o = DW[cs.dw]; dwellPose(o, cs.t, wantPos, wantTgt);
         focus = o; focusW = smooth(clamp(cs.t / 0.25, 0, 1));
       } else if (prev) {         // just after a pause: hand back from where the arc ended to the runners' view
-        const b = smooth((d - prev.d) / LEAVE); dwellPose(prev, 1, _fp, _ft); follow(d);
-        wantPos.lerpVectors(_fp, wantPos, b); wantTgt.lerpVectors(_ft, wantTgt, b);
+        const nx = prev.chained ? DW[DW.indexOf(prev) + 1] : null;
+        dwellPose(prev, 1, _fp, _ft); follow(d);
+        if (nx) {          // between two close pauses: half way back towards the runners' view, eyes on the pointer; the next pause starts there
+          const t = clamp((d - prev.d) / Math.max(1, nx.d - prev.d), 0, 1);
+          wantPos.lerpVectors(_fp, wantPos, 0.5 * smooth(t)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp(t * 2.5, 0, 1)));
+        } else {           // after a pause: turn to the runners within ~130 m, pull back over the whole hand-back
+          wantPos.lerpVectors(_fp, wantPos, smooth((d - prev.d) / LEAVE)); wantTgt.lerpVectors(_ft, wantTgt, smooth(clamp((d - prev.d) / (LEAVE * 0.3), 0, 1)));
+        }
         focus = prev; focusW = 1 - smooth(clamp((d - prev.d) / (LEAVE * 0.6), 0, 1)); leaving = true;
       } else if (q >= 1) overview(0.25, 0.95);
       else if (p < HOLD) {     // the start: the stadium and the arch on Stadionvej, the stadium highlighted, then easing down into the runners' view
@@ -1258,12 +1572,12 @@ function invSmooth(y) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const
 
 
 
-/* ── elevation profile in the course and explore cards, in the race's colours: the marker follows the course or the km slider,
+/* ── elevation profile in the course card, in the race's colours: the marker follows the course or the km slider,
    hovering shows km and height. Heights are the real ones (not exaggerated), smoothed over ~150 m. ── */
 let PROF = [], PROF_KM = -1, ELEV = null;
 function elevProfile() {
   const step = 0.05, n = Math.floor(MARATHON / step) + 1, raw = new Float32Array(n), o = {};
-  for (let i = 0; i < n; i++) { R.at(R.kmToD(i * step), o); raw[i] = terrainRaw(o.x, o.z); }
+  for (let i = 0; i < n; i++) { R.at(R.kmToD(i * step), o); raw[i] = Math.max(terrainRaw(o.x, o.z), vbLift(o.x, o.z) / (typeof EXAG !== 'undefined' && EXAG ? EXAG : 1)); }
   const h = new Float32Array(n), W = 3;
   for (let i = 0; i < n; i++) { let a = 0, c = 0; for (let k = -W; k <= W; k++) { const j = i + k; if (j >= 0 && j < n) { a += raw[j]; c++; } } h[i] = a / c; }
   let up = 0; for (let i = 1; i < n; i++) up += Math.max(0, h[i] - h[i - 1]);
@@ -1272,7 +1586,7 @@ function elevProfile() {
 const elevAt = (km) => { const e = ELEV, i = clamp(km / e.step, 0, e.h.length - 1.001), a = Math.floor(i); return lerp(e.h[a], e.h[a + 1], i - a); };
 function buildProfiles() {
   if (!TER) return;
-  for (const [id, sel] of [['profC', '#courseP'], ['profE', '[data-ch="explore"] .ctl']]) {
+  for (const [id, sel] of [['profC', '#courseP']]) {          // the elevation profile belongs to the course card only, not Explore
     const ref = $(sel); if (!ref) continue;
     const box = document.createElement('div'); box.className = 'prof'; box.id = id;
     box.innerHTML = '<div class="ph"><span data-t="prof.h"></span><b class="pv"></b></div><svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"></svg>';
@@ -1303,7 +1617,7 @@ function updateProfiles() {
     if (!cur) continue;
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y); done.style.clipPath = `inset(0 ${(100 - x / 3).toFixed(2)}% 0 0)`;
     const show = p.hover >= 0 || (PROF_KM >= 0 && PROF_KM < 90);
-    p.pv.textContent = show ? `km ${fmtDec(km)} · ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
+    p.pv.textContent = show ? `${fmtDec(km)} km, ${Math.round(e)} m` : `${LANG === 'da' ? 'Stigning' : 'Ascent'} ~${Math.round(ELEV.up)} m`;
   }
 }
 
@@ -1312,7 +1626,7 @@ const COURSES = {};
 function prepRace(k, data) {        // everything that depends on the course: route, ribbon, km posts, beacons, labels, pauses
   const dist = data.dist, c = { k, data, dist };
   MARATHON = dist; routeData = data; R = c.R = makeRoute(data, dist);
-  R.lap2 = k === 'm' ? R.kmToD(21.0975) : 1e9;
+  R.lap2 = k === 'm' ? R.kmToD(21.0975) : 1e9;   // the marathon is two laps of the half: purple lap 1, red lap 2
   c.ribbon = buildRibbon(data.tunnel || [], R.lap2);
   const kp = buildKmPosts(); c.kmPosts = kp.grp; c.kmMarks = kp.marks;
   data.lm.forEach((s, j) => { s.j = j; if (s.key === 'odinsbro' && ODINS) { const sm = 0.675 * ODINS.L; s.x = ODINS.A[0] + ODINS.ux * sm; s.z = ODINS.A[1] + ODINS.uz * sm; } }); data.notes.forEach((nn, j) => { nn.i = j; nn.kind = 'note'; });
@@ -1348,21 +1662,21 @@ function useRace(k) {
   CENTER = c.CENTER; SPAN = c.SPAN; RBOX = c.RBOX; kmMarks = c.kmMarks; kmPosts = c.kmPosts; ribbon = c.ribbon; beacons = c.beacons;
   sightLabels = c.sightLabels; noteLabels = c.noteLabels; depotLabels = c.depotLabels; musicLabels = c.musicLabels; DEPOTS = c.depots; LATER = c.later;
   const sl = $('#kmSlider'); sl.max = String(MARATHON); sl.value = String(MARATHON);
-  try { localStorage.setItem('aam-race', k); } catch { /* storage blocked */ }
+  try { localStorage.setItem('aal-race', k); } catch { /* storage blocked */ }
   if (playing) setPlay(false);
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=e4627162'), getJSON('./data/route.json?v=e4627162')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
-  if (route.terrain) await loadTerrain(route.terrain);
+  if (route.terrain) { await loadTerrain(route.terrain); setPads(route.models); setCorridor(route.courses[Object.keys(route.courses)[0]]); }
   CITY = city; buildSky(); const t0 = performance.now(); buildGround(city); if (TER) console.info(`terrain: ${DRAPED | 0} ground triangles in ${Math.round(performance.now() - t0)} ms, exaggeration ${EXAG}`); buildBuildings(city, models); buildTrees(city, models); buildLandmarks(models);
   const ath = models.stadium ? centroid(ringOf(models.stadium.out)) : null;
   for (const k of Object.keys(route.courses)) prepRace(k, route.courses[k]);
   if (route.region) buildRegion(route.region);
-  STADC = [-196, -416];
+  STADC = [-400, -900];
   buildStartArch(); startRing = buildStartRing(); leadPuck = buildLead();
   pinLabel = addLabel(0, 40, 0, 'pin');
   buildNav(); buildProfiles(); useRace(RACE); onResize();
@@ -1447,7 +1761,9 @@ function loop(now) {
   }
   const heading = Math.atan2(camPos.x - camTgt.x, camPos.z - camTgt.z);
   if (Math.abs(heading - compassSet) > 0.01) { compassSet = heading; needle.style.transform = `rotate(${heading}rad)`; }
+  poiTick(st.reveal);
   updateLabels();
+  if (RIB_UNI) RIB_UNI.uW.value = clamp((camera.position.y - 350) / 240, 0, 12);
   renderer.render(scene, camera);
 }
 
@@ -1495,10 +1811,12 @@ addEventListener('pointermove', (e) => {
 });
 const endTouch = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = 0; };
 addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
-$$('.lang button').forEach((b) => b.addEventListener('click', () => { LANG = b.dataset.lang; try { localStorage.setItem('aam-lang', LANG); } catch { /* storage blocked */ } applyLang(); }));
+$$('.lang button').forEach((b) => b.addEventListener('click', () => { LANG = b.dataset.lang; try { localStorage.setItem('aal-lang', LANG); } catch { /* storage blocked */ } applyLang(); }));
 $$('.race button').forEach((b) => b.addEventListener('click', () => { if (COURSES[b.dataset.race] && b.dataset.race !== RACE) useRace(b.dataset.race); }));
 $('#kmSlider').addEventListener('input', () => { $('#kmOut').textContent = `${fmtDec(sliderKm())} km`; });
 $$('.chips button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.layer; LAYERS[k] = !LAYERS[k]; b.setAttribute('aria-pressed', String(LAYERS[k])); }));
 
 applyLang();
 main().catch((e) => { console.error(e); $('#loading span').textContent = LANG === 'da' ? 'Kunne ikke hente kortet' : 'Could not load the map'; });
+
+window.__dbg = { scene, camera, THREE, get DW() { return DW; }, uOfDwell, HOLD, courseSec: () => courseSec };
