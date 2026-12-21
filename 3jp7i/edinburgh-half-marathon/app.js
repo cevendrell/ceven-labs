@@ -25,16 +25,16 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 const FOCUS = {
-  stgiles: { g: 'stgiles', r: 60, ty: 26, R: 430, Y: 240 },
+  stgiles: { g: 'stgiles', flip: true, r: 60, ty: 26, R: 430, Y: 240 },   // flip: circle in from the far side (the near side hides it behind the Royal Mile's tall lands)
   castle: { g: 'castle', r: 150, ty: 40, R: 520, Y: 260 },
   scott: { g: 'scott', r: 45, ty: 40, R: 240, Y: 150 },
-  holyrood: { g: 'holyrood', r: 170, ty: 14, R: 520, Y: 260 },
+  parliament: { g: 'parl', also: ['holyrood'], r: 160, ty: 16, R: 520, Y: 260 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
 let DW = [], DW_W = 0, DW_M = 1;
 function setupDwells() {
-  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.x, z: sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
+  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.x, z: sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, flip: !!FOCUS[sg.key].flip, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
     follow(o.d); o.tIn = wantTgt.clone(); const pIn = wantPos.clone();
@@ -47,7 +47,7 @@ function setupDwells() {
 }
 const LEAVE = 450;            // metres of route over which the camera hands back from the pause to the runners' view
 function dwellPose(o, t, P, Tg) {   // t 0..1 through the pause: zoom in during the first half, arc steadily the whole time
-  const e = smooth(clamp(t / 0.55, 0, 1)), ang = o.aIn + o.A * smooth(t), rr = lerp(o.rIn, o.R, e), yy = lerp(o.yIn, o.Y, e);
+  const e = smooth(clamp(t / 0.55, 0, 1)), ang = o.aIn + (o.flip ? Math.PI * e : 0) + o.A * smooth(t), rr = lerp(o.rIn, o.R, e), yy = lerp(o.yIn, o.Y, e);
   P.set(o.x + Math.cos(ang) * rr, yy, o.z + Math.sin(ang) * rr); Tg.lerpVectors(o.tIn, o.T, e);
 }
 function courseAt(u) {      // u in 0..1 over the moving part of Ruten -> where the runners are, or which pause
@@ -144,7 +144,7 @@ const OUTPUT = '\n#include <colorspace_fragment>\n';   // preprocessor line: mus
 
 /* ── terrain: a height grid under the whole map (data/terrain.bin, decimetres), exaggerated so a gentle city still reads ── */
 let TER = null, DRAPED = 0;
-const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.3; })();
+const EXAG = (() => { try { const q = parseFloat(new URLSearchParams(location.search).get('exag')); if (q >= 0) return q; } catch { /* no query */ } return 1.5; })();
 function terrainRaw(x, z) {      // metres above sea level, fading to 0 over the last 600 m of the map window
   if (!TER) return 0;
   const { x0, z0, step, nx, nz, h } = TER, fx = (x - x0) / step, fz = (z - z0) / step;
@@ -209,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=ff390139', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -403,7 +403,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png';
+const REGION_SRC = './data/region.png?v=ff390139';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -617,6 +617,7 @@ function buildLandmarks(m) {
   LM_GROUP = 'castle'; if (m.castle) buildCastle(m.castle);
   LM_GROUP = 'scott'; if (m.scott) buildScott(m.scott, m.balmoral);
   LM_GROUP = 'holyrood'; if (m.palace) buildHolyrood(m);
+  LM_GROUP = 'parl'; if (m.parl) buildParliament(m.parl);
   LM_GROUP = 'mcewan'; if (m.mcewan) buildMcEwan(m.mcewan);
   LM_GROUP = 'calton'; if (m.calton) buildCalton(m.calton);
   LM_GROUP = 'other';
@@ -919,19 +920,6 @@ function buildHolyrood(m) {
   if (m.abbey) { const r = ringOf(m.abbey), y = minGnd(r), mat = LM_MAT({ map: ashlar('#8d8574', 2, true, true, '#d8dccf'), side: THREE.DoubleSide });
     lmAt(wallGeo(r, 0, 17, 5, 8.5), mat, y);                         // roofless: walls only, the lancet windows open to the sky
     const o = obbOf(r); for (let k = 0; k < 6; k++) { const [x, z] = toW(o, o.u0 + o.L * (k + 0.5) / 6, (o.v0 + o.v1) / 2); lmAt(new THREE.CylinderGeometry(0.7, 0.8, 11, 8).translate(x, 5.5, z), LM_MAT({ color: C('#8d8574') }), y); } }
-  if (m.parl) {
-    const conc = LM_MAT({ map: canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d5d2c9'; g.fillRect(0, 0, w, h); g.fillStyle = '#6e5a44';
-      for (let x = 4; x < w; x += 16) for (let yy = 8; yy < h; yy += 32) { g.fillRect(x, yy, 3, 14); g.fillRect(x + 5, yy + 2, 3, 12); } }) });   // the "trigger" panels: oak poles over the windows
-    let big = null;
-    for (const b of m.parl) { const r = ringOf(b.r), y = minGnd(r), h = Math.max(8, Math.min(22, b.h || 12));
-      lmAt(wallGeo(r, 0, h, 6, h / 3), conc, y); lmAt(capGeo(r, h), LM_MAT({ color: C('#c9c6bd') }), y);
-      const a = obbOf(r); if (b.main || (!big && a.L * a.W > 0)) big = [a.L * a.W, r, h, y]; }
-    // the upturned-boat roofs: long leaf shapes of steel and oak over the chamber, in a fan
-    if (big) { const [, r, h, y] = big, o = obbOf(r), leaf = LM_MAT({ color: C('#7f8a8c') }), oak = LM_MAT({ color: C('#a88456') });
-      for (let k = 0; k < 6; k++) { const [x, z] = toW(o, o.u0 + o.L * (0.18 + k * 0.13), lerp(o.v0, o.v1, 0.3 + 0.08 * (k % 3))), L = Math.min(34, o.W * 0.8), W = 6;
-        const g = new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(L / 2, 2.6, W / 2); g.rotateY(o.ry + 0.5 + k * 0.12); g.translate(x, h + 0.4, z);
-        lmAt(g, k % 2 ? leaf : oak, y); } }
-  }
 }
 
 /* McEwan Hall (Robert Rowand Anderson, 1897), where the race starts: the University's graduation hall, a D-shaped drum of
@@ -961,6 +949,53 @@ function buildCalton(s) {
     lmAt(new THREE.CylinderGeometry(2.8, 2.8, 6, 16).translate(c[0], 29, c[1]), st, y);
     lmAt(new THREE.CylinderGeometry(0.12, 0.12, 6, 4).translate(c[0], 35, c[1]), LM_MAT({ color: C('#333') }), y);
     lmAt(new THREE.SphereGeometry(0.9, 12, 8).translate(c[0], 37.5, c[1]), LM_MAT({ color: C('#c9a13b') }), y); }
+}
+
+/* The Scottish Parliament (Enric Miralles and RMJM, 2004) at the foot of the Royal Mile, where the course turns down Horse Wynd
+   at 2.6 km. From above it is a fan of leaf-shaped roofs, stainless steel ribbed with oak, over the debating chamber and the
+   tower buildings, all pointing from the Canongate out towards Holyrood Park; the MSP building along the Canongate with its
+   oak-framed "think pod" windows stepping out of the wall; the old white-harled Queensberry House; and the Canongate Wall of
+   rough stone with inset Scottish stones. */
+const pArea = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+function buildParliament(list) {
+  const pale = LM_MAT({ map: canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d8d6cf'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(40,45,50,.55)'; for (let yy = 10; yy < h; yy += 21) g.fillRect(0, yy, w, 7); g.fillStyle = 'rgba(0,0,0,.08)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); }) });
+  const steel = LM_MAT({ color: C('#c3c9cc') }), oak = LM_MAT({ color: C('#a7824f') }), grass = LM_MAT({ color: C('#93ab78') });
+  const leafShape = (L, W) => { const sh = new THREE.Shape(); sh.moveTo(-L / 2, 0); sh.quadraticCurveTo(-L * 0.1, W * 0.75, L / 2, 0); sh.quadraticCurveTo(-L * 0.1, -W * 0.75, -L / 2, 0); return sh; };
+  const leaf = (x, z, ang, L, W, y0, H, y) => {      // a ribbed steel leaf roof on a short glazed wall, lifted towards its tip
+    const body = new THREE.ExtrudeGeometry(leafShape(L, W), { depth: H, bevelEnabled: false, curveSegments: 10 }).rotateX(-Math.PI / 2).rotateY(-ang).translate(x, y0, z).toNonIndexed();
+    lmAt(body, pale, y);
+    const top = new THREE.ExtrudeGeometry(leafShape(L * 1.08, W * 1.15), { depth: 0.5, bevelEnabled: false, curveSegments: 12 }).rotateX(-Math.PI / 2).toNonIndexed();
+    const p = top.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / L + 0.5, c = 1 - (2 * p.getZ(i) / W) ** 2; p.setY(i, p.getY(i) + t * 3.2 + Math.max(0, c) * 1.2); }   // rises to the tip, a slight camber
+    top.computeVertexNormals(); top.rotateY(-ang).translate(x, y0 + H, z); lmAt(top, steel, y);
+    const ribs = []; for (let k = -2; k <= 2; k++) { const r = new THREE.BoxGeometry(L * (0.92 - Math.abs(k) * 0.14), 0.12, 0.22).translate(0, 0, k * W * 0.13); const q = r.attributes.position;
+      for (let i = 0; i < q.count; i++) { const c = 1 - (2 * q.getZ(i) / W) ** 2; q.setY(i, q.getY(i) + 0.6 + (q.getX(i) / L + 0.5) * 3.2 + Math.max(0, c) * 1.2); } r.rotateY(-ang).translate(x, y0 + H, z); ribs.push(r.toNonIndexed()); }
+    lmAt(mergeGeo(ribs), LM_MAT({ color: C('#7e878c') }), y);
+  };
+  for (const b of list) {
+    const r = ringOf(b.r), o = obbOf(r), y = minGnd(r), A = Math.abs(pArea(r));
+    if (b.main || A > 5000) {
+      // the low base over the whole footprint (foyer, garden lobby), planted in parts, then the fan of leaves on top
+      lmAt(wallGeo(r, 0, 4, 6, 4), pale, y); lmAt(capGeo(r, 4), LM_MAT({ color: C('#bdbab2') }), y);
+      const fanA = Math.atan2(o.uz, o.ux), pts = [];
+      for (let k = 0; k < 220 && pts.length < 11; k++) {
+        const u = o.u0 + o.L * (0.1 + 0.8 * hash(k * 3 + 1)), v = o.v0 + o.W * (0.12 + 0.76 * hash(k * 7 + 2)), [px, pz] = toW(o, u, v);
+        if (!pip(px, pz, r) || pts.some((q) => Math.hypot(q[0] - px, q[1] - pz) < 15)) continue; pts.push([px, pz, k]);
+      }
+      for (const [px, pz, k] of pts) leaf(px, pz, fanA + (hash(k * 11) - 0.5) * 0.9, 26 + hash(k * 13) * 22, 9 + hash(k * 17) * 6, 4, 3 + hash(k * 19) * 7, y);
+    } else if (A > 1000) {                // the MSP building: grass roof, oak-framed think pods stepping out of the long wall
+      const H = 14; lmAt(wallGeo(r, 0, H, 6, H / 4), pale, y); lmAt(capGeo(r, H), grass, y);
+      const pods = [], frames = [];
+      for (let f = 0; f < 3; f++) for (let k = 0; k < 9; k++) { const u = o.u0 + o.L * (k + 0.5) / 9, [px, pz] = toW(o, u, o.v0 - 0.9);
+        pods.push(new THREE.BoxGeometry(2.6, 2.8, 1.8).rotateY(o.ry).translate(px, 2.5 + f * 3.8, pz).toNonIndexed());
+        frames.push(new THREE.BoxGeometry(3.2, 0.3, 2.2).rotateY(o.ry).translate(px, 4.05 + f * 3.8, pz).toNonIndexed(), new THREE.BoxGeometry(0.25, 3.4, 2.2).rotateY(o.ry + 0.35).translate(px + 0.9, 2.6 + f * 3.8, pz).toNonIndexed()); }
+      lmAt(mergeGeo(pods), LM_MAT({ color: C('#56616a') }), y); lmAt(mergeGeo(frames), oak, y);
+    } else if (A > 400) {                 // Queensberry House (1681): white harl, a slate hipped roof
+      lmAt(wallGeo(r, 0, 14, 4, 4.7), LM_MAT({ map: winTex('#ece8de', '#f4f1ea', 3, false, '#3a4148') }), y);
+      const inn = scaleRing(r, 0.55); lmAt(slope(r, inn, 14, 19), LM_MAT({ color: C(SLATE) }), y); lmAt(capGeo(inn, 19), LM_MAT({ color: C(SLATE) }), y);
+    } else {                              // the Canongate building and wall: rough stone, the inset stones
+      lmAt(wallGeo(r, 0, 9, 4, 9), LM_MAT({ map: ashlar('#8f8778', 2, true, false) }), y); lmAt(capGeo(r, 9), grass, y);
+    }
+  }
 }
 
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
@@ -1773,7 +1808,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json'), getJSON('./data/route.json')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=ff390139'), getJSON('./data/route.json?v=ff390139')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};

@@ -182,7 +182,10 @@
   #loading.done { opacity: 0; visibility: hidden; }
   #loading .ring { width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: var(--white); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .thistle { width: 54px; height: 81px; animation: bob 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes bob { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 
+  .wm b { color: #ffffff !important; }
   /* Edinburgh Marathon Festival look: royal blue and orange, Montserrat heavy capitals, square corners, no eyebrow, plain facts, English only */
   *, *::before, *::after { border-radius: 0 !important; }
   .hero .kicker { display: none !important; }
@@ -231,7 +234,7 @@
 </script>
 
 <div class="wm" aria-hidden="true"><b>EDINBURGH<br>HALF MARATHON</b><small data-t="kicker"></small></div>
-<div id="loading"><div class="ring"></div><span data-t="loading">Building Edinburgh</span></div>
+<div id="loading"><svg class="thistle" viewBox="0 0 64 96" aria-hidden="true"><path d="M32 94 V52" stroke="#9cc28a" stroke-width="3" fill="none"/><path d="M32 76 C20 72 12 64 8 54 C16 58 22 58 26 62 C22 52 24 46 20 40 C28 46 30 56 32 64" fill="#9cc28a"/><path d="M32 72 C44 68 52 60 56 50 C48 54 42 54 38 58 C42 48 40 42 44 36 C36 42 34 52 32 60" fill="#9cc28a"/><ellipse cx="32" cy="42" rx="11" ry="12" fill="#9cc28a"/><path d="M23 38 l18 8 M23 46 l18 -8 M25 34 l14 14 M25 50 l14 -14" stroke="#6f9a5e" stroke-width="1.4"/><path d="M21 31 C22 18 26 10 32 4 C38 10 42 18 43 31 Z" fill="#b48ad0"/><path d="M24 30 L22 12 M28 30 L27 8 M32 30 V4 M36 30 L37 8 M40 30 L42 12" stroke="#d9c4ea" stroke-width="1.6" stroke-linecap="round"/></svg><span data-t="loading">Building Edinburgh</span></div>
 <div id="stage"></div>
 <div id="labels"></div>
 
@@ -305,6 +308,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=ff390139"></script>
 </body>
 </html>
