@@ -209,7 +209,7 @@ function terrainN(x, z, o) {      // slope shading, softened (half way to flat) 
 }
 async function loadTerrain(meta) {
   try {        // data/terrain.png: lossless, height in decimetres + 32768 = red * 256 + green, read without colour management
-    const r = await fetch(new URL('./data/terrain.png?v=e2b751a2', import.meta.url)); if (!r.ok) return;
+    const r = await fetch(new URL('./data/terrain.png?v=7b59138b', import.meta.url)); if (!r.ok) return;
     const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -404,7 +404,7 @@ function buildGround(city) {
   add(trackGeometry(city.lrail, u, 3.4, 0.43), tmat());
 }
 
-const REGION_SRC = './data/region.png?v=e2b751a2';
+const REGION_SRC = './data/region.png?v=7b59138b';
 function buildRegion([x0, x1, z0, z1]) {
   const tex = new THREE.TextureLoader().load(new URL(REGION_SRC, import.meta.url).href); tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();   // land and sea run on past the picture
@@ -686,7 +686,10 @@ function buildAlvsborg(v) {
   const g = deckGeo(B, HW, 4.2); lmAt(g.deck, asphalt, 0); lmAt(g.side, green, 0); lmAt(g.rail, pale, 0);
   // the towers stand at the shores either side of the 417 m main span; find the main span over the water's middle
   let w0 = null, w1 = null; for (let s = 0; s <= B.L; s += 5) if (B.water(s)) { if (w0 === null) w0 = s; w1 = s; }
-  const mid = w0 === null ? B.L / 2 : (w0 + w1) / 2, half = 208, sT = [mid - half, mid + half];
+  // the towers where they really stand (OSM's tower legs, 21 Dec 2026: two sets of towers stood side by side before)
+  const near = (px, pz) => { let bs = 0, bd = 1e9; for (let s = 0; s <= B.L; s += 2) { const [x, z] = B.at(s), d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; bs = s; } } return bs; };
+  const sT = [near(-2210, 1005), near(-2347, 596)].sort((p, q) => p - q), mid = (sT[0] + sT[1]) / 2, half = (sT[1] - sT[0]) / 2;
+  void w1;
   const TT = B.y(mid) + 58, towers = [], beams = [];
   for (const s of sT) {
     const [x, z, a] = B.at(s), nx = -Math.sin(a), nz = Math.cos(a), yb = Math.min(0, gnd(x, z)) - 2;
@@ -819,15 +822,17 @@ function buildKranen(flat) {
    so the pause still dims everything else. */
 function buildKarla(flat) {
   const ring = ringOf(flat), o = obbOf(ring), [y] = span(ring);
-  const mat = LM_MAT({ vertexColors: true });
-  const white = new THREE.Color('#efece4'), glass = new THREE.Color('#6d88a6'), c = new THREE.Color();
+  // one shiny pale steel colour all over (the user, 21 Dec 2026: uniform, not white below and blue above)
+  const mat = withFade(new THREE.MeshPhongMaterial({ color: C('#c9d2da'), specular: C('#ffffff'), shininess: 60, side: THREE.DoubleSide }));
+  if (LM_GROUP) (GROUPS[LM_GROUP] ||= []).push(mat);
+  const white = new THREE.Color('#ffffff'), glass = white, c = new THREE.Color();
   fetch('./data/karla.json').then((r) => r.json()).then((d) => {
     const n = d.v.length / 3, pos = new Float32Array(d.v.length), col = new Float32Array(d.v.length);
     for (let k = 0; k < n; k++) {
       const yy = d.v[3 * k + 1] * d.cell; pos[3 * k] = d.v[3 * k] * d.cell; pos[3 * k + 1] = yy; pos[3 * k + 2] = d.v[3 * k + 2] * d.cell;
       c.copy(white).lerp(glass, clamp((yy - 178) / 14, 0, 1)); col[3 * k] = c.r; col[3 * k + 1] = c.g; col[3 * k + 2] = c.b;
     }
-    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(d.i); g = g.toNonIndexed(); g.computeVertexNormals();
     g.rotateY(o.ry).translate(o.c[0], 0, o.c[1]);
     lmAt(g, mat, y);
@@ -1779,7 +1784,7 @@ function useRace(k) {
   stopOnEl = null; depOnEl = null; applyLang(); drawProfiles();
 }
 async function main() {
-  const [city, route] = await Promise.all([getJSON('./data/city.json?v=e2b751a2'), getJSON('./data/route.json?v=e2b751a2')]);
+  const [city, route] = await Promise.all([getJSON('./data/city.json?v=7b59138b'), getJSON('./data/route.json?v=7b59138b')]);
   const [X0, X1, Z0, Z1] = city.win; WIN = city.win;
   FADE.uFadeC.value.set((X0 + X1) / 2, (Z0 + Z1) / 2); FADE.uFadeR.value.set((X1 - X0) / 2, (Z1 - Z0) / 2);
   const models = route.models || {};
