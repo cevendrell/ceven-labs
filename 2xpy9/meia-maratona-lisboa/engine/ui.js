@@ -1,5 +1,5 @@
 /* Engine 3, words and controls: the story panel, the course profile that is also the timeline, place labels, kilometres, language. */
-import { clamp, sstep } from './light.js?v=c87e360e';
+import { clamp, sstep } from './light.js?v=8da30f22';
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const START = { hu: 'Rajt', it: 'Inizio', pt: 'Início', lv: 'Sākums' }, LAYERS = { nl: ['Plekken', 'Km-punten'], de: ['Stationen', 'Kilometer'], hu: ['Megállók', 'Kilométerek'], it: ['Tappe', 'Chilometri'], da: ['Steder', 'Km-skilte'], sv: ['Platser', 'Km-skyltar'], pt: ['Locais', 'Quilómetros'], lv: ['Vietas', 'Kilometri'], fr: ['Étapes', 'Kilomètres'], es: ['Paradas', 'Kilómetros'], en: ['Highlights', 'Km markers'] };
 const STOPS = { it: 'Tutte le tappe', nl: 'Alle plekken', de: 'Alle Stationen', hu: 'Minden megálló', da: 'Alle steder', sv: 'Alla platser', fr: 'Toutes les étapes', es: 'Todas las paradas', en: 'All stops' };
