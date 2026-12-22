@@ -3,6 +3,6 @@
 /* ASML Marathon Eindhoven: white page, blue, heavy upper case, square corners */
 :root { --head: 'Montserrat'; --ink: #12293d; --dim: rgba(18,41,61,.74); --panel: rgba(255,255,255,.93); --line: rgba(18,41,61,.16); --acc: #1477b8; --onacc: #fff; --scrim: 230,240,248; --r: 0px; }
 h1, .dist, .beat h2, .mark, #foot h2, #real h3 { font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; }
-h1 { font-size: clamp(2.5rem, min(7.4vw, 13vh), 7rem); line-height: .92; color: #1477b8; } .mark { font-size: 15px; line-height: 1.1; }
+h1 { font-size: clamp(2.5rem, min(7.2vw, 11.6vh), 6.6rem); line-height: .92; color: #1477b8; } h1 span:first-child, h1 span:last-child { color: #0b0b0b; } .mark { font-size: 15px; line-height: 1.1; }
 .beat h2 { font-size: clamp(1.5rem, 2.3vw, 2.3rem); overflow-wrap: normal; } .beat .km { font-weight: 800; letter-spacing: -.03em; } #stops em, .read { font-weight: 700; letter-spacing: -.02em; } #stops em { font-size: 14px; } .read { font-size: 22px; } #foot { background: #fff; }
 @media (max-width: 860px) { h1 { font-size: 11.6vw; } .beat h2 { font-size: 1.4rem; } .mark { font-size: 12px; } .read { font-size: 17px; } }

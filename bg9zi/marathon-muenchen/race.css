@@ -1,0 +1,7 @@
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* Marathon München: beige page, black type, neon green, pill buttons */
+:root { --head: 'Inter Tight'; --ink: #0b0b0b; --dim: rgba(11,11,11,.74); --panel: rgba(255,254,251,.94); --line: rgba(11,11,11,.16); --acc: #00e500; --onacc: #0b0b0b; --scrim: 242,238,231; --r: 14px; }
+h1, .beat h2, #foot h2 { font-weight: 600; letter-spacing: -.035em; } h1 { line-height: .92; font-size: clamp(3rem, min(9vw, 15.5vh), 8.4rem); }
+.dist { font-weight: 600; letter-spacing: -.03em; } .dist, .beat .km { color: #0b0b0b; } .mark { font-weight: 700; line-height: 1.05; font-size: 16px; } .beat .km { display: table; background: #00e500; padding: 0 .3em; border-radius: .18em; }
+#stops em, .read { font-weight: 600; } .act > button, .grp, .modes, #stopsBtn { border-radius: 99px; } #foot { background: #f2eee7; }
+@media (max-width: 860px) { h1 { font-size: 16.4vw; } .beat h2 { font-size: 1.65rem; } .mark { font-size: 13px; } }

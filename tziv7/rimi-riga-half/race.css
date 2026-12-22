@@ -1,0 +1,7 @@
+@font-face { font-family: 'Montserrat'; font-weight: 100 900; font-display: swap; src: url(./fonts/montserrat-latin.woff2) format('woff2'); }
+/* Rimi Riga Marathon: cream page, red, Montserrat, pill buttons */
+:root { --head: 'Montserrat'; --body: 'Montserrat'; --ink: #1e1e1e; --dim: rgba(30,30,30,.76); --panel: rgba(255,249,236,.95); --line: rgba(30,30,30,.15); --acc: #cc2128; --onacc: #fff; --scrim: 249,234,205; --r: 14px; }
+h1, .dist, .beat h2, #foot h2, .mark { font-weight: 800; letter-spacing: -.03em; } h1 { color: #cc2128; line-height: .96; font-size: clamp(2.5rem, min(7.2vw, 13vh), 6.8rem); } .dist { color: #1e1e1e; }
+.mark { font-size: 15px; line-height: 1.12; letter-spacing: -.01em; color: #cc2128; } .beat .km { color: #cc2128; font-weight: 800; letter-spacing: -.03em; } .beat h2 { font-size: clamp(1.6rem, 2.5vw, 2.5rem); overflow-wrap: normal; } #stops em, .read { font-weight: 700; color: #cc2128; } #stops .now em { color: inherit; }
+.act > button, .grp, .modes, #stopsBtn { border-radius: 99px; } #foot { background: #f9eacd; }
+@media (max-width: 860px) { h1 { font-size: 11.6vw; } .beat h2 { font-size: 1.45rem; } .mark { font-size: 12px; } }

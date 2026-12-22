@@ -1,13 +1,13 @@
 /* Race Visualizer, engine 3 (Ceven Labs, Dec 2026). A race = race.js (words, colours, beats, landmarks) + data/ (bake.py). Nothing here is race-specific. */
 import * as THREE from 'three';
-import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=a73e6c7f';
-import { World, load } from './world.js?v=a73e6c7f';
-import { Course } from './course.js?v=a73e6c7f';
-import { Film, mix } from './film.js?v=a73e6c7f';
-import { Post } from './post.js?v=a73e6c7f';
-import { Kit } from './kit.js?v=a73e6c7f';
-import { UI } from './ui.js?v=a73e6c7f';
-import cfg from '../race.js?v=a73e6c7f';
+import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=7d2e23db';
+import { World, load } from './world.js?v=7d2e23db';
+import { Course } from './course.js?v=7d2e23db';
+import { Film, mix } from './film.js?v=7d2e23db';
+import { Post } from './post.js?v=7d2e23db';
+import { Kit } from './kit.js?v=7d2e23db';
+import { UI } from './ui.js?v=7d2e23db';
+import cfg from '../race.js?v=7d2e23db';
 setLook(cfg.look); const $ = (s) => document.querySelector(s), MOBILE = matchMedia('(max-width: 860px), (pointer: coarse)').matches, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search); history.scrollRestoration = 'manual';
 const keys = Object.keys(cfg.courses); let key = keys[0]; try { const v = localStorage.getItem(cfg.key + '-race'); if (keys.includes(v)) key = v; } catch { /* storage blocked */ }
@@ -22,7 +22,7 @@ async function boot() {
   ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); kit.gates(courses, cfg.arch); if (cfg.traffic) world.traffic(courses[keys[0]]);
   // the page opens as soon as the nearer half of the city stands; the far half and the sharp pictures follow behind it
   const rest = {}, near = new Promise((ok, no) => { rest.city = world.city((f) => ui.load(.3 + .55 * f), cfg.hero.at, kit.zones.filter((z) => z[3].includes('b')), ok); rest.city.catch(no); }); R.compile(scene, cam); await Promise.all([near, pics, world.trees(kit.skipTree())]); ui.load(.95);
-  post = new Post(R, scene, cam, MOBILE, cfg); resize(); addEventListener('resize', resize); select(key, true); R.shadowMap.needsUpdate = true; requestAnimationFrame(loop); rest.city.then(() => { R.shadowMap.needsUpdate = true; setTimeout(() => world.sharpen(), 700); }); window.__rv = { scene, cam, st, films, courses, world, rig, U, state, THREE, R, post, cfg, go: (u) => { st.u = st.want = u; scrollTo(0, u * span()); } };
+  post = new Post(R, scene, cam, MOBILE, cfg); resize(); addEventListener('resize', () => { sized = false; }); select(key, true); R.shadowMap.needsUpdate = true; requestAnimationFrame(loop); rest.city.then(() => { R.shadowMap.needsUpdate = true; setTimeout(() => { world.sharpen(); setTimeout(() => { settle = true; slow = 0; }, 2500); }, 700); }); window.__rv = { scene, cam, st, films, courses, world, rig, U, state, THREE, R, post, cfg, go: (u) => { st.u = st.want = u; scrollTo(0, u * span()); } };
 }
 function select(k, first) {
   key = k; const f = films[k]; for (const q of keys) courses[q].group.visible = q === k; $('#track').style.height = Math.round((f.pages * (MOBILE ? .95 : 1.05) + 1) * 100) + 'vh'; if (!first) ui.course(f, courses[k]); try { localStorage.setItem(cfg.key + '-race', k); } catch { /* storage blocked */ } if (!first) { st.exD = courses[k].len; jump(Math.min(st.u, 1), true); }
@@ -30,7 +30,8 @@ function select(k, first) {
 }
 const span = () => Math.max(1, $('#track').offsetHeight - innerHeight);       // the film; below it the page goes on to the footer
 function jump(u, now) { st.want = clamp(u, 0, 1); if (now || REDUCED) st.u = st.want; scrollTo({ top: st.want * span(), behavior: 'instant' }); }
-function resize() { cam.aspect = innerWidth / innerHeight; R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight); post.size(innerWidth, innerHeight, pr); cam.updateProjectionMatrix(); ui.resize(); }
+let sized = true, settle = false;      // a new size is taken at the start of a frame, just before it is drawn: resizing after drawing leaves one blank frame
+function resize() { sized = true; cam.aspect = innerWidth / innerHeight; R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight); post.size(innerWidth, innerHeight, pr); cam.updateProjectionMatrix(); ui.resize(); }
 /* ── during the course the picture can be turned, tilted and zoomed by hand; scrolling on eases it back to the composed shot */
 const turn = (dx, dy) => { const m = st.me; m.a = clamp(m.a + dx * .006, -Math.PI, Math.PI); m.e = clamp(m.e + dy * .004, -.9, 1.2); }, near_ = (k) => { st.me.k = clamp(st.me.k * k, .3, 3); };
 function byHand(p, dt, on) { const m = st.me, d = Math.abs(st.u - m.u) * films[key].U; m.u = st.u; const h = on ? Math.exp(-d * 1.1) : 0; if (!m.hold) { m.a *= h; m.e *= h; m.k = m.k ** h; } const t = REDUCED ? 1 : 1 - Math.exp(-dt * 9); m.az += (m.a - m.az) * t; m.el += (m.e - m.el) * t; m.z += (m.k - m.z) * t; return { ...p, az: p.az + m.az, el: clamp(p.el + m.el, Math.min(.05, p.el), Math.max(1.5, p.el)), dist: p.dist * m.z }; }
@@ -51,9 +52,9 @@ addEventListener('keydown', (e) => { if (e.key === ' ' && !e.target.closest('but
     if (e.buttons === 2 || e.shiftKey) { X.az += dx * .005; X.el = clamp(X.el + dy * .004, .10, 1.52); } else { const k = X.dist * 2 * Math.tan(X.fov * Math.PI / 360) / innerHeight, fx = -Math.cos(X.az), fz = -Math.sin(X.az), v = dy * k / Math.max(.35, Math.sin(X.el)); X.x += fx * v + fz * dx * k; X.z += fz * v - fx * dx * k; const w = world.W.win; X.x = clamp(X.x, w[0], w[1]); X.z = clamp(X.z, w[2], w[3]); } });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, (e) => { P.delete(e.pointerId); pin = 0; if (!P.size) st.me.hold = false; }); el.addEventListener('wheel', (e) => { if (st.mode === 'film' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); near_(Math.exp(e.deltaY * .01)); return; } if (st.mode !== 'explore' || !(st.grip || e.ctrlKey)) return; const far = films[key].overview().dist; if (e.deltaY > 0 && st.ex.dist > far * 1.02 && !e.ctrlKey) { grip(false); return; } e.preventDefault(); st.ex.dist = clamp(st.ex.dist * Math.exp(e.deltaY * (e.ctrlKey ? .008 : .0012)), 160, st.zmax || 32000); }, { passive: false }); }
 /* ── the loop */
-let frames = 0, last = 0, slow = 0, fast = 0, sx = 1e9, sy = 0, sd = 0, sDate = 0, T = 0; const V = new THREE.Vector3();
+let frames = 0, last = 0, slow = 0, sx = 1e9, sy = 0, sd = 0, sDate = 0, T = 0; const V = new THREE.Vector3();
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); if (document.hidden) return; T += REDUCED ? 0 : dt; U.uTime.value = T;
+  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); if (document.hidden) return; if (!sized) resize(); T += REDUCED ? 0 : dt; U.uTime.value = T;
   const f = films[key], c = courses[key]; let D, P, b = null, on = 0, seg = null, segT = 0, fb = null, foc = 0;
   if (st.mode === 'film') { if (st.play) { st.want = Math.min(1, st.want + dt * st.speed / (f.pages * 5.2)); scrollTo(0, st.want * span()); if (st.want >= 1) { st.play = false; ui.playing(false); } } st.u += (st.want - st.u) * (REDUCED ? 1 : 1 - Math.exp(-dt * 7)); const r = f.pose(st.u, T); ({ P, b, on, fb, foc } = r); D = r.d; seg = r.s; segT = r.t; }
   else { st.u += (st.want - st.u) * (REDUCED ? 1 : 1 - Math.exp(-dt * 7)); P = st.ex; P.y = lerp(P.y, world.h(P.x, P.z), .1); D = st.exD; }
@@ -69,7 +70,7 @@ function loop(now) {
   const all = st.mode === 'explore' || seg.t === 'hero' ? 1 : seg.t === 'end' ? segT : 0; c.U.uRim.value = 1 - sstep(1400, 4200, p.dist); c.U.uGh.value = .3 * (1 - .72 * U.uFocus.value.w); c.U.uAll.value += (all - c.U.uAll.value) * (Q.has('still') ? 1 : 1 - Math.exp(-dt * 5)); c.U.uPx.value = px; c.U.uMinPx.value = lerp(1.9, 3.0, sstep(900, 4000, p.dist)); if (world.trafficMat) world.trafficMat.uniforms.uPx.value = 1 / px; world.drive?.(dt); const tip = c.head(D, Math.max(c.U.uW.value, c.U.uMinPx.value * px * V.set(c.at(D).x, c.at(D).y, c.at(D).z).distanceTo(cam.position)), st.mode === 'explore' || seg.t !== 'hero' || segT > .97); c.U.uReveal.value = st.mode === 'film' && seg.t === 'hero' ? c.len * (1 - sstep(.55, .98, segT)) : D >= c.len - .5 && st.mode === 'explore' && !c.arrow.visible ? D : tip;
   world.lod(cam.position); kit.tick(T, dt, cam); const key_ = Math.abs(x - sx) + Math.abs(y - sy) + Math.abs(p.az - sd) * 50; if (key_ > p.dist * .002 || (now | 0) % 40 === 0) { R.shadowMap.needsUpdate = true; sx = x; sy = y; sd = p.az; }
   post.render(T); if (frames < 4 && ++frames === 4) ui.ready(); ui.frame({ cam, D, km: c.km(D), b, on, seg, segT, mode: st.mode, y: c.at(D).y / world.EX, az: p.az, dist: p.dist, h: (qx, qz) => world.h(qx, qz) });
-  // keep it smooth: drop resolution before dropping frames
-  if (raw < .5) { if (raw > 1 / 40) slow++; else if (raw < 1 / 57) fast++; if (slow > 45 && pr > 1) { pr = Math.max(1, pr - .25); slow = fast = 0; resize(); } else if (fast > 420 && pr < prMax) { pr = Math.min(prMax, pr + .25); slow = fast = 0; resize(); } else if (slow + fast > 900) slow = fast = 0; }
+  // keep it smooth: when the computer cannot follow, the picture gets a little less sharp, for good. Never back up: going up and down again shows as a glitch every few seconds
+  if (settle && raw < .5) { slow = raw > 1 / 40 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && pr > 1) { pr = Math.max(1, pr - .25); slow = -30; sized = false; } }
 }
 boot().catch((e) => { console.error(e); ui.fail(e); });

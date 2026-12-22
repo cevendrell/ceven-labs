@@ -1,0 +1,8 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 100 900; font-display: swap; src: url(./fonts/montserrat-latin.woff2) format('woff2'); }
+/* EDP Meia Maratona de Lisboa: white condensed capitals, navy panels, the neon green of their buttons */
+:root { --head: 'Barlow Condensed'; --body: 'Montserrat'; --acc: #28ff52; --onacc: #04194e; --scrim: 4,25,78; --panel: rgba(4,25,78,.84); --r: 6px; }
+h1, .beat h2, .mark, #foot h2 { text-transform: uppercase; font-weight: 700; } h1 { line-height: .92; font-size: clamp(3.2rem, min(9vw, 15.5vh), 8.4rem); letter-spacing: -.005em; } .beat h2 { line-height: 1.02; font-size: clamp(1.9rem, 2.9vw, 2.9rem); }
+.beat .km, .dist { color: #28ff52; } .grp button, .modes button, .act > button, #stopsBtn { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 600; } #stops em { color: #28ff52; } #stops .now em { color: inherit; }
+@media (max-width: 860px) { h1 { font-size: 15.5vw; } .beat h2 { font-size: 1.7rem; } }
