@@ -5,7 +5,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) 
 const col = (h) => new THREE.Color(h);
 export const U = {            // uniforms shared by every material
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunGlow: { value: col('#000') }, uZen: { value: col('#5a92cf') }, uHor: { value: col('#d4e3ee') }, uFog: { value: 2e-5 }, uMist: { value: 0 }, uMistH: { value: 60 }, uBase: { value: 0 },
-  uNight: { value: 0 }, uLampK: { value: 0 }, uTime: { value: 0 }, uStars: { value: 0 }, uFocus: { value: new THREE.Vector4(0, 0, 1, 0) }, uFocId: { value: 0 }, uFocB: { value: -1 }, uMute: { value: new THREE.Vector4(.5, .5, .5, .3) }, uMuteD: { value: .7 }, uTint: { value: 0 }, uDuo: { value: 0 }, uT0: { value: col('#000') }, uT1: { value: col('#888') }, uT2: { value: col('#fff') }, uFlat: { value: 0 },
+  uNight: { value: 0 }, uLampK: { value: 0 }, uTime: { value: 0 }, uStars: { value: 0 }, uFocus: { value: new THREE.Vector4(0, 0, 1, 0) }, uFocId: { value: 0 }, uFocB: { value: -1 }, uMute: { value: new THREE.Vector4(.5, .5, .5, .3) }, uMuteD: { value: .7 }, uMuteW: { value: 0 }, uTint: { value: 0 }, uDuo: { value: 0 }, uT0: { value: col('#000') }, uT1: { value: col('#888') }, uT2: { value: col('#fff') }, uFlat: { value: 0 },
   uMask: { value: null }, uLight: { value: null }, uFar: { value: null }, uWin: { value: new THREE.Vector4(0, 0, 1, 1) }, uFarR: { value: 17000 },
   uPhoto: { value: null }, uPhotoF: { value: null }, uNrm: { value: null }, uNrmF: { value: null }, uSunW: { value: null }, uSunF: { value: null },      // landscapes (land.js)
 };
@@ -85,7 +85,7 @@ uniform vec3 uSunDir, uSunGlow, uZen, uHor;
 vec3 skyCol(vec3 d){ float h = max(d.y, 0.0), s = max(dot(d, uSunDir), 0.0); vec3 c = mix(uHor, uZen, pow(smoothstep(-.02, .34, h), .66));
   return c + uSunGlow * (pow(s, 6.0) * .32 + pow(s, 48.0) * .9) * exp(-h * 2.2); }`;
 export const ATM = SKY + `
-uniform float uFog, uMist, uMistH, uBase, uNight, uLampK, uTime, uFarR; uniform sampler2D uMask, uLight, uFar; uniform vec4 uWin, uFocus, uMute; uniform vec3 uT0, uT1, uT2; uniform float uTint, uDuo, uMuteD, uFocId, uFocB, uFid;
+uniform float uFog, uMist, uMistH, uBase, uNight, uLampK, uTime, uFarR; uniform sampler2D uMask, uLight, uFar; uniform vec4 uWin, uFocus, uMute; uniform vec3 uT0, uT1, uT2; uniform float uTint, uDuo, uMuteD, uMuteW, uFocId, uFocB, uFid;
 varying vec3 vW;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.0), f.x), f.y); }
@@ -96,7 +96,7 @@ vec3 atm(vec3 c, vec3 w){ vec3 v = w - cameraPosition; float L = length(v); vec3
 /* the look and the highlight: colours pulled towards the brand; while the camera stops at a place, everything that is not that place goes quiet */
 vec3 grade(vec3 c, vec3 w){ float me = step(.5, uFid), l = dot(c, vec3(.2126, .7152, .0722)), far = 1.0 - smoothstep(4000.0, 20000.0, distance(w, cameraPosition));      // far away the air wins, so the ground still meets the sky
   if (uTint > 0.0) { float t = 1.0 - exp(-l * 1.5); vec3 d = t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0); c = mix(c, d, uTint * far * (1.0 - .82 * me)); }
-  if (uFocus.w > .001) { float keep = max(max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)), step(98.5, uFid)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uDuo > .5) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep)); }
+  if (uFocus.w > .001) { float keep = max(max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)), step(98.5, uFid)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uDuo > .5) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep) * (1.0 - uMuteW * smoothstep(.10, .45, (c.b - c.r) / max(l, .001)))); }
   return c; }
 vec2 lampAt(vec2 p){ vec2 g = (p - uWin.xy) / uWin.zw; vec3 l = texture2D(uLight, g).rgb; float e = step(0.0, g.x) * step(g.x, 1.0) * step(0.0, g.y) * step(g.y, 1.0); return vec2(pow(l.r, 1.4) * 1.5 * e, l.b); }
 vec3 lampCol(float main){ return mix(vec3(1.0, .56, .24), vec3(1.0, .80, .58), main); }`;

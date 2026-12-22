@@ -1,7 +1,7 @@
 /* Engine 3, kit: what a race's landmarks are built from. Coordinates in local metres; y is height above the ground unless said otherwise. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp } from './light.js?v=adb3d77a';
-import { json, raw } from './world.js?v=adb3d77a';
+import { U, mat, clamp, lerp } from './light.js?v=7f0e4b39';
+import { json, raw } from './world.js?v=7f0e4b39';
 export class Kit {
   constructor(scene, world, cfg) { this.scene = scene; this.world = world; this.cfg = cfg; this.zones = []; this.ticks = []; this.V = (a) => new THREE.Vector3(...a); }
   as(name) { this.names ||= {}; this.fid = this.names[name] ||= Object.keys(this.names).length + 1; return this; }     // everything built after this belongs to the highlight `name` (beat.focus)
@@ -71,6 +71,9 @@ export class Kit {
       cyl(m, u, v, r, y0, y1, n = 16, r1 = r) { return f.add(m, new THREE.CylinderGeometry(r1, r, y1 - y0, n).rotateY(Math.PI / n).translate(u, (y0 + y1) / 2, v)); },
       dome(m, u, v, r, y0, h, n = 28) { return f.add(m, new THREE.SphereGeometry(r, n, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, h / r, 1).translate(u, y0, v)); },
       ball(m, u, v, r, y0) { return f.add(m, new THREE.SphereGeometry(r, 10, 7).translate(u, y0, v)); },
+      /* a turned shape from [radius, height] pairs; ribs = a dome in segments, like a melon */
+      lathe(m, u, v, P, y0, n = 32, ribs = 0, deep = .07) { const g = new THREE.LatheGeometry(P.map((q) => V2(q[0], q[1])), ribs ? ribs * 6 : n); if (ribs) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - deep + deep * Math.abs(Math.sin(a * ribs / 2)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); } return f.add(m, g.translate(u, y0, v)); },
+      ring(n, r, fn, a0 = 0) { for (let i = 0; i < n; i++) { const a = a0 + i / n * 2 * Math.PI; fn(Math.sin(a) * r, Math.cos(a) * r, a, i); } return f; },      // n things on a circle; a = the way each one looks, as in win()
       cone(m, u, v, r, y0, h, n = 12) { return f.add(m, new THREE.ConeGeometry(r, h, n).translate(u, y0 + h / 2, v)); },
       arch(w, h, flat) { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); if (flat) { s.lineTo(r, h); s.lineTo(-r, h); } else { s.lineTo(r, h - r); s.absarc(0, h - r, r, 0, Math.PI, false); } s.closePath(); return s; },
       face(m, g, u, v, y, a) { return f.add(m, g.rotateY(a).translate(u, y, v)); },                       // a = direction the piece looks: 0 = +v, 90° = +u
@@ -80,6 +83,14 @@ export class Kit {
       wall(a, b, y0, y1, n, rows, o = {}) { const du = b[0] - a[0], dv = b[1] - a[1], W = Math.hypot(du, dv), t = Math.atan2(-dv, du), nx = Math.sin(t), nz = Math.cos(t); for (let i = 0; i <= n; i++) { const u = a[0] + du * i / n, v = a[1] + dv * i / n; if (o.pil !== 0) { f.add('trim', new THREE.BoxGeometry(o.pil || 1, y1 - y0, .5).rotateY(t).translate(u + nx * .2, (y0 + y1) / 2, v + nz * .2)); f.add('trim', new THREE.BoxGeometry((o.pil || 1) + .5, .9, .8).rotateY(t).translate(u + nx * .25, y1 - .6, v + nz * .25)); } if (i < n) for (const [y, w, h, q] of rows) f.win(a[0] + du * (i + .5) / n, a[1] + dv * (i + .5) / n, y, w, h, t, q); } for (const y of o.bands || []) f.add('trim', new THREE.BoxGeometry(W + 1, .6, .7).rotateY(t).translate((a[0] + b[0]) / 2 + nx * .3, y, (a[1] + b[1]) / 2 + nz * .3)); return f; },
       gable(m, u0, u1, v0, v1, y0, h, across) { const s = new THREE.Shape([V2(-(across ? u1 - u0 : v1 - v0) / 2, 0), V2((across ? u1 - u0 : v1 - v0) / 2, 0), V2(0, h)]), g = new THREE.ExtrudeGeometry(s, { depth: across ? v1 - v0 : u1 - u0, bevelEnabled: false }); if (across) g.translate((u0 + u1) / 2, y0, v0); else g.rotateY(Math.PI / 2).translate(u0, y0, (v0 + v1) / 2); return f.add(m, g); },
       done() { for (const m in L) { const g = self.merge(L[m]); g.rotateY(t).translate(x, y, z); self.add(g, mats[m]); } } }; return f;
+  }
+  /* real windows on the walls of measured faces: one frame and one pane each, as many as fit, none where the wall is too small. o: w, h (size), gap (between them), floor, sill (first one above the foot), look [x, z] (only walls that face this way), bars (glazing bars), frame, glass (materials) */
+  windows(faces, o) {
+    const G = [], F = [], B = [], w = o.w || 1.2, h = o.h || 1.7, lo = Math.min(...faces.map((f) => { let m = 1e9; for (let i = 1; i < f[1].length; i += 3) m = Math.min(m, f[1][i]); return m; })), y0 = Math.max(lo, o.foot ?? lo);
+    for (const f of faces) { if (f[0]) continue; const v = f[1], P = []; for (let i = 0; i < v.length; i += 3) P.push([v[i], v[i + 1], v[i + 2]]); let nx = 0, nz = 0, ny = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); } const l = Math.hypot(nx, nz); if (l < 6 || Math.abs(ny) > l * .2) continue; nx /= l; nz /= l; if (o.look && nx * o.look[0] + nz * o.look[1] < (o.min ?? .75)) continue;
+      const U = P.map((p) => p[0] * nz - p[2] * nx), a = Math.min(...U), b = Math.max(...U), L = b - a, foot = Math.min(...P.map((p) => p[1])), side = (t) => Math.max(...P.filter((_, i) => Math.abs(U[i] - t) < .6).map((p) => p[1])), top = Math.min(side(a), side(b)); if (L < w * 2.2 || foot > y0 + 4) continue; const n = Math.max(1, Math.floor((L - w * .8) / (w + (o.gap || 1.6)))), t = Math.atan2(nx, nz), d = P[0][0] * nx + P[0][2] * nz;
+      for (let y = y0 + (o.sill ?? 1.1); y + h < top - .3; y += o.floor || 3.3) for (let i = 0; i < n; i++) { const u = a + L * (i + .5) / n, x = u * nz + nx * (d + .05), z = -u * nx + nz * (d + .05), put = (g, k) => g.rotateY(t).translate(x + nx * k, y + h / 2, z + nz * k); F.push(put(new THREE.BoxGeometry(w + .36, h + .36, .12), 0)); G.push(put(new THREE.BoxGeometry(w, h, .1), .06)); if (o.bars) { B.push(put(new THREE.BoxGeometry(.1, h, .06), .13)); B.push(put(new THREE.BoxGeometry(w, .1, .06), .13)); } } }
+    if (F.length) { this.add(F.concat(B), o.frame, { cast: false }); this.add(G, o.glass, { cast: false }); } return F.length;
   }
   /* a building from its outline with the city's own windows */
   tower(ring, h, o = {}) { const y = o.y ?? Math.min(...ring.map((p) => this.h(p[0], p[1]))) / this.world.EX, F = [], n = ring.length; for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + 1) % n]; F.push([0, [p[0], y - 2, p[1], q[0], y - 2, q[1], q[0], y + h, q[1], p[0], y + h, p[1]]]); } F.push([1, ring.flatMap((p) => [p[0], y + h, p[1]])]); let A = 0; for (let i = 0; i < n; i++) A += ring[i][0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * ring[i][1]; if (A < 0) for (let i = 0; i < n; i++) F[i][1] = [...F[i][1].slice(3, 6), ...F[i][1].slice(0, 3), ...F[i][1].slice(9, 12), ...F[i][1].slice(6, 9)]; return this.solid(F, o); }

@@ -2,7 +2,7 @@
    photograph draped over measured terrain, a normal map worked out from the heights, and real mountain shadows: a small pass marches from every point
    towards the sun over the height field, and all materials read the result. City races never load this. */
 import * as THREE from 'three';
-import { U } from './light.js?v=9200ad39';
+import { U } from './light.js?v=3e9f465a';
 const half = (H, mid) => { const o = new Uint16Array(H.length); for (let i = 0; i < o.length; i++) o[i] = THREE.DataUtils.toHalfFloat(H[i] - mid); return o; };
 export function heightTex(H, nx, nz, mid) { const t = new THREE.DataTexture(half(H, mid), nx, nz, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
 /* x and z of the normal in r and g, openness to the sky in b (valleys and gullies get less of it) */

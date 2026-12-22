@@ -5,21 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="../../media/shared/cl-mark.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./engine/base.css?v=c04b42f5">
-<link rel="stylesheet" href="./race.css?v=c04b42f5">
-<script>window.RV_DIST={"m": 42.195};window.RV_VERSION='c04b42f5';window.RV_F={};for(const f of ['city.webp','course_m.json','far_h.webp','far_s.webp','ground_s.webp','height.webp','landmarks.json','light_s.webp','trees.webp','world.json'])(RV_F[f]=fetch('./data/'+f+'?v=c04b42f5')).catch(()=>{});</script>
+<link rel="stylesheet" href="./engine/base.css?v=d474e87f">
+<link rel="stylesheet" href="./race.css?v=d474e87f">
+<script>window.RV_RETRY=()=>{try{const n=+sessionStorage.getItem('rv-retry')||0;if(n>1)return false;sessionStorage.setItem('rv-retry',n+1)}catch{return false}const u=[...new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(location.origin)&&/\.(js|css|json)(\?|$)/.test(n)))];setTimeout(()=>Promise.allSettled(u.map(n=>fetch(n,{cache:'reload'}))).then(()=>location.reload()),1500);return true}</script>
+<script>window.RV_DIST={"m": 42.195};window.RV_VERSION='d474e87f';window.RV_F={};for(const f of ['city.webp','course_m.json','far_h.webp','far_s.webp','ground_s.webp','height.webp','landmarks.json','light_s.webp','trees.webp','world.json'])(RV_F[f]=fetch('./data/'+f+'?v=d474e87f')).catch(()=>{});</script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
 <link rel="modulepreload" href="./vendor/three.module.min.js">
-<link rel="modulepreload" href="./engine/light.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/world.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/course.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/film.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/post.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/kit.js?v=c04b42f5">
-<link rel="modulepreload" href="./engine/ui.js?v=c04b42f5">
-<link rel="modulepreload" href="./race.js?v=c04b42f5">
+<link rel="modulepreload" href="./engine/light.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/world.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/course.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/film.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/post.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/kit.js?v=d474e87f">
+<link rel="modulepreload" href="./engine/ui.js?v=d474e87f">
+<link rel="modulepreload" href="./race.js?v=d474e87f">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/inter-tight-latin.woff2">
 <div id="stage"></div>
 <div id="labels"></div>
@@ -50,4 +51,4 @@
 <main id="track" aria-hidden="true"></main>
 <footer id="foot"><p data-t="legal"></p></footer>
 <div id="loading"><p data-t="loading"></p><div><i id="bar"></i></div></div>
-<script type="module" src="./engine/main.js?v=c04b42f5"></script>
+<script type="module" src="./engine/main.js?v=d474e87f" onerror="RV_RETRY()"></script>

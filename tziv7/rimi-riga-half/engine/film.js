@@ -1,6 +1,6 @@
 /* Engine 3, film: scroll position -> place on the course, camera pose, active beat, race clock.
    A pose is {x, y, z (what is looked at), az (from the target to the camera), el, dist, fov}: blending poses this way never cuts through buildings. */
-import { clamp, lerp, sstep } from './light.js?v=9200ad39';
+import { clamp, lerp, sstep } from './light.js?v=3e9f465a';
 const R = Math.PI / 180, wrap = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d; };
 export const mix = (a, b, t, raw) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), az: lerp(a.az, raw ? b.az : wrap(a.az, b.az), t), el: lerp(a.el, b.el, t), dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t)), fov: lerp(a.fov, b.fov, t) });
 export class Film {
@@ -54,7 +54,7 @@ export class Film {
       on = sstep(.06, .2, t) * (1 - sstep(.86, .97, t)); fb = b; foc = sstep(.04, .28, t) * (live(nx) ? 1 - sstep(.72, 1, t) : 1);
     } else {      // a chapter, or the end: both come from the last highlight or from the chapter before, over the roofs
       d = s.d1; const l = this.beats[this.beats.length - 1], pr = this.S[this.S.indexOf(s) - 1], from = pr.t === 'ch' ? this.chPose(pr.ch, 1, time) : this.shot(l.shot, l.shot.lock ? l.d : d, 1);
-      if (s.t === 'ch') { P = this.chPose(s.ch, t, time); const k = sstep(0, .2, t); if (k < 1) { const far = Math.hypot(P.x - from.x, P.z - from.z); P = mix(from, P, k); P.dist += far * .28 * Math.sin(Math.PI * k); } on = sstep(.05, .16, t) * (1 - sstep(.92, .99, t)); } else P = mix(from, this.overview(), sstep(.04, .8, t));
+      if (s.t === 'ch') { P = this.chPose(s.ch, t, time); const k = sstep(0, .2, t); if (k < 1) { const far = Math.hypot(P.x - from.x, P.z - from.z); P = mix(from, P, k); P.dist += far * .28 * Math.sin(Math.PI * k); } on = sstep(.05, .16, t) * (1 - sstep(.92, .99, t)); } else { const O = this.overview(), k = sstep(.04, .8, t); P = mix(from, O, k); if (Math.abs(O.dist - from.dist) > 1) { const w = clamp((P.dist - from.dist) / (O.dist - from.dist), 0, 1); for (const q of ['x', 'y', 'z']) P[q] = lerp(from[q], O[q], w); } }      // a straight zoom out: the aim moves in step with the distance, so the picture opens without sliding sideways
       if (pr.t !== 'ch') { fb = l; foc = 1 - sstep(0, s.t === 'ch' ? .2 : .66, t); }
     }
     return { P, d, b, on, s, t, fb, foc };
