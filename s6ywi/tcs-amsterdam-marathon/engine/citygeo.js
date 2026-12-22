@@ -1,6 +1,5 @@
 /* Engine 3: building geometry for one 500 m tile, from city.bin. Runs in workers (cityworker.js), or on the page if workers are not allowed. */
-import { ShapeUtils, Vector2 } from '../vendor/three.module.min.js';
-const THREE = { ShapeUtils, Vector2 };
+import { tri as clip } from './earcut.js?v=f9bd6bf0';
 const hs = (i) => { let x = (i + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function tileGeo(u16, i16, t, pal, EX, zones) {
       const ox = t.t[0] * 500 + 250, oz = t.t[1] * 500 + 250; let p = t.o, nv = 0;
@@ -17,7 +16,7 @@ export function tileGeo(u16, i16, t, pal, EX, zones) {
         const side = (x, z) => -(x - cx) * az + (z - cz) * ax, top = tent ? (x, z) => base + h + rh * Math.max(0, 1 - Math.abs(side(x, z)) / half) : () => base + h;
         const ring = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = X(i), z = Z(i), x1 = X(j), z1 = Z(j), pw = (u16[bits + (i >> 4)] >> (i & 15)) & 1; ring.push([x, z, pw]); if (tent) { const a = side(x, z), c = side(x1, z1); if (a * c < 0 && Math.abs(a) > .3 && Math.abs(c) > .3) { const f = a / (a - c); ring.push([x + (x1 - x) * f, z + (z1 - z) * f, pw]); } } }
         const rn = ring.length; for (let i = 0; i < rn; i++) { const [x, z, pw] = ring[i], [x1, z1] = ring[(i + 1) % rn], L = Math.hypot(x1 - x, z1 - z); if (L < .05) continue; const nx = (z1 - z) / L, nz = -(x1 - x) / L; if (!pw || tent) { const ya = top(x, z), yb = top(x1, z1), yl = pw ? base + h : y0, v0 = yl - base; if (!pw || ya > yl + .2 || yb > yl + .2) { const a = vtx(x, yl, z, nx, 0, nz, run, v0, s, wall), b1 = vtx(x1, yl, z1, nx, 0, nz, run + L, v0, s, wall), c1 = vtx(x1, yb, z1, nx, 0, nz, run + L, yb - base, s, wall), d1 = vtx(x, ya, z, nx, 0, nz, run, ya - base, s, wall); tri(a, c1, b1); tri(a, d1, c1); } } run += L; }
-        const rs = [s[0], st + 8, 0, s[3]], cap = (R, nx, ny, nz) => { let tr; try { tr = THREE.ShapeUtils.triangulateShape(R.map((v) => new THREE.Vector2(v[0], v[1])), []); } catch { return; } const o = nv; for (const v of R) vtx(v[0], top(v[0], v[1]), v[1], nx, ny, nz, 0, 0, rs, rc); for (const w of tr) tri(o + w[0], o + w[2], o + w[1]); };
+        const rs = [s[0], st + 8, 0, s[3]], cap = (R, nx, ny, nz) => { const tr = clip(R), o = nv; for (const v of R) vtx(v[0], top(v[0], v[1]), v[1], nx, ny, nz, 0, 0, rs, rc); for (const w of tr) tri(o + w[0], o + w[2], o + w[1]); };
         if (!tent) cap(ring, 0, 1, 0); else { const l = Math.hypot(rh, half), ny = half / l, k2 = rh / l; for (const sg of [1, -1]) { const R = []; for (let i = 0; i < rn; i++) { const a = ring[i], c = ring[(i + 1) % rn], da = side(a[0], a[1]) * sg, dc = side(c[0], c[1]) * sg; if (da >= -.31) R.push(a); if ((da > .31 && dc < -.31) || (da < -.31 && dc > .31)) { const f = da / (da - dc); R.push([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]); } } if (R.length > 2) cap(R, -az * sg * k2, ny, ax * sg * k2); } }
       }
   return nv ? { P: P.slice(0, nv * 4), N: N.slice(0, nv * 4), F: F.slice(0, nv * 2), S: S.slice(0, nv * 4), C: Co.slice(0, nv * 4), I: nv > 65535 ? I.slice(0, ni) : new Uint16Array(I.subarray(0, ni)), ox, oz } : null;

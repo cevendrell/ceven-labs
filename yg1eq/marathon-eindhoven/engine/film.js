@@ -1,6 +1,6 @@
 /* Engine 3, film: scroll position -> place on the course, camera pose, active beat, race clock.
    A pose is {x, y, z (what is looked at), az (from the target to the camera), el, dist, fov}: blending poses this way never cuts through buildings. */
-import { clamp, lerp, sstep } from './light.js';
+import { clamp, lerp, sstep } from './light.js?v=3b737929';
 const R = Math.PI / 180, wrap = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d; };
 export const mix = (a, b, t, raw) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), az: lerp(a.az, raw ? b.az : wrap(a.az, b.az), t), el: lerp(a.el, b.el, t), dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t)), fov: lerp(a.fov, b.fov, t) });
 export class Film {
@@ -24,17 +24,24 @@ export class Film {
     const f = { ...this.cfg.follow, ...(o || {}) }, c = this.c, p = c.soft(c.S, Math.min(c.len, d + f.ahead));
     return { x: p[0], z: p[1], y: this.w.h(p[0], p[1]) + 12, az: this.heading(d) + Math.PI + f.side * R, el: f.el * R, dist: f.dist, fov: f.fov };
   }
-  /* shot: { at:[x,z]|undefined (the place on the course), dy, az (compass degrees from the subject to the camera), el, dist, fov, sweep } */
-  shot(s, d, t) { const p = this.c.at(d), x = s.at ? s.at[0] : p.x, z = s.at ? s.at[1] : p.z, y = (s.at ? this.w.h(x, z) : p.y) + (s.dy || 0), e = t - .5, port = innerWidth / innerHeight < .8; return { x, y, z, az: (s.az - 90 + (s.sweep || 0) * e) * R, el: (s.el + (s.rise || 0) * e) * R, dist: s.dist * (1 - (s.push || 0) * e) * (port ? 1.14 : 1), fov: (s.fov || 36) * (port ? 1.24 : 1) }; }
-  /* the whole course from above: where the film ends and the map begins */
+  /* shot: { at:[x,z]|undefined (the place on the course), dy (above the ground) or y (above the sea: to look up at a summit), az (compass degrees from the subject to the camera), el, dist, fov, sweep } */
+  shot(s, d, t) { const p = this.c.at(d), x = s.at ? s.at[0] : p.x, z = s.at ? s.at[1] : p.z, y = s.y !== undefined ? s.y * this.w.EX : (s.at ? this.w.h(x, z) : p.y) + (s.dy || 0), e = t - .5, port = innerWidth / innerHeight < .8; return { x, y, z, az: (s.az - 90 + (s.sweep || 0) * e) * R, el: (s.el + (s.rise || 0) * e) * R, dist: s.dist * (1 - (s.push || 0) * e) * (port ? 1.14 : 1), fov: (s.fov || 36) * (port ? 1.24 : 1) }; }
   /* the whole course from above; on a narrow screen it centres the course above the controls and moves back until all of it fits */
   overview() {
     const o = this.cfg.overview, asp = innerWidth / innerHeight, T = Math.tan(18 * R); if (!this.box) { const B = [1e9, -1e9, 1e9, -1e9]; for (let d = 0; d <= this.c.len; d += 50) { const p = this.c.soft(this.c.S, d); B[0] = Math.min(B[0], p[0]); B[1] = Math.max(B[1], p[0]); B[2] = Math.min(B[2], p[1]); B[3] = Math.max(B[3], p[1]); } this.box = B; }
-    const [a, b, c, e] = this.box, up = Math.abs(o.az - 180) < 1 && asp < .8; let x = o.at[0], z = o.at[1], dist = o.dist; if (up) { dist = Math.max((b - a) / 2 * 1.1 / (T * asp), (e - c) / 2 * 1.06 / (T * .6)); x = (a + b) / 2; z = (c + e) / 2 + .2 * T * dist; }
+    if (o.fit !== false) return this.fit(o); const [a, b, c, e] = this.box, up = Math.abs(o.az - 180) < 1 && asp < .8; let x = o.at[0], z = o.at[1], dist = o.dist; if (up) { dist = Math.max((b - a) / 2 * 1.1 / (T * asp), (e - c) / 2 * 1.06 / (T * .6)); x = (a + b) / 2; z = (c + e) / 2 + .2 * T * dist; }
     return { x, z, y: this.w.h(x, z), az: (o.az - 90) * R, el: o.el * R, dist, fov: 36 };
   }
+  /* from any direction, back until the whole course is in view with room for the controls (overview.fit: false = the fixed place and distance) */
+  fit(o) {
+    const asp = innerWidth / innerHeight, port = asp < .8, az = (o.az - 90) * R, el = (port ? o.elPort || o.el : o.el) * R, ty = Math.tan(18 * R), tx = ty * asp, F = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)], rx = [Math.sin(az), 0, -Math.cos(az)], up = [-Math.cos(az) * Math.sin(el), Math.cos(el), -Math.sin(az) * Math.sin(el)], Q = []; for (let d = 0; d <= this.c.len; d += 150) { const p = this.c.at(d, {}); Q.push([p.x, p.y, p.z]); }
+    let C = [o.at[0], this.w.h(...o.at), o.at[1]], dist = 9000; const top = 1 - (port ? .34 : .28), bot = 1 - (port ? .50 : .36), side = port ? .82 : .66;
+    for (let k = 0; k < 40; k++) { const B = [9, -9, 9, -9]; for (const p of Q) { const v = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], z = Math.max(500, dist - (v[0] * F[0] + v[1] * F[1] + v[2] * F[2])), x = (v[0] * rx[0] + v[2] * rx[2]) / z / tx, y = (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / z / ty; B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], y); B[3] = Math.max(B[3], y); }
+      const s = Math.max((B[1] - B[0]) / (2 * side), (B[3] - B[2]) / (top + bot)), mx = (B[0] + B[1]) / 2 * tx * dist, my = ((B[2] + B[3]) / 2 - (top - bot) / 2) * ty * dist; for (let i = 0; i < 3; i++) C[i] += (rx[i] * mx + up[i] * my) * .7; dist *= 1 + clamp(s - 1, -.4, 1) * .6; }
+    const h = (this.w.h(C[0], C[2]) - C[1]) / Math.sin(el); return { x: C[0] + F[0] * h, y: C[1] + F[1] * h, z: C[2] + F[2] * h, az, el, dist: dist - h, fov: 36 };
+  }
   pose(u, time) {
-    const { s, t } = this.at(u), hero = (k) => this.shot({ ...this.cfg.hero, sweep: 0 }, 0, .5 + k); let P, d = 0, b = null, on = 0;
+    const { s, t } = this.at(u), hero = (k) => this.shot({ ...this.cfg.hero, sweep: 0 }, 0, .5 + k); let P, d = 0, b = null, on = 0, foc = 0, fb = null;
     if (s.t === 'hero') { P = hero(0); P.az += Math.sin(time * .05) * .05; const f = this.S[1], q = f.t === 'beat' ? this.shot(f.b.shot, f.d0, 0) : this.follow(0); P = mix(P, q, sstep(.35, 1, t) * .5); on = 0; }
     else if (s.t === 'go') { d = lerp(s.d0, s.d1, t); P = this.follow(d, s.b?.via); }
     else if (s.t === 'beat') {
@@ -43,9 +50,9 @@ export class Film {
       const sh = (q) => this.shot(q.b.shot, q.b.shot.lock ? q.b.d : q === s ? s.d0 : q.d1, q === s ? 0 : 1), from = pr.t === 'go' ? this.follow(s.d0, b.via) : pr.t === 'hero' ? hero(0) : sh(pr), z0 = this.shot(b.shot, b.shot.lock ? b.d : s.d0, 0).az, turn = wrap(from.az, z0) - z0; P.az += turn;
       if (t < .32) { const k = sstep(0, .32, t); if (pr.t === 'go') P = mix(this.follow(d, b.via), P, k, true); else P = mix(from, P, .5 + .5 * k, true); }
       if (t > .74 && nx && nx.t !== 'end') { const k = sstep(.74, 1, t), z1 = this.shot(b.shot, b.shot.lock ? b.d : s.d1, 1).az + turn, to = nx.t === 'go' ? this.follow(s.d1, nx.b?.via) : this.shot(nx.b.shot, nx.b.shot.lock ? nx.b.d : nx.d0, 0), back = wrap(z1, to.az) - to.az, a = nx.t === 'go' ? this.follow(d, nx.b?.via) : to; a.az += back; P = mix(P, a, nx.t === 'go' ? k : k * .5, true); }
-      on = sstep(.06, .2, t) * (1 - sstep(.86, .97, t));
-    } else { d = s.d1; const l = this.beats[this.beats.length - 1]; P = mix(this.shot(l.shot, l.shot.lock ? l.d : d, 1), this.overview(), sstep(.04, .8, t)); }
-    return { P, d, b, on, s, t };
+      on = sstep(.06, .2, t) * (1 - sstep(.86, .97, t)); fb = b; foc = sstep(.04, .28, t) * (nx && nx.t !== 'end' ? 1 - sstep(.72, 1, t) : 1);
+    } else { d = s.d1; const l = this.beats[this.beats.length - 1]; P = mix(this.shot(l.shot, l.shot.lock ? l.d : d, 1), this.overview(), sstep(.04, .8, t)); fb = l; foc = 1 - sstep(0, .66, t); }
+    return { P, d, b, on, s, t, fb, foc };
   }
   clock(d) { const T = this.cfg.time; return T.start + (typeof T.run === 'object' ? T.run[this.c.key] : T.run) * 1000 * (d / this.c.len); }          // UTC ms for a runner at even pace
 }

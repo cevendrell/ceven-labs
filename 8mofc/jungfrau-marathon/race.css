@@ -4,5 +4,5 @@
 h1, .beat h2, #foot h2, #foot h3 { text-transform: uppercase; } h1 { font-weight: 800; font-size: clamp(2.9rem, min(7.6vw, 13.5vh), 7.4rem); line-height: .96; letter-spacing: -.02em; } h1 span + span { font-weight: 300; letter-spacing: -.01em; }
 .beat h2 { font-weight: 300; font-size: clamp(1.6rem, 2.45vw, 2.45rem); line-height: 1.06; } #foot h2 { font-weight: 300; } .dist, .beat .km { color: #fff; font-weight: 800; } .beat .km { display: table; background: var(--acc); padding: .1em .22em .13em; font-size: clamp(1.9rem, 3vw, 3rem); }
 .read { font-weight: 700; } #stops em { color: #ff8c94; } #stops .now em { color: #fff; } #prof .l.on { stroke: #ff3b4c; }
-.mark { width: 134px; height: 74px; margin: -18px auto -14px 0; background: #fff url(./img/logo.webp) center 60%/86% auto no-repeat; }
-@media (max-width: 860px) { h1 { font-size: 13.6vw; } .mark { width: 100px; height: 56px; margin: -12px auto -8px 0; } .beat h2 { font-size: 1.35rem; } }
+.mark { width: 108px; height: 57px; margin-top: -8px; margin-bottom: -10px; padding: 0; background: url(./img/logo.webp) left center/contain no-repeat; filter: drop-shadow(0 1px 5px rgba(14,23,36,.55)); }     /* their logo without a box, its black letters in white */
+@media (max-width: 860px) { h1 { font-size: 13.6vw; } .mark { width: 88px; height: 46px; margin-top: -8px; margin-bottom: -8px; } .beat h2 { font-size: 1.35rem; } }

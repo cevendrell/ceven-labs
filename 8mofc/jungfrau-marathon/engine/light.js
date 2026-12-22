@@ -5,7 +5,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) 
 const col = (h) => new THREE.Color(h);
 export const U = {            // uniforms shared by every material
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunGlow: { value: col('#000') }, uZen: { value: col('#5a92cf') }, uHor: { value: col('#d4e3ee') }, uFog: { value: 2e-5 }, uMist: { value: 0 }, uMistH: { value: 60 }, uBase: { value: 0 },
-  uNight: { value: 0 }, uLampK: { value: 0 }, uTime: { value: 0 }, uStars: { value: 0 }, uFocus: { value: new THREE.Vector4(0, 0, 1, 0) }, uFocId: { value: 0 }, uFocB: { value: -1 }, uMute: { value: new THREE.Vector4(.5, .5, .5, .3) }, uMuteD: { value: .7 }, uTint: { value: 0 }, uT0: { value: col('#000') }, uT1: { value: col('#888') }, uT2: { value: col('#fff') }, uFlat: { value: 0 },
+  uNight: { value: 0 }, uLampK: { value: 0 }, uTime: { value: 0 }, uStars: { value: 0 }, uFocus: { value: new THREE.Vector4(0, 0, 1, 0) }, uFocId: { value: 0 }, uFocB: { value: -1 }, uMute: { value: new THREE.Vector4(.5, .5, .5, .3) }, uMuteD: { value: .7 }, uTint: { value: 0 }, uDuo: { value: 0 }, uT0: { value: col('#000') }, uT1: { value: col('#888') }, uT2: { value: col('#fff') }, uFlat: { value: 0 },
   uMask: { value: null }, uLight: { value: null }, uFar: { value: null }, uWin: { value: new THREE.Vector4(0, 0, 1, 1) }, uFarR: { value: 17000 },
   uPhoto: { value: null }, uPhotoF: { value: null }, uNrm: { value: null }, uNrmF: { value: null }, uSunW: { value: null }, uSunF: { value: null },      // landscapes (land.js)
 };
@@ -29,12 +29,12 @@ const KEYS = [
   [25, 5.0, '#fff2de', 1.85, '#c0d8f0', '#988c78', '#4f8fd6', '#dce8f0', '#2c2618', 2.5, 0, 1.0],
   [60, 5.3, '#fffaf0', 1.9, '#c8def4', '#a09482', '#3f80cc', '#d2e4f1', '#1a1812', 2.1, 0, .96],
 ].map((k) => k.map((v) => (typeof v === 'string' ? col(v) : v)));
-/* the look: 'real' (the city as it is), 'tint' (real light, colours pulled towards the brand) or 'model' (a clean model in the brand's colours,
+/* the look: 'real' (the city as it is), 'tint' (real light; at a highlight everything else turns into the brand's colour; k > 0 pulls the whole city towards it too) or 'model' (a clean model in the brand's colours,
    on the page's own background). look: { kind, tint: { k, dark, mid, light }, bg, wall, roof, sun: { el, az, k, sky }, haze, mute: { color, mix, dim } } */
 export let LOOK_ = { kind: 'real' };
 export function setLook(l = {}) {
   LOOK_ = { kind: 'real', ...l }; const m = { ...(LOOK_.kind === 'model' ? { color: LOOK_.bg, mix: .55, dim: .92 } : { color: '#9aa0a8', mix: .22, dim: .84 }), ...l.mute }, c = col(m.color); U.uMute.value.set(c.r, c.g, c.b, m.mix); U.uMuteD.value = m.dim;
-  U.uFlat.value = LOOK_.kind === 'model' ? 1 : 0; if (LOOK_.kind === 'tint') { const t = l.tint; U.uTint.value = t.k; U.uT0.value.set(t.dark); U.uT1.value.set(t.mid); U.uT2.value.set(t.light); }
+  U.uFlat.value = LOOK_.kind === 'model' ? 1 : 0; if (LOOK_.kind === 'tint') { const t = l.tint; U.uTint.value = t.k || 0; U.uDuo.value = 1; U.uT0.value.set(t.dark); U.uT1.value.set(t.mid); U.uT2.value.set(t.light); }
 }
 const duo = (c, k) => { const l = c.r * .2126 + c.g * .7152 + c.b * .0722, t = 1 - Math.exp(-l * 1.5), a = t < .5 ? U.uT0.value.clone().lerp(U.uT1.value, t * 2) : U.uT1.value.clone().lerp(U.uT2.value, t * 2 - 1); return c.lerp(a, k); };
 export const state = { el: 40, az: 180, exposure: 1, night: 0 };
@@ -85,7 +85,7 @@ uniform vec3 uSunDir, uSunGlow, uZen, uHor;
 vec3 skyCol(vec3 d){ float h = max(d.y, 0.0), s = max(dot(d, uSunDir), 0.0); vec3 c = mix(uHor, uZen, pow(smoothstep(-.02, .34, h), .66));
   return c + uSunGlow * (pow(s, 6.0) * .32 + pow(s, 48.0) * .9) * exp(-h * 2.2); }`;
 export const ATM = SKY + `
-uniform float uFog, uMist, uMistH, uBase, uNight, uLampK, uTime, uFarR; uniform sampler2D uMask, uLight, uFar; uniform vec4 uWin, uFocus, uMute; uniform vec3 uT0, uT1, uT2; uniform float uTint, uMuteD, uFocId, uFocB, uFid;
+uniform float uFog, uMist, uMistH, uBase, uNight, uLampK, uTime, uFarR; uniform sampler2D uMask, uLight, uFar; uniform vec4 uWin, uFocus, uMute; uniform vec3 uT0, uT1, uT2; uniform float uTint, uDuo, uMuteD, uFocId, uFocB, uFid;
 varying vec3 vW;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.0), f.x), f.y); }
@@ -96,7 +96,7 @@ vec3 atm(vec3 c, vec3 w){ vec3 v = w - cameraPosition; float L = length(v); vec3
 /* the look and the highlight: colours pulled towards the brand; while the camera stops at a place, everything that is not that place goes quiet */
 vec3 grade(vec3 c, vec3 w){ float me = step(.5, uFid), l = dot(c, vec3(.2126, .7152, .0722)), far = 1.0 - smoothstep(4000.0, 20000.0, distance(w, cameraPosition));      // far away the air wins, so the ground still meets the sky
   if (uTint > 0.0) { float t = 1.0 - exp(-l * 1.5); vec3 d = t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0); c = mix(c, d, uTint * far * (1.0 - .82 * me)); }
-  if (uFocus.w > .001) { float keep = max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uTint > 0.0) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep)); }
+  if (uFocus.w > .001) { float keep = max(max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)), step(98.5, uFid)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uDuo > .5) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep)); }
   return c; }
 vec2 lampAt(vec2 p){ vec2 g = (p - uWin.xy) / uWin.zw; vec3 l = texture2D(uLight, g).rgb; float e = step(0.0, g.x) * step(g.x, 1.0) * step(0.0, g.y) * step(g.y, 1.0); return vec2(pow(l.r, 1.4) * 1.5 * e, l.b); }
 vec3 lampCol(float main){ return mix(vec3(1.0, .56, .24), vec3(1.0, .80, .58), main); }`;
@@ -105,6 +105,7 @@ float sunV(vec2 p){ vec2 g = (p - uWin.xy) / uWin.zw, e = min(g, 1.0 - g); float
 `;
 const WP = `\n vec4 wP = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n wP = instanceMatrix * wP;\n #endif\n vW = (modelMatrix * wP).xyz;\n`;
 /* a Lambert material with the shared air in it. o: { head, vhead, vert, color, emit, uniforms, night } as GLSL snippets */
+const hash = (s = '') => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + '_' + h; };
 export function mat(params, o = {}) {
   const m = new THREE.MeshLambertMaterial(params);
   m.onBeforeCompile = (s) => {
@@ -115,5 +116,5 @@ export function mat(params, o = {}) {
     if (o.normal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.normal);
     if (LAND) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= sunV(vW.xz);');
   };
-  m.customProgramCacheKey = () => (o.key || '') + (o.color || '').length + (o.emit || '').length + (o.vert || '').length + (LAND ? 'L' : ''); return m;
+  m.customProgramCacheKey = () => (o.key || '') + hash(o.color)  + (o.emit || '').length + (o.vert || '').length + (LAND ? 'L' : ''); return m;
 }

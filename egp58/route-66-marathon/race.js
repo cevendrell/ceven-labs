@@ -8,15 +8,16 @@ export default {
   key: 'tul', lat: LAT, lon: LON, exaggeration: 1.3, haze: .8, units: 'mi',
   look: { kind: 'model', own: 1, windows: '#7f8fa3', bg: '#9fd0dc', wall: '#ecd3a4', roof: '#d9c199', sun: { el: 34, az: 128, k: 3.0, sky: 1.35 }, haze: 2.6 },
   courses: { m: { name: 'Marathon' }, h: { name: 'Half' } },
-  time: { zone: 'America/Chicago', h12: true, start: Date.UTC(2027, 10, 21, 14, 0), run: { m: 4 * 3600, h: 2 * 3600 }, hero: Date.UTC(2027, 10, 21, 14, 0), explore: Date.UTC(2027, 10, 21, 17, 0), end: Date.UTC(2027, 10, 21, 18, 0) },
-  course: { line: '#d3252a', edge: '#ffffff', ahead: '#b51d22', width: 6.6, arrow: { fill: '#d3252a', edge: '#ffffff' } },
+  time: { zone: 'America/Chicago', h12: true, start: Date.UTC(2027, 10, 21, 14, 0), run: { m: 4 * 3600, h: 2 * 3600 }, hero: Date.UTC(2027, 10, 21, 14, 0), explore: Date.UTC(2027, 10, 21, 17, 0) },
+  course: { line: '#d3252a', edge: '#ffffff', ahead: '#b51d22', width: 6.6 },
+  arch: { color: '#0d5ba3', top: '#ffd257' },
   ground: { land: '#e3c68f', yard: '#dfc08a', road: '#f3e2bb', main: '#f8eccd', lawn: '#a9bd84', field: '#d3c08a', wood: '#8fae7d', water: '#3f9db3', town: '#dcbd87' }, beyond: '#d6bf8d',
   trees: ['#6f9a72', '#7fa877', '#5f8d72', '#94ad6c', '#c08a4a'],
   profile: { dec: 0, pad: 4, min: 0 },
   follow: { dist: 820, el: 30, fov: 36, ahead: 70, side: 14 },
   hero: { at: P(36.1475, -95.9905), az: 212, el: 21, dist: 3300, fov: 32 }, overview: { at: P(36.129, -95.974), az: 180, el: 74, dist: 15500 },
   beats: [
-    { km: 0, name: 'Tenth Street', short: 'Start', crawl: 60, hold: 1.2, shot: { az: 205, el: 20, dist: 620, dy: 14, sweep: 30, lock: true },
+    { km: 0, name: 'Tenth Street', short: 'Start', crawl: 60, hold: 1.2, shot: { az: 205, el: 18, dist: 380, dy: 10, sweep: 30, lock: true },
       text: 'Downtown Tulsa. Since 2026 the race starts on the old road itself: the yellow line on this map is historic Route 66.', fact: ['8:00 AM', 'was the start in 2026, for every Sunday distance.'] },
     { focus: 'church', near: P(36.1443, -95.9837), k: both(.3, 1.1), name: 'Boston Avenue Church', crawl: 120, hold: 1.4, shot: { at: [CHURCH[0] - 20, CHURCH[1]], az: 152, el: 15, dist: 300, dy: 26, sweep: 40 },
       text: 'Tulsa’s Art Deco landmark stands right beside the first mile. It was finished in 1929 and is a National Historic Landmark.', fact: ['225 feet', 'is the height of the tower.'] },
@@ -38,21 +39,15 @@ export default {
       text: 'A turn through the University of Tulsa campus, next to Chapman Stadium. Five miles to go.' },
     { only: 'm', focus: 'center', near: P(36.1557, -95.9907), k: [40, 42.1], name: 'Center of the Universe', crawl: 130, hold: 1.4, shot: { at: CENTER, az: 112, el: 27, dist: 230, dy: 10, sweep: 40, lock: true },
       text: 'Stand in the circle, say something, and only you hear the echo. Runners can take the detour and go home with a coin for it.', fact: ['26.5 miles', 'is the marathon with the detour: 0.3 miles extra, just before the finish.'] },
-    { km: { m: 42.195, h: 21.0975 }, name: 'Finish at Guthrie Green', short: 'Finish', pin: false, crawl: 150, hold: 1.4, shot: { at: P(36.1587, -95.9938), az: 352, el: 21, dist: 640, dy: 10, sweep: 26, lock: true },
+    { km: { m: 42.195, h: 21.0975 }, name: 'Finish at Guthrie Green', short: 'Finish', pin: false, crawl: 150, hold: 1.4, shot: { at: P(36.1587, -95.9938), az: 352, el: 20, dist: 430, dy: 8, sweep: 26, lock: true },
       text: 'The last turn is onto Cameron Street in the Arts District, with the park on one side and the skyline behind.', fact: ['16:30 a mile', 'is the pace the course stays open for.'] },
   ],
   places: [{ name: 'Downtown', at: TOWN, up: 160 }, { name: 'BOK Center', at: P(36.1528, -95.9963), up: 40 }, { name: 'Arkansas River', at: P(36.1235, -95.9905) }, { name: 'Swan Lake', at: P(36.1359, -95.969) }, { name: 'Maple Ridge', at: P(36.1335, -95.9812) }, { name: 'University of Tulsa', at: P(36.1520, -95.9460), up: 30 }, { name: 'Greenwood', at: P(36.1612, -95.9862) }, { name: 'Pearl District', at: P(36.1500, -95.9745) }],
   text: {
-    en: { title: 'Route 66 Marathon in 3D', mark: 'Route 66\nMarathon', sketch: 'Concept sketch', film: 'Course', map: 'Map', h1: 'Route 66\nMarathon', sub: 'Tulsa from downtown to the river and back, on a scale model of the whole city. Red is your race. Yellow is Route\u00a066.', facts: ['Tulsa, November 2027', 'Start 10th Street, finish Guthrie Green'], go: 'Run the course', start: 'Start', about: 'What is measured, what is not', hint: 'Drag to move, scroll to zoom, right mouse button to turn', hintTouch: 'Drag to move, pinch to zoom and turn', loading: 'Building Tulsa', fail: 'The map could not load. Refresh the page.', play: 'Play', pause: 'Pause', speed: 'Speed', race: 'Distance', lang: 'Language', north: 'North up', zin: 'Zoom in', zout: 'Zoom out', profile: 'Elevation profile and timeline',
-      aboutP: 'This is a sketch on real data. Below: what is measured, what is derived, and what is only there for atmosphere.', legal: 'Concept sketch by Ceven Labs. Not an official product of the Route 66 Marathon; not to be used or shared without agreement. The 2027 course and date are not published yet and may differ, see route66marathon.com. Elevation and laser survey: U.S. Geological Survey, 3D Elevation Program. Building outlines: USA Structures, FEMA and Oak Ridge National Laboratory (CC BY 4.0), and © OpenStreetMap contributors. Streets, water and the Route 66 alignment: © OpenStreetMap contributors.' },
+    en: { title: 'Route 66 Marathon in 3D', mark: 'Route 66\nMarathon', sketch: 'Concept sketch', film: 'Course', map: 'Map', h1: 'Route 66\nMarathon', sub: 'Tulsa from downtown to the river and back, on a scale model of the whole city. Red is your race. Yellow is Route\u00a066.', facts: ['Tulsa, November 2027', 'Start 10th Street, finish Guthrie Green'], go: 'Run the course', start: 'Start', loading: 'Building Tulsa', fail: 'The map could not load. Refresh the page.', play: 'Play', pause: 'Pause', speed: 'Speed', race: 'Distance', lang: 'Language', north: 'North up', zin: 'Zoom in', zout: 'Zoom out', profile: 'Elevation profile and timeline', legal: 'Concept sketch by Ceven Labs. Not an official product of the Route 66 Marathon; not to be used or shared without agreement. The 2027 course and date are not published yet and may differ, see route66marathon.com. Elevation and laser survey: U.S. Geological Survey, 3D Elevation Program. Building outlines: USA Structures, FEMA and Oak Ridge National Laboratory (CC BY 4.0), and © OpenStreetMap contributors. Streets, water and the Route 66 alignment: © OpenStreetMap contributors.' },
   },
-  sources: [
-    { kind: 'real', title: 'Measured', items: ['The height of the buildings along the course, down to the setbacks of the downtown towers: a USGS laser survey of 2016.', 'The ground and about 45,000 trees, from the same survey.', 'Where Route 66 ran between 1932 and 1972, as mapped by OpenStreetMap.'] },
-    { kind: 'model', title: 'Derived', items: ['The course: drawn street by street from the course map the race published for 2026, not from a GPS file.', 'The clock: an even four-hour marathon or two-hour half from 8:00 AM, the 2026 start time.', 'Boston Avenue Church, the Meadow Gold sign, the old bridge, Chapman Stadium and Center of the Universe are modeled by hand. Buildings put up after 2016 have estimated heights.'] },
-    { kind: 'free', title: 'Atmosphere', items: ['The colors and the light: a scale model in the colors of an old Route 66 postcard, with the elevation drawn 1.3 times too high.'] },
-  ],
   async models(k, { THREE }) {
-    const L = await (await fetch('./data/landmarks.json')).json(), D = L.bridges, EX = 1.3, H = (x, z) => k.h(x, z);
+    const L = await k.json('landmarks.json'), D = L.bridges, EX = 1.3, H = (x, z) => k.h(x, z);
     k.road(L.r66, { color: '#f7b916', stripe: '#fff4d2', width: 7.4, minPx: 2 });
     const COL = { cream: '#f0dcb2', buff: '#e0b57f', terra: '#c4714c', teal: '#3f9ea6', steel: '#a9c6cf', blue: '#0d5ba3', stone: '#e7d3ab', dark: '#6b4a3a' }, made = {}, c_ = (n) => made[(k.fid || 0) + n] ||= k.mat({ color: COL[n] });      // one material per colour and highlight, so a highlight keeps its colours while the city goes quiet
     // ── bridges over the Arkansas: Southwest Boulevard (the course), the old eighteen-arch bridge beside it, the river path and the interstate

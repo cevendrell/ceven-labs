@@ -1,19 +1,28 @@
 /* Engine 3, world: the ground (one mesh, one shader), the country round it, the buildings, the trees and the traffic. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js';
+import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js?v=f6e2fdc5';
 let EXT = 'png'; const PLAIN = () => LOOK_.kind === 'model';
 const V = () => (window.RV_VERSION ? '?v=' + window.RV_VERSION : '');
-const json = (u) => fetch(u + V()).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-async function pixels(u) { const b = await createImageBitmap(await (await fetch(u + V())).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); }
-async function bytes(u, n) { const p = (await pixels(u)).data, o = new Uint8Array(n + (n & 1)); for (let i = 0, j = 0; j < n; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; } return o.buffer; }
+/* the page starts every download before the code has loaded (index.html, RV_F); here they are only picked up */
+const grab = (u) => { const n = u.replace('./data/', ''), f = window.RV_F?.[n]; if (f) { delete window.RV_F[n]; return f; } return fetch(u + V()); };
+export const json = (u) => grab(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+async function pixels(u) { const b = await createImageBitmap(await (await grab(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); }
+async function bytes(u, n, gray) { const p = (await pixels(u)).data, o = new Uint8Array(n + (n & 1)); if (gray) { for (let j = 0; j < n; j++) o[j] = p[j * 4]; return o.buffer; } for (let i = 0, j = 0; j < n; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; } return o.buffer; }
 async function texture(u, max, aniso) {
-  let b = await createImageBitmap(await (await fetch(u + V())).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = Math.min(1, max / Math.max(b.width, b.height));
+  let b = await createImageBitmap(await (await grab(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = Math.min(1, max / Math.max(b.width, b.height));
   if (k < 1) b = await createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' });
   const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
+/* a file that is bytes in a picture's clothes */
+export async function raw(n) { const p = (await pixels('./data/' + n)).data, o = new Uint8Array(p.length / 4); for (let i = 0; i < o.length; i++) o[i] = p[i * 4]; return o; }
+/* city data as pack.py leaves it (each field on its own, corners as steps from the one before): less than half the download; back to the plain layout here */
+function unpack(buf, W) {
+  const s = new Uint8Array(buf), nB = W.tiles.reduce((a, t) => a + t[2], 0), H = []; let o = 0; const plane = (n) => { const a = new Uint16Array(n); for (let i = 0; i < n; i++) a[i] = s[o + i] | (s[o + n + i] << 8); o += 2 * n; return a; }; for (let j = 0; j < 8; j++) H.push(plane(nB));
+  let nV = 0, nb = 0; for (let i = 0; i < nB; i++) { nV += H[0][i]; nb += (H[0][i] + 15) >> 4; } const bits = new Uint16Array(nb); for (let i = 0; i < nb; i++) bits[i] = s[o + 2 * i] | (s[o + 2 * i + 1] << 8); o += 2 * nb; const X = plane(nV), Z = plane(nV), u = new Uint16Array(nB * 8 + nb + 2 * nV), un = (v) => (v >> 1) ^ -(v & 1);
+  let p = 0, b = 0, q = 0, w = 0; for (const t of W.tiles) { let fx = 0, fz = 0; for (let k = 0; k < t[2]; k++, b++) { const n = H[0][b]; for (let j = 0; j < 8; j++) u[p++] = H[j][b]; for (let j = 0; j < (n + 15) >> 4; j++) u[p++] = bits[w++]; let x = fx, z = fz; for (let j = 0; j < n; j++, q++) { x += un(X[q]); z += un(Z[q]); u[p++] = x; u[p++] = z; if (!j) { fx = x; fz = z; } } } } return u.buffer;
+}
 export async function load(courses) {
-  const W = await json('./data/world.json'); EXT = W.ext || 'png'; const [h, fh] = await Promise.all([pixels(`./data/height.${EXT}`), pixels(`./data/far_h.${EXT}`)]); W.C = {};
-  await Promise.all(courses.map(async (k) => { W.C[k] = await json(`./data/course_${k}.json`); }));
+  const W = await json('./data/world.json'); EXT = W.ext || 'png'; W.C = {}; const [h, fh] = await Promise.all([pixels(`./data/height.${EXT}`), pixels(`./data/far_h.${EXT}`), ...courses.map(async (k) => { W.C[k] = await json(`./data/course_${k}.json`); })]);
   const un = (d) => { const o = new Float32Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = ((d.data[i * 4] << 8) + d.data[i * 4 + 1] - 3000) / 10; return o; };
   W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js'); } return W;
 }
@@ -23,9 +32,14 @@ export class World {
     U.uWin.value.set(W.win[0], W.win[2], W.win[1] - W.win[0], W.win[3] - W.win[2]); U.uFarR.value = W.far;
   }
   h(x, z) { const { W } = this, s = W.step, a = clamp((x - W.win[0]) / s, 0, W.nx - 1.001), b = clamp((z - W.win[2]) / s, 0, W.nz - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, H = W.H, k = j * W.nx + i; return this.EX * ((H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W.nx] * (1 - f) + H[k + W.nx + 1] * f) * g); }
+  /* the small pictures open the page; on a computer the sharp ones replace them a moment later (sharpen) */
   async textures() {
-    const m = this.mobile; [U.uMask.value, U.uLight.value, U.uFar.value] = await Promise.all([texture(`./data/ground.${EXT}`, m ? 2048 : 4096, this.aniso), texture(`./data/light.${EXT}`, m ? 1024 : 2048, this.aniso), texture(`./data/far.${EXT}`, m ? 1024 : 2048, this.aniso)]);
-    if (this.W.photo) { const W = this.W, l = W.land; [U.uPhoto.value, U.uPhotoF.value] = await Promise.all([texture(`./data/${m ? 'photo_s' : 'photo'}.${EXT}`, m ? 3072 : 8192, this.aniso), texture(`./data/photo_far.${EXT}`, m ? 1024 : 3072, this.aniso)]); U.uNrm.value = l.normalTex(W.H, W.nx, W.nz, W.step, this.EX, this.aniso); U.uNrmF.value = l.normalTex(W.FH, W.far_n, W.far_n, 2 * W.far / (W.far_n - 1), this.EX, this.aniso); this.sunmap = new l.SunMap(W, this.EX, m); }
+    const q = this.W.small ? '_s' : ''; [U.uMask.value, U.uLight.value, U.uFar.value] = await Promise.all(['ground', 'light', 'far'].map((n) => texture(`./data/${n}${q}.${EXT}`, 4096, this.aniso)));
+    if (this.W.photo) { const W = this.W, l = W.land; [U.uPhoto.value, U.uPhotoF.value] = await Promise.all([texture(`./data/photo_s.${EXT}`, 3072, this.aniso), texture(`./data/photo_far${q}.${EXT}`, 3072, this.aniso)]); U.uNrm.value = l.normalTex(W.H, W.nx, W.nz, W.step, this.EX, this.aniso); U.uNrmF.value = l.normalTex(W.FH, W.far_n, W.far_n, 2 * W.far / (W.far_n - 1), this.EX, this.aniso); this.sunmap = new l.SunMap(W, this.EX, this.mobile); }
+  }
+  async sharpen() {
+    if (this.mobile || !this.W.small) return; const T = [['uMask', 'ground', 4096], ['uLight', 'light', 2048], ['uFar', 'far', 2048]]; if (this.W.photo) T.push(['uPhoto', 'photo', 8192], ['uPhotoF', 'photo_far', 3072]);
+    for (const [u, n, max] of T) { try { const t = await texture(`./data/${n}.${EXT}`, max, this.aniso), old = U[u].value; U[u].value = t; old?.dispose(); await new Promise((r) => setTimeout(r, 120)); } catch (e) { console.warn('kept the small picture', n, e); } }
   }
   /* ── ground ── */
   ground() {
@@ -75,8 +89,8 @@ export class World {
   }
   /* ── buildings ── */
   facade(o = {}) {
-    if (PLAIN()) return mat({ color: '#fff' }, { key: 'plain' + (o.own ? 1 : 0), fid: o.fid, uniforms: { cMW: { value: new THREE.Color(LOOK_.wall) }, cMR: { value: new THREE.Color(LOOK_.roof || LOOK_.wall) } }, vhead: 'attribute vec2 aF; attribute vec4 aS, aC; varying vec2 vF; varying vec4 vS; varying vec3 vC;\n', vert: 'vF = aF * .1; vS = aS; vC = aC.rgb;',
-      head: 'varying vec2 vF; varying vec4 vS; varying vec3 vC; uniform vec3 cMW, cMR;', color: `{ bool roof = vS.y > 7.5; vec3 c = ${o.own ? 'vC * vC' : '(roof ? cMR : cMW) * (.95 + .08 * vS.x / 255.0)'}; if (!roof) c *= mix(.84, 1.0, smoothstep(0.0, 16.0, vF.y)); ${o.own ? 'if (!roof) { float a = fwidth(vF.y) / 3.4; c *= 1.0 - .12 * (1.0 - smoothstep(.06, .06 + a * 1.5, abs(fract(vF.y / 3.4) - .5))) * (1.0 - smoothstep(.15, .5, a)); }' : ''} diffuseColor.rgb = c; }` });
+    if (PLAIN()) { const own = o.own || LOOK_.own, deco = LOOK_.windows; return mat({ color: '#fff' }, { key: 'plain' + (own ? 1 : 0) + (deco ? 'w' : ''), fid: o.fid, uniforms: { cWin: { value: new THREE.Color(LOOK_.windows || '#fff') }, cMW: { value: new THREE.Color(LOOK_.wall) }, cMR: { value: new THREE.Color(LOOK_.roof || LOOK_.wall) }, cRf: { value: Array.from({ length: 6 }, (_, i) => new THREE.Color(LOOK_.roofs?.[i] || LOOK_.roof || LOOK_.wall)) } }, vhead: 'attribute vec2 aF; attribute vec4 aS, aC; varying vec2 vF; varying vec4 vS; varying vec3 vC;\n', vert: 'vF = aF * .1; vS = aS; vC = aC.rgb;',
+      head: 'varying vec2 vF; varying vec4 vS; varying vec3 vC; uniform vec3 cMW, cMR, cWin, cRf[6];', color: `{ bool roof = vS.y > 7.5; vec3 c = ${own ? 'vC * vC' : '(roof ? cMR : cMW) * (.95 + .08 * vS.x / 255.0)'}; ${!own && LOOK_.roofs ? '/* roofs: three colours for pitched ones, three for flat ones */ if (roof) { float h = fract(vS.x * .618 + vS.w * .173), ny = abs(normalize(cross(dFdx(vW), dFdy(vW))).y); vec3 p = h < .5 ? cRf[0] : h < .8 ? cRf[1] : cRf[2], q = h < .5 ? cRf[3] : h < .8 ? cRf[4] : cRf[5]; c = mix(p, q, smoothstep(.985, .995, ny)) * (.93 + .12 * fract(vS.x * .37)); }' : ''} if (!roof) c *= mix(.84, 1.0, smoothstep(0.0, 16.0, vF.y)); ${own ? 'if (!roof) { float a = fwidth(vF.y) / 3.4; c *= 1.0 - .12 * (1.0 - smoothstep(.06, .06 + a * 1.5, abs(fract(vF.y / 3.4) - .5))) * (1.0 - smoothstep(.15, .5, a)); }' : ''} ${deco ? `if (!roof && mod(vS.y, 8.0) != 1.0) { float tall = step(2.5, mod(vS.y, 8.0)); vec2 sz = mix(vec2(4.2, 3.9), vec2(2.6, 3.7), tall), q = vF / sz, a = fwidth(q) * .75 + 1e-4, e = abs(fract(q) - vec2(.5, .52)) - mix(vec2(.30, .27), vec2(.27, .36), tall), k = 1.0 - smoothstep(-a, a, e); float far = smoothstep(.22, .8, max(a.x, a.y)), w = mix(k.x * k.y, mix(.32, .39, tall), far) * step(vF.y + .4, vS.w * .5); c = mix(c, c * cWin * 1.25, w * .85); }` : ''} diffuseColor.rgb = c; }` }); }
     const f = this.cfg.facade || {}; return mat({ color: '#fff' }, { key: 'city', fid: o.fid, uniforms: { cFrame: { value: new THREE.Color(f.frame || '#efe9dc') }, uLit: { value: f.lit ?? 1 }, uWarm: { value: f.warm ?? 1 }, uShop: { value: f.shop ?? 1 } },
       vhead: 'attribute vec2 aF; attribute vec4 aS, aC; varying vec2 vF; varying vec4 vS; varying vec3 vC, vNW;\n', vert: 'vF = aF * .1; vS = aS; vC = aC.rgb; vNW = normalize(normal);',
       head: `varying vec2 vF; varying vec4 vS; varying vec3 vC, vNW; uniform vec3 cFrame; uniform float uLit, uWarm, uShop; float wWin, wLod, wSt, wShop; vec2 wId; vec3 wLamp;
@@ -97,14 +111,15 @@ export class World {
           totalEmissiveRadiance += wWin * mix(wc * on * b, wcA * fr * .82, wLod) * 1.55; totalEmissiveRadiance += wShop * vec3(1.0, .80, .52) * uShop * uNight * 1.25 * smoothstep(.3, 1.0, vF.y);
           totalEmissiveRadiance += (vS.y > 7.5 ? .10 : exp(-vF.y / 6.5) * 1.25 + .05) * vC * vC * wLamp * uLampK; }` });
   }
-  async city(tick, order, zones) {
-    const { W, EX } = this, bo = W.bo || [0, 0]; if (W.bo) zones = zones.map((q) => [q[0] - bo[0], q[1] - bo[1], q[2], q[3]]); const buf = await bytes(`./data/city.${EXT}`, W.bytes.city), m = this.cityMat = this.facade();
+  /* tiles come nearest first; `near` is called when the first part stands, the rest follows while the page is already open */
+  async city(tick, order, zones, near = () => {}) {
+    const { W, EX } = this, bo = W.bo || [0, 0]; if (W.bo) zones = zones.map((q) => [q[0] - bo[0], q[1] - bo[1], q[2], q[3]]); let buf = await bytes(`./data/city.${EXT}`, W.bytes.city, W.gray); if (W.packed) buf = unpack(buf, W); const m = this.cityMat = this.facade();
     const pal = W.pal.map((h) => { const c = new THREE.Color(h); return [Math.sqrt(c.r) * 255, Math.sqrt(c.g) * 255, Math.sqrt(c.b) * 255]; });
-    const tiles = W.tiles.map((t) => ({ t: t[0], o: t[1] / 2, n: t[2], d: Math.hypot(t[0][0] * 500 + 250 + bo[0] - order[0], t[0][1] * 500 + 250 + bo[1] - order[1]) })).sort((a, b) => a.d - b.d); let done = 0;
-    const put = (r) => { tick(++done / tiles.length); if (!r) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
+    const tiles = W.tiles.map((t) => ({ t: t[0], o: t[1] / 2, n: t[2], d: Math.hypot(t[0][0] * 500 + 250 + bo[0] - order[0], t[0][1] * 500 + 250 + bo[1] - order[1]) })).sort((a, b) => a.d - b.d); let done = 0; const first = Math.ceil(tiles.length * .45);
+    const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
       const o = new THREE.Mesh(g, m); o.scale.setScalar(.1); o.position.set(r.ox + bo[0], 0, r.oz + bo[1]); o.castShadow = o.receiveShadow = true; o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); (this.tiles ||= []).push(o); };
     const n = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4); let i = 0;
-    try { await new Promise((ok, no) => { let live = n; for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones }); go(); } }); }
+    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=f6e2fdc5', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones }); go(); } }); }
     catch { const { tileGeo } = await import('./citygeo.js'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
   }
   /* ── trees ── */
@@ -129,7 +144,7 @@ export class World {
       L.forEach(([x, z, k, i], j) => { const H = k >= 3000 ? (k - 3000) / 10 : k >= 100 ? (k - 100) / 10 : 0, r = fir ? H * .15 + .9 : H ? H * .30 + .5 : (k ? 3.5 : 2.6) + 2.1 * hs(i), a = hs(i * 3) * 6.28, y = this.h(x, z), s = Math.sin(a) * r, q = Math.cos(a) * r, h = fir ? H / 2 : H ? H / 1.95 : r * (1.15 + .45 * hs(i * 7)); M.set(q, 0, s, x, 0, h, 0, y + .3, -s, 0, q, z, 0, 0, 0, 1); o.setMatrixAt(j, M); { const pp = fir ? pf : pal; c.copy(pp[Math.floor(hs(i * 5) ** (this.cfg.treeBias || 1) * pp.length)]); } c.getHSL(hsl); c.setHSL(hsl.h + (hs(i * 13) - .5) * .03, hsl.s, hsl.l * (.85 + .3 * hs(i * 17))); o.setColorAt(j, c); cx += x / L.length; cz += z / L.length; cy = y; });
       o.computeBoundingSphere(); o.castShadow = true; o.receiveShadow = true; this.scene.add(o); this.treeTiles.push({ o, c: new THREE.Vector3(cx, cy, cz), n: 1, f: fir }); }
   }
-  /* ── traffic: head and tail lights on the main streets that are open ── */
+  /* ── traffic: head and tail lights on the main streets that are open; only with cfg.traffic ── */
   traffic(course) {
     const T = this.W.traffic, cars = [], close = (x, z) => { for (let i = 0; i < course.n; i += 12) if (Math.abs(course.P[i * 2] - x) < 70 && Math.abs(course.P[i * 2 + 1] - z) < 70) return true; return false; }; const w = this.W.win;
     for (const p of T) { const L = [0]; let ok = 0, m = 0; for (let i = 2; i < p.length; i += 2) L.push(L[L.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); for (let i = 0; i < p.length; i += 2) { m++; if (p[i] > w[0] && p[i] < w[1] && p[i + 1] > w[2] && p[i + 1] < w[3] && !close(p[i], p[i + 1])) ok++; } if (ok < m) continue; const len = L[L.length - 1], n = Math.min(14, Math.round(len / 85)); for (let k = 0; k < n; k++) cars.push({ p, L, len, s: Math.random() * len, v: (9 + 5 * Math.random()) * (Math.random() < .5 ? 1 : -1), i: 0 }); }
