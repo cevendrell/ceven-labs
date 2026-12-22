@@ -1,8 +1,0 @@
-@font-face { font-family: 'Montserrat'; font-weight: 100 900; font-display: swap; src: url(./fonts/montserrat-latin.woff2) format('woff2'); }
-@font-face { font-family: 'Mulish'; font-weight: 200 1000; font-display: swap; src: url(./fonts/mulish-latin.woff2) format('woff2'); }
-/* Polar Circle Marathon: wide capitals, aubergine and ice blue, slanted panels */
-:root { --head: 'Montserrat'; --body: 'Mulish'; --acc: #88cce8; --onacc: #2e293f; --scrim: 30,27,42; --panel: rgba(46,41,63,.88); --r: 0px; }
-h1, .beat h2, #foot h2, #foot h3 { text-transform: uppercase; } h1 { font-weight: 800; font-size: clamp(2.6rem, min(6.4vw, 11.5vh), 6.2rem); line-height: .98; letter-spacing: -.015em; } h1 span + span { color: var(--acc); }
-.beat h2 { font-weight: 800; font-size: clamp(1.35rem, 2.05vw, 2.05rem); line-height: 1.1; } .dist, .beat .km { font-weight: 800; } .beat .km { display: table; color: var(--onacc); background: var(--acc); padding: .1em .5em .12em .34em; font-size: clamp(1.7rem, 2.7vw, 2.7rem); clip-path: polygon(0 0, 100% 0, calc(100% - .32em) 100%, 0 100%); }
-#prof .l.on { stroke: #88cce8; } .mark { font-weight: 800; letter-spacing: .02em; }
-@media (max-width: 860px) { h1 { font-size: 11.4vw; } .beat h2 { font-size: 1.2rem; } }
