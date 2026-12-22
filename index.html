@@ -436,7 +436,7 @@
   }
   placePoster(); addEventListener('resize', placePoster);
   if (poster.complete && poster.naturalWidth) poster.classList.add('shown'); else poster.addEventListener('load', () => poster.classList.add('shown'));
-  stage.src = `examples/copenhagen-half/?embed=1&lang=${LANG}&v=7`;   // at once, behind the still; v = the example's app.js version, as its page is cached too
+  stage.src = `examples/home-stage/?embed=1&lang=${LANG}&v=7`;   // at once, behind the still; v = its app.js version, as its page is cached too
   scene();
 </script>
 </body>

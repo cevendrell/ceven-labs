@@ -9,7 +9,7 @@ Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
 - `index.html` — the homepage, in the layout the owner approved on 1 Dec (commit 5519e6f / 734230a): top bar, hero,
   three tall `.feat` sections with card decks over a 3D view, Examples, How it works, Contact, footer. Since 3 Dec 2026
-  the 3D view is the **CPH Half 2025** example (`examples/copenhagen-half/?embed=1&v=N`, iframe `#stage3d`), because Aarhus
+  the 3D view is the older **CPH Half 2025** page (since 22 Dec 2026 in `examples/home-stage/?embed=1&v=N`, iframe `#stage3d`), because Aarhus
   Motion asked that the BACH demo not be shown anywhere; never bring BACH or Aarhus marathon material back.
   The hero is one camera shot (looking back from the run-in to Rosenborg up the first 3.3 km, the line drawing itself) that
   scrolls down into the runners' view exactly where the first deck's scene starts. Until the map is built a still of that
@@ -30,8 +30,11 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   dashes. Change one thing at a time from what the owner approved; don't redesign unasked.
   Headline (written by the owner): "Your run as a 3D story."
 - `examples/copenhagen-half/` — the CPH Half 2025 demo (public results, no names; noindex; no race logos; footer says it is
-  a demo from public data, not made with or for the organiser). Built by
-  `Races/cph-half-2026/build/scripts/make_cevenlabs_example.py` from the private artifact's files; do not hand-edit.
+  a demo from public data, not made with or for the organiser). Since 22 Dec 2026 the engine 3 version, at the same address because it
+  has been sent in emails. Built by `Races/cph-half-2026/v2/build/scripts/make_cevenlabs_example.py`; do not hand-edit.
+  `examples/copenhagen-half-v2/` only forwards to it.
+- `examples/home-stage/` — the previous CPH Half page, kept only as the homepage's 3D background (the new one has no embed mode); opened
+  on its own it forwards to `copenhagen-half/`. Built by `Races/cph-half-2026/build/scripts/make_cevenlabs_example.py`.
 - `aalborg-halvmarathon/` (cevenlabs.com/aalborg-halvmarathon/) — UNLISTED (noindex, not in the menu or sitemap; shared by direct link): the
   Aalborg Halvmarathon 2027 concept sketch for DGI, in DGI's look (square corners, Montserrat 800 for Proxima Nova,
   square blue buttons). Built by `Races/aalborg-halvmarathon-2027/build/scripts/make_cevenlabs_page.py` after
@@ -65,7 +68,7 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   hand-edit. Bump VERSION in that script when app.js changes. Assets are two levels up (`../../media/`).
   The pages above (sent before 20 Dec 2026, plus `examples/`) keep their old URLs forever: never move or rename them.
 - The deploy workflow deletes this file before upload, so cevenlabs.com/CLAUDE.md is not served. Keep that step.
-- `media/examples/copenhagen-half.jpg` — the example tile (the hero view over Nyhavn).
+- `media/examples/copenhagen-half.jpg` — the example tile (the Nyhavn stop of the engine 3 page, without text).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the
   website in section 5). Listed: linked from the homepage footer and in the sitemap; LayOvr's App Store listing points here too.
   Never summarise or shorten it. `pages/privacy/` only forwards to it.
