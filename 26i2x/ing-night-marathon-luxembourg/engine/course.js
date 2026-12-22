@@ -1,0 +1,42 @@
+/* Engine 3, course: the line (constant legible width at every zoom, seen faintly through buildings), its light on the street,
+   and the field of runners that streams along it. */
+import * as THREE from 'three';
+import { U, clamp, lerp } from './light.js';
+export class Course {
+  constructor(data, cfg, scene, EX) {
+    this.dist = data.dist; this.n = data.n; this.len = data.len; this.step = data.len / (data.n - 1); this.up = data.up; const n = this.n; this.P = new Float32Array(data.pts); this.Y = new Float32Array(data.y).map((v) => v * EX); this.EX = EX;
+    this.D = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), dx = this.P[b * 2] - this.P[a * 2], dz = this.P[b * 2 + 1] - this.P[a * 2 + 1], L = Math.hypot(dx, dz) || 1; this.D[i * 2] = dx / L; this.D[i * 2 + 1] = dz / L; }
+    const box = (r) => { const o = new Float32Array(n * 2), sx = new Float64Array(n + 1), sz = new Float64Array(n + 1); for (let i = 0; i < n; i++) { sx[i + 1] = sx[i] + this.P[i * 2]; sz[i + 1] = sz[i] + this.P[i * 2 + 1]; } for (let i = 0; i < n; i++) { const k = Math.min(r, i + 40, n - 1 - i + 40), a = Math.max(0, i - k | 0), b = Math.min(n, i + k + 1 | 0); o[i * 2] = (sx[b] - sx[a]) / (b - a); o[i * 2 + 1] = (sz[b] - sz[a]) / (b - a); } return o; };
+    this.S = box(46); this.S2 = box(150);                                 // where the camera looks, and the slower line its heading follows
+    const c = cfg.course; this.U = { uReveal: { value: 0 }, uLen: { value: this.len }, cLine: { value: new THREE.Color(c.line) }, cEdge: { value: new THREE.Color(c.edge) }, cAhead: { value: new THREE.Color(c.ahead) }, uHot: { value: 1 }, uW: { value: c.width || 5 }, uMinPx: { value: 2.6 }, uPx: { value: .001 }, uAll: { value: 0 }, uA: { value: 1 } };
+    this.group = new THREE.Group(); scene.add(this.group); const N = n * 2, C = new Float32Array(N * 3), T = new Float32Array(N * 2), A = new Float32Array(N * 2), I = [];
+    for (let i = 0; i < n; i++) for (let s = 0; s < 2; s++) { const k = i * 2 + s; C.set([this.P[i * 2], this.Y[i], this.P[i * 2 + 1]], k * 3); T.set([-this.D[i * 2 + 1], this.D[i * 2]], k * 2); A.set([i * this.step, s * 2 - 1], k * 2); if (i < n - 1) { const a = i * 2; if (s === 0) I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(C, 3)); g.setAttribute('aT', new THREE.BufferAttribute(T, 2)); g.setAttribute('aA', new THREE.BufferAttribute(A, 2)); g.setIndex(I);
+    const vs = (w, lift, bias) => `attribute vec2 aT, aA; varying vec2 vA; varying float vR, vL; uniform float uW, uMinPx, uPx; void main(){ vA = aA; vec3 c = position; c.y += ${lift}; float L = distance(cameraPosition, c); float w = max(uW, uMinPx * uPx * L) * ${w}; vR = w; vL = L; c.xz += aT * aA.y * w; vec4 p = projectionMatrix * viewMatrix * vec4(c, 1.0); p.z -= ${bias} * p.w; gl_Position = p; }`;
+    const fs = (x) => `varying vec2 vA; varying float vR, vL; uniform float uReveal, uHot, uAll, uNight, uA; uniform vec3 cLine, cEdge, cAhead;
+      void main(){ float s = abs(vA.y), aa = fwidth(vA.y) * 1.2, done = smoothstep(1.5, -1.5, vA.x - uReveal); float back = uReveal - vA.x;
+        float e = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, s), core = 1.0 - smoothstep(.70 - aa, .70 + aa, s); vec3 c = mix(cEdge, cLine, core); float hot = exp(-max(back, 0.0) / 260.0) * (1.0 - uAll);
+        c = mix(c, cLine * mix(.8, 1.25 * uHot, core), uNight); c += cLine * hot * (.25 + 2.4 * uNight); float P = max(22.0, vR * 5.0), dash = smoothstep(.0, .06, abs(fract(vA.x / P) - .5) - .2) * (1.0 - smoothstep(.3 - aa, .3 + aa, s));
+        float a = mix(dash * .62, e, done); vec3 o = mix(cAhead * mix(1.0, .55, uNight), c, done); ${x} gl_FragColor = vec4(o, a * uA); }`;
+    const M = (o, w, l, b, x) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, ...this.U }, vertexShader: vs(w, l, b), fragmentShader: fs(x), ...o });
+    const add = (m, r) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = r; this.group.add(o); return o; };
+    add(M({ depthTest: false }, '.8', '1.2', '0.0', 'a *= done * .30;'), 7); add(M({}, '1.0', '1.4', '.00035', ''), 8);
+    const gl = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, ...this.U }, vertexShader: vs('6.0', '1.0', '.0002'), fragmentShader: 'varying vec2 vA; varying float vR, vL; uniform float uReveal, uNight, uAll, uA; uniform vec3 cLine; void main(){ float d = max(1.0 - abs(vA.y), 0.0), back = uReveal - vA.x; float a = step(0.0, back) * pow(d, 2.6) * (.20 + .75 * exp(-max(back, 0.0) / 420.0) * (1.0 - uAll)); gl_FragColor = vec4(cLine * a * uNight * .85 * uA * clamp(1800.0 / vL, .25, 1.0), 1.0); }' });
+    this.glow = add(gl, 5);
+    // the field: a stream of points that keeps moving, strung out behind the head (illustrative numbers, not a start list)
+    const F = cfg.field; if (F) {
+      const tex = new Float32Array(n * 4); for (let i = 0; i < n; i++) tex.set([this.P[i * 2], this.Y[i], this.P[i * 2 + 1], 0], i * 4); const W = 2048, H = Math.ceil(n / W), full = new Float32Array(W * H * 4); full.set(tex); const t = new THREE.DataTexture(full, W, H, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+      const k = F.n, o = new Float32Array(k * 4), z = new Float32Array(k * 3); for (let i = 0; i < k; i++) o.set([Math.random(), (Math.random() + Math.random() - 1), Math.random(), Math.random()], i * 4); const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(z, 3)); fg.setAttribute('aO', new THREE.BufferAttribute(o, 4));
+      const kc = F.colors.map((h) => new THREE.Color(h)); this.field = new THREE.Points(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, ...this.U, uTex: { value: t }, uStep: { value: this.step }, uN: { value: n }, uSpan: { value: F.span }, c0: { value: kc[0] }, c1: { value: kc[1] }, c2: { value: kc[2] }, uRW: { value: F.width || 4.2 } },
+        vertexShader: `attribute vec4 aO; uniform sampler2D uTex; uniform float uReveal, uStep, uN, uSpan, uTime, uPx, uRW, uNight, uLen; uniform vec3 c0, c1, c2; varying vec3 vC; varying float vA;
+          vec3 P(float i){ i = clamp(i, 0.0, uN - 1.0); return texelFetch(uTex, ivec2(int(mod(i, 2048.0)), int(i / 2048.0)), 0).xyz; }
+          void main(){ float o = mod(aO.x * uSpan - uTime * (2.9 + 1.0 * aO.z), uSpan); float d = uReveal - pow(o / uSpan, 1.25) * uSpan; float f = d / uStep, i = floor(f); vec3 a = P(i), b = P(i + 1.0), p = mix(a, b, f - i); vec2 t = normalize(b.xz - a.xz + 1e-5); p.xz += vec2(-t.y, t.x) * aO.y * uRW; p.y += 2.0 + .35 * abs(sin(uTime * 9.0 + aO.w * 40.0));
+            vA = step(0.0, d) * step(d, uLen) * smoothstep(uSpan, uSpan * .8, o) * smoothstep(0.0, 20.0, o); vC = aO.z < .4 ? c0 : aO.z < .72 ? c1 : c2; vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_Position.z -= .0006 * gl_Position.w; float px = 1.9 / (uPx * -v.z); vA *= clamp(px / 1.5, .25, 1.0); gl_PointSize = clamp(px * mix(1.0, 1.15, uNight), 1.5, 16.0); }`,
+        fragmentShader: 'varying vec3 vC; varying float vA; uniform float uNight, uA; void main(){ float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0 || vA < .01) discard; float a = mix(smoothstep(1.0, .75, d), exp(-d * d * 3.0), uNight); gl_FragColor = vec4(vC * mix(1.0, 1.7, uNight) * mix(.75 + .35 * (1.0 - gl_PointCoord.y), 1.0, uNight), a * vA * uA); }' })); this.field.frustumCulled = false; this.field.renderOrder = 9; this.group.add(this.field);
+    }
+  }
+  at(d, o = {}) { const f = clamp(d / this.step, 0, this.n - 1.001), i = f | 0, t = f - i, P = this.P; o.x = lerp(P[i * 2], P[i * 2 + 2], t); o.z = lerp(P[i * 2 + 1], P[i * 2 + 3], t); o.y = lerp(this.Y[i], this.Y[i + 1], t); o.dx = this.D[i * 2]; o.dz = this.D[i * 2 + 1]; return o; }
+  soft(A, d) { const f = clamp(d / this.step, 0, this.n - 1.001), i = f | 0, t = f - i; return [lerp(A[i * 2], A[i * 2 + 2], t), lerp(A[i * 2 + 1], A[i * 2 + 3], t)]; }
+  km(d) { return d / this.len * this.dist; } d(km) { return km / this.dist * this.len; }
+  nearest(x, z, k0 = 0, k1 = 99) { let b = 1e18, bi = 0; for (let i = 0; i < this.n; i++) { const k = this.km(i * this.step); if (k < k0 || k > k1) continue; const q = (this.P[i * 2] - x) ** 2 + (this.P[i * 2 + 1] - z) ** 2; if (q < b) { b = q; bi = i; } } return bi * this.step; }
+}

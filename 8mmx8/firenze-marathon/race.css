@@ -1,0 +1,8 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-weight: 300 800; font-display: swap; src: url(./fonts/open-sans-latin.woff2) format('woff2'); }
+/* Estra Firenze Marathon: tall condensed capitals (Bebas Neue on their site), navy, red, the light blue of their course map, square corners */
+:root { --head: 'Barlow Condensed'; --body: 'Open Sans'; --acc: #c00d27; --onacc: #fff; --scrim: 4,20,54; --panel: rgba(4,20,54,.84); --r: 0px; --sky: #56c3f7; }
+h1, .beat h2, .mark, #foot h2, #foot h3 { text-transform: uppercase; } h1 { font-weight: 600; font-size: clamp(3.6rem, min(10.4vw, 17.5vh), 9.8rem); line-height: .86; letter-spacing: -.005em; } .beat h2, #foot h2 { font-weight: 600; }
+.dist, .beat .km, #stops em, .read { color: var(--sky); } #stops .now em { color: #fff; } #prof .a.on { fill: var(--sky); opacity: .38; } #prof .l.on { stroke: var(--sky); } #head::after { border-color: var(--sky); } #foot #real h3 { border-color: var(--sky); } #foot #real .free h3 { border-color: var(--dim); }
+@media (max-width: 860px) { h1 { font-size: 18vw; } }

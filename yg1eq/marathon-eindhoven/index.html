@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<title>ASML Marathon Eindhoven in 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../../media/shared/cl-mark.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./engine/base.css">
+<link rel="stylesheet" href="./race.css">
+<script>window.RV_VERSION='7da73507'</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<div id="stage"></div>
+<div id="labels"></div>
+<div class="scrim" aria-hidden="true"></div>
+
+<header class="bar">
+  <div class="mark" data-t="mark"></div>
+  <span class="tag" data-t="sketch"></span>
+  <nav class="modes"><button type="button" id="toFilm" data-t="film"></button><button type="button" id="toMap" data-t="map"></button></nav>
+  <div class="grp race" id="races" role="group" data-a="race"></div>
+  <div class="grp" id="langs" role="group" data-a="lang"></div>
+  <button type="button" id="stopsBtn"></button>
+</header>
+
+<section id="hero"><h1 id="h1"></h1><p class="dist" id="dist"></p><p class="sub" data-t="sub"></p><ul id="facts"></ul><div class="act"><button type="button" id="go"><i></i><span data-t="go"></span></button><div class="grp race" id="races2" role="group" data-a="race"></div></div></section>
+<section id="beats" aria-live="polite"></section>
+<ol id="stops"></ol>
+<p class="hint" data-t="hint"></p>
+
+<div class="zoom" role="group" aria-label="Zoom"><button type="button" id="north" data-a="north"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 10H8z" class="n"/><path d="M12 22L8 12h8z" class="s"/></svg></button><button type="button" id="zin" data-a="zin">+</button><button type="button" id="zout" data-a="zout">−</button></div>
+
+<div class="time">
+  <button type="button" id="play" data-a="play"><i></i></button><button type="button" id="speed" data-a="speed">1×</button>
+  <div class="read"><b id="kmv">0</b><span>km</span></div>
+  <div id="prof" role="slider" tabindex="0" data-a="profile"></div>
+  <div class="read r"><b id="elv">0</b><span>m</span></div><div class="read clock"><b id="clock">00:00</b></div>
+</div>
+
+<main id="track" aria-hidden="true"></main>
+<footer id="foot"><h2 data-t="about"></h2><p data-t="aboutP"></p><div id="real"></div><p class="small" data-t="legal"></p></footer>
+<div id="loading"><p data-t="loading"></p><div><i id="bar"></i></div></div>
+<script type="module" src="./engine/main.js"></script>

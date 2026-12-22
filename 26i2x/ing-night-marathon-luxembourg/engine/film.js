@@ -1,0 +1,44 @@
+/* Engine 3, film: scroll position -> place on the course, camera pose, active beat, race clock.
+   A pose is {x, y, z (what is looked at), az (from the target to the camera), el, dist, fov}: blending poses this way never cuts through buildings. */
+import { clamp, lerp, sstep } from './light.js';
+const R = Math.PI / 180, wrap = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d; };
+export const mix = (a, b, t, raw) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), az: lerp(a.az, raw ? b.az : wrap(a.az, b.az), t), el: lerp(a.el, b.el, t), dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t)), fov: lerp(a.fov, b.fov, t) });
+export class Film {
+  constructor(cfg, key, course, world) {
+    this.cfg = cfg; this.c = course; this.w = world; const f = cfg.follow = { dist: 900, el: 30, fov: 38, ahead: 70, side: 12, ...cfg.follow };
+    this.beats = cfg.beats.filter((b) => !b.only || b.only === key).map((b) => { if (b.near) { const kk = Array.isArray(b.k) ? b.k : b.k[key], d = course.nearest(b.near[0], b.near[1], kk[0], kk[1]); return { ...b, d, km: course.km(d) }; } const km = typeof b.km === 'object' ? b.km[key] : b.km; return { ...b, km, d: course.d(km) }; }).sort((a, b) => a.d - b.d);
+    const S = []; let u = 0; const push = (o, w) => { S.push({ ...o, u0: u, u1: (u += w) }); }; push({ t: 'hero' }, .9); let d = 0;
+    for (const b of this.beats) { const r = b.crawl ?? 90, a = clamp(b.d - r, d, course.len), e = clamp(b.d + r, a, course.len); if (a - d > 1) push({ t: 'go', d0: d, d1: a, b }, .45 + .34 * ((a - d) / 1000) ** .62); push({ t: 'beat', d0: a, d1: e, b }, b.hold || 1.15); d = e; }
+    if (course.len - d > 1) push({ t: 'go', d0: d, d1: course.len, b: null }, .6); push({ t: 'end', d0: course.len, d1: course.len }, .7); this.S = S; this.U = u; this.pages = u;
+  }
+  at(u) { const v = clamp(u, 0, 1) * this.U; let i = this.S.findIndex((s) => v <= s.u1); if (i < 0) i = this.S.length - 1; const s = this.S[i]; return { s, i, t: clamp((v - s.u0) / (s.u1 - s.u0), 0, 1) }; }
+  uOf(d) { for (const s of this.S) if (s.d0 !== undefined && d <= s.d1 + .01 && s.t !== 'end') return (s.u0 + (s.u1 - s.u0) * (s.d1 > s.d0 ? clamp((d - s.d0) / (s.d1 - s.d0), 0, 1) : 0)) / this.U; return 1; }
+  uBeat(b, t = .5) { const s = this.S.find((q) => q.t === 'beat' && q.b === b); return lerp(s.u0, s.u1, t) / this.U; }
+  /* the heading the follow camera keeps: unwrapped, then smoothed over kilometres, so a hairpin becomes one slow turn */
+  heading(d) {
+    if (!this.H) { const c = this.c, n = Math.ceil(c.len / 50) + 1, raw = []; let last = null; for (let i = 0; i < n; i++) { const e = i * 50, a = c.soft(c.S2, Math.max(0, e - 500)), b = c.soft(c.S2, Math.min(c.len, e + 700)), L = Math.hypot(b[0] - a[0], b[1] - a[1]); let h = Math.atan2(b[1] - a[1], b[0] - a[0]); if (last !== null) h = L < 260 ? last : wrap(last, h); raw.push(last = h); }
+      let H = raw; for (let k = 0; k < 3; k++) { const r = 13, q = []; for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = Math.max(0, i - r); j <= Math.min(n - 1, i + r); j++) { s += H[j]; w++; } q.push(s / w); } H = q; } this.H = H; }
+    const f = clamp(d / 50, 0, this.H.length - 1.001), i = f | 0; return lerp(this.H[i], this.H[i + 1], f - i);
+  }
+  follow(d, o) {
+    const f = { ...this.cfg.follow, ...(o || {}) }, c = this.c, p = c.soft(c.S, Math.min(c.len, d + f.ahead));
+    return { x: p[0], z: p[1], y: this.w.h(p[0], p[1]) + 12, az: this.heading(d) + Math.PI + f.side * R, el: f.el * R, dist: f.dist, fov: f.fov };
+  }
+  /* shot: { at:[x,z]|undefined (the place on the course), dy, az (compass degrees from the subject to the camera), el, dist, fov, sweep } */
+  shot(s, d, t) { const p = this.c.at(d), x = s.at ? s.at[0] : p.x, z = s.at ? s.at[1] : p.z, y = (s.at ? this.w.h(x, z) : p.y) + (s.dy || 0), e = t - .5, port = innerWidth / innerHeight < .8; return { x, y, z, az: (s.az - 90 + (s.sweep || 0) * e) * R, el: (s.el + (s.rise || 0) * e) * R, dist: s.dist * (1 - (s.push || 0) * e) * (port ? 1.14 : 1), fov: (s.fov || 36) * (port ? 1.24 : 1) }; }
+  pose(u, time) {
+    const { s, t } = this.at(u), hero = (k) => this.shot({ ...this.cfg.hero, sweep: 0 }, 0, .5 + k); let P, d = 0, b = null, on = 0;
+    if (s.t === 'hero') { P = hero(0); P.az += Math.sin(time * .05) * .05; const f = this.S[1], q = f.t === 'beat' ? this.shot(f.b.shot, f.d0, 0) : this.follow(0); P = mix(P, q, sstep(.35, 1, t) * .5); on = 0; }
+    else if (s.t === 'go') { d = lerp(s.d0, s.d1, t); P = this.follow(d, s.b?.via); }
+    else if (s.t === 'beat') {
+      d = lerp(s.d0, s.d1, t); b = s.b; const i = this.S.indexOf(s), pr = this.S[i - 1], nx = this.S[i + 1]; P = this.shot(b.shot, b.shot.lock ? b.d : d, t);
+      // which way round the camera turns is decided once per beat, from its two ends, so it never changes its mind halfway
+      const sh = (q) => this.shot(q.b.shot, q.b.shot.lock ? q.b.d : q === s ? s.d0 : q.d1, q === s ? 0 : 1), from = pr.t === 'go' ? this.follow(s.d0, b.via) : pr.t === 'hero' ? hero(0) : sh(pr), z0 = this.shot(b.shot, b.shot.lock ? b.d : s.d0, 0).az, turn = wrap(from.az, z0) - z0; P.az += turn;
+      if (t < .32) { const k = sstep(0, .32, t); if (pr.t === 'go') P = mix(this.follow(d, b.via), P, k, true); else P = mix(from, P, .5 + .5 * k, true); }
+      if (t > .74 && nx && nx.t !== 'end') { const k = sstep(.74, 1, t), z1 = this.shot(b.shot, b.shot.lock ? b.d : s.d1, 1).az + turn, to = nx.t === 'go' ? this.follow(s.d1, nx.b?.via) : this.shot(nx.b.shot, nx.b.shot.lock ? nx.b.d : nx.d0, 0), back = wrap(z1, to.az) - to.az, a = nx.t === 'go' ? this.follow(d, nx.b?.via) : to; a.az += back; P = mix(P, a, nx.t === 'go' ? k : k * .5, true); }
+      on = sstep(.06, .2, t) * (1 - sstep(.86, .97, t));
+    } else { d = s.d1; const l = this.beats[this.beats.length - 1]; P = mix(this.shot(l.shot, l.shot.lock ? l.d : d, 1), this.shot(this.cfg.end || this.cfg.hero, d, .5), sstep(0, 1, t)); }
+    return { P, d, b, on, s, t };
+  }
+  clock(d) { const T = this.cfg.time; return T.start + (typeof T.run === 'object' ? T.run[this.c.key] : T.run) * 1000 * (d / this.c.len); }          // UTC ms for a runner at even pace
+}

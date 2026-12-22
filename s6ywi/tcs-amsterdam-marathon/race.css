@@ -1,0 +1,6 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* TCS Amsterdam Marathon: navy, cyan, heavy condensed italics, square corners */
+:root { --acc: #00aeef; --onacc: #00101f; --scrim: 0,14,31; --panel: rgba(0,14,31,.74); --r: 0px; }
+h1, .dist, .beat h2, .beat .km, #end h2, .mark, dialog h2 { font-style: italic; text-transform: uppercase; }

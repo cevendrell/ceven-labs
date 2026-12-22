@@ -1,0 +1,10 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* Generali Köln Marathon: red over the city, bold italic capitals on slanted plates, teal, square corners */
+:root { --acc: #c41b14; --onacc: #fff; --scrim: 38,6,5; --panel: rgba(46,9,7,.84); --r: 0px; --teal: #58c2b8; }
+h1, .dist, .beat h2, .beat .km, .mark, #foot h2, #real h3 { font-style: italic; text-transform: uppercase; }
+h1 span { display: table; background: var(--acc); padding: .13em .22em .07em .16em; margin-bottom: .05em; clip-path: polygon(.16em 0, 100% 0, calc(100% - .16em) 100%, 0 100%); } h1 span + span { margin-left: .34em; } h1 { font-size: clamp(3rem, min(8.6vw, 15vh), 8rem); line-height: .92; margin-left: -.1em; }
+.dist, .beat .km { color: #fff; } .beat h2 { display: table; background: var(--acc); padding: .1em .5em .16em .4em; margin-left: -.4em; clip-path: polygon(.24em 0, 100% 0, calc(100% - .24em) 100%, 0 100%); font-size: clamp(1.7rem, 2.6vw, 2.6rem); }
+#stops em, .read { color: var(--teal); } #stops .now em { color: #fff; } #real h3 { border-color: var(--teal); }
+@media (max-width: 860px) { h1 { font-size: 15vw; } .beat h2 { font-size: 1.55rem; } }
