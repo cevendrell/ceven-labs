@@ -1,0 +1,11 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-weight: 300 800; font-display: swap; src: url(./fonts/open-sans-latin.woff2) format('woff2'); }
+/* Helsinki City Run: navy and lime green, Barlow Condensed in capitals, Open Sans, nearly square corners */
+:root { --head: 'Barlow Condensed'; --body: 'Open Sans'; --ink: #fff; --dim: rgba(255,255,255,.86); --panel: rgba(0,22,96,.94); --line: rgba(255,255,255,.2); --acc: #67c10c; --onacc: #001a48; --scrim: 0,24,104; --r: 2px; }
+h1, .dist, .beat h2, .mark { text-transform: uppercase; } h1 { font-size: clamp(3.4rem, min(9vw, 16vh), 8.8rem); line-height: .84; } h1 span:nth-child(2) { font-weight: 600; } #hero .dist { color: #fff; display: table; background: #67c10c; color: #001a48; padding: .14em .36em .18em; text-transform: none; font-size: clamp(1.7rem, 2.9vw, 2.7rem); }
+.mark { font-size: 16px; line-height: .98; } .beat .km, .read, #stops em { color: #fff; } .beat .km { display: table; background: #67c10c; color: #001a48; padding: .06em .2em .1em; font-size: clamp(2.5rem, 4.2vw, 4rem); } .beat .km span { margin-left: .16em; } .beat h2 { margin-top: 14px; } #stops .now em { color: inherit; }
+.scrim::before { background: linear-gradient(90deg, rgba(var(--scrim),.92) 0%, rgba(var(--scrim),.74) 21%, rgba(var(--scrim),.24) 38%, rgba(var(--scrim),0) 51%), linear-gradient(0deg, rgba(var(--scrim),.7) 0%, rgba(var(--scrim),0) 20%); }
+.lbl.place span { color: #fff; font-weight: 600; text-shadow: 0 0 4px rgba(0,16,60,.95), 0 0 10px rgba(0,16,60,.8); } #foot { background: #001860; }
+@media (max-width: 860px) { h1 { font-size: 18.5vw; } .scrim::before { background: linear-gradient(0deg, rgba(var(--scrim),.97) 0%, rgba(var(--scrim),.88) 36%, rgba(var(--scrim),0) 68%), linear-gradient(180deg, rgba(var(--scrim),.6) 0%, rgba(var(--scrim),0) 16%); } .mark { font-size: 13px; } }
+#laps i { box-shadow: 0 0 0 1.5px #fff; }

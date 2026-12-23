@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Kleine Zeitung Graz Marathon in 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../../media/shared/cl-mark.svg" type="image/svg+xml">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./engine/base.css?v=c3b3264d">
+<link rel="stylesheet" href="./race.css?v=c3b3264d">
+<script>window.RV_RETRY=()=>{try{const n=+sessionStorage.getItem('rv-retry')||0;if(n>1)return false;sessionStorage.setItem('rv-retry',n+1)}catch{return false}const u=[...new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(location.origin)&&/\.(js|css|json)(\?|$)/.test(n)))];setTimeout(()=>Promise.allSettled(u.map(n=>fetch(n,{cache:'reload'}))).then(()=>location.reload()),1500);return true}</script>
+<script>window.RV_DIST={"h": 21.0975};window.RV_VERSION='c3b3264d';window.RV_F={};for(const f of ['city.webp','course_h.json','far_h.webp','far_s.webp','ground_s.webp','height.webp','landmarks.json','light_s.webp','trees.webp','world.json'])(RV_F[f]=fetch('./data/'+f+'?v=c3b3264d')).catch(()=>{});</script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./engine/light.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/world.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/course.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/film.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/post.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/kit.js?v=c3b3264d">
+<link rel="modulepreload" href="./engine/ui.js?v=c3b3264d">
+<link rel="modulepreload" href="./race.js?v=c3b3264d">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/montserrat-latin.woff2">
+<div id="stage"></div>
+<div id="labels"></div>
+<div class="scrim" aria-hidden="true"></div>
+
+<header class="bar">
+  <div class="mark" data-t="mark"></div>
+  <nav class="modes"><button type="button" id="toStart"></button><button type="button" id="toFilm" data-t="film"></button><button type="button" id="toMap" data-t="map"></button></nav>
+  <span class="tag" data-t="sketch"></span>
+  <div class="grp race" id="races" role="group" data-a="race"></div>
+  <div class="grp" id="langs" role="group" data-a="lang"></div>
+  <button type="button" id="stopsBtn"></button>
+</header>
+
+<section id="hero"><h1 id="h1"></h1><p class="dist" id="dist"></p><p class="sub" data-t="sub"></p><ul id="facts"></ul><div class="act"><button type="button" id="go"><i></i><span data-t="go"></span></button><div class="grp race" id="races2" role="group" data-a="race"></div></div></section>
+<section id="beats" aria-live="polite"></section>
+<aside id="side"><ol id="stops"></ol><div id="layers"><button type="button" data-k="hi" aria-pressed="true"></button><button type="button" data-k="km" aria-pressed="true"></button></div></aside>
+
+<div class="zoom" role="group" aria-label="Zoom"><button type="button" id="north" data-a="north"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 10H8z" class="n"/><path d="M12 22L8 12h8z" class="s"/></svg></button><button type="button" id="zin" data-a="zin">+</button><button type="button" id="zout" data-a="zout">−</button></div>
+
+<div class="time">
+  <button type="button" id="play" data-a="play"><i></i></button><button type="button" id="speed" data-a="speed">1×</button>
+  <div class="read"><b id="kmv">0</b><span>km</span></div>
+  <div id="prof" role="slider" tabindex="0" data-a="profile"></div>
+  <div class="read r"><b id="elv">0</b><span>m</span></div>
+</div>
+
+<main id="track" aria-hidden="true"></main>
+<footer id="foot"><p data-t="legal"></p></footer>
+<div id="loading"><p data-t="loading"></p><div><i id="bar"></i></div></div>
+<script type="module" src="./engine/main.js?v=c3b3264d" onerror="RV_RETRY()"></script>
