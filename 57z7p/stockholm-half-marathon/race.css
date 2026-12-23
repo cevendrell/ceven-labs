@@ -9,3 +9,4 @@ h1 { font-size: clamp(2.7rem, min(7.4vw, 12vh), 6.8rem); line-height: .94; } .ma
 .beat h2 { font-size: clamp(1.6rem, 2.4vw, 2.4rem); line-height: 1.08; } .beat .km { display: table; background: #0b0b0b; color: #fff; padding: 0 .34em; font-weight: 700; letter-spacing: -.02em; }
 #stops em, .read { font-weight: 700; letter-spacing: -.02em; } #stops em { font-size: 14px; } .read { font-size: 22px; } #foot { background: #fff; }
 @media (max-width: 860px) { h1 { font-size: 12.4vw; } .beat h2 { font-size: 1.45rem; } .mark { font-size: 12px; } .read { font-size: 17px; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

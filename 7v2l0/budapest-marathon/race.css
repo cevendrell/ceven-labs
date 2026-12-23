@@ -6,3 +6,4 @@
 h1, .dist, .beat h2, .beat .km, .mark, #foot h2, #real h3, #stops em, .read { font-weight: 400; } h1, .beat h2, .mark, #foot h2 { text-transform: uppercase; } .beat h2 { line-height: 1.12; font-size: clamp(1.6rem, 2.5vw, 2.5rem); } h1 { line-height: 1.04; font-size: clamp(3rem, min(8.4vw, 14.5vh), 7.8rem); letter-spacing: 0; }
 .beat .km, .dist { color: #ff4a50; } .grp button, .modes button, .act > button, #stopsBtn { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 600; } #stops em { color: #35d184; font-size: 16px; } #stops .now em { color: #fff; }
 @media (max-width: 860px) { h1 { font-size: 15vw; } .beat h2 { font-size: 1.45rem; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

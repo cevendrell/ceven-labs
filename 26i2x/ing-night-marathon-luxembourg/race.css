@@ -6,3 +6,4 @@
 :root { --acc: #ff6a14; --onacc: #1a0b00; --scrim: 12,11,16; --panel: rgba(22,20,26,.72); --r: 10px; --head: 'Poppins'; --body: 'Poppins'; }
 h1, .mark { text-transform: uppercase; } h1 { font-size: clamp(2.5rem, 7vw, 6.6rem); line-height: .95; letter-spacing: -.035em; } .dist, .beat .km { letter-spacing: -.03em; } .beat h2, #end h2, dialog h2 { font-size: clamp(1.6rem, 2.5vw, 2.4rem); line-height: 1.06; letter-spacing: -.02em; } .mark { font-size: 15px; line-height: 1.1; } .beat .km { font-size: clamp(2.4rem, 4vw, 3.9rem); } .read { font-size: 21px; } #real h3 { font-size: 1.05rem; }
 @media (max-width: 860px) { h1 { font-size: clamp(2.1rem, 10.4vw, 3.6rem); } .mark { font-size: 12px; } .beat .km { font-size: 2rem; } .beat h2 { font-size: 1.4rem; } .read { font-size: 17px; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

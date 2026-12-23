@@ -1,13 +1,13 @@
 /* Race Visualizer, engine 3 (Ceven Labs, Dec 2026). A race = race.js (words, colours, beats, landmarks) + data/ (bake.py). Nothing here is race-specific. */
 import * as THREE from 'three';
-import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=3a7879e2';
-import { World, load } from './world.js?v=3a7879e2';
-import { Course } from './course.js?v=3a7879e2';
-import { Film, mix } from './film.js?v=3a7879e2';
-import { Post } from './post.js?v=3a7879e2';
-import { Kit } from './kit.js?v=3a7879e2';
-import { UI } from './ui.js?v=3a7879e2';
-import cfg from '../race.js?v=3a7879e2';
+import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=cf303906';
+import { World, load } from './world.js?v=cf303906';
+import { Course } from './course.js?v=cf303906';
+import { Film, mix } from './film.js?v=cf303906';
+import { Post } from './post.js?v=cf303906';
+import { Kit } from './kit.js?v=cf303906';
+import { UI } from './ui.js?v=cf303906';
+import cfg from '../race.js?v=cf303906';
 setLook(cfg.look); U.uMuteW.value = cfg.muteWater || 0; const $ = (s) => document.querySelector(s), MOBILE = matchMedia('(max-width: 860px), (pointer: coarse)').matches, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search); history.scrollRestoration = 'manual';
 const keys = Object.keys(cfg.courses); let key = keys[0]; try { const v = localStorage.getItem(cfg.key + '-race'); if (keys.includes(v)) key = v; } catch { /* storage blocked */ }
@@ -19,7 +19,7 @@ const st = { u: 0, want: 0, mode: 'film', play: false, speed: 1, pose: null, ex:
 async function boot() {
   rig.set(cfg.time.start); const W = await load(keys); world = new World(W, cfg, scene, MOBILE, R.capabilities.getMaxAnisotropy()); U.uBase.value = W.hmin * world.EX; ui.load(.25); if (W.land) st.zmax = 60000; const pics = world.textures();
   for (const k of keys) { const c = courses[k] = new Course(W.C[k], cfg, scene, world.EX); c.key = k; c.group.visible = k === key; films[k] = new Film(cfg, k, c, world); }
-  if (cfg.field) { const { Field } = await import('./field.js?v=3a7879e2'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
+  if (cfg.field) { const { Field } = await import('./field.js?v=cf303906'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
   ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); kit.gates(courses, cfg.arch); if (cfg.traffic) world.traffic(courses[keys[0]]);
   // the page opens as soon as the nearer half of the city stands; the far half and the sharp pictures follow behind it
   const rest = {}, near = new Promise((ok, no) => { rest.city = world.city((f) => ui.load(.3 + .55 * f), cfg.hero.at, kit.zones.filter((z) => z[3].includes('b')), ok); rest.city.catch(no); }); R.compile(scene, cam); await Promise.all([near, pics, world.trees(kit.skipTree())]); ui.load(.95);
@@ -64,7 +64,7 @@ function loop(now) {
   // the camera's own pace: it does not change the moment the map takes over, and a slow frame never makes it leap
   st.rate = st.mode === 'film' ? 5.5 : Math.min(9, (st.rate || 5.5) + dt * 1.6); const a = 1 - Math.exp(-Math.min(dt, .05) * st.rate); st.pose = !st.pose || REDUCED ? { ...P } : mix(st.pose, P, Q.has('still') ? 1 : a); const p = byHand(st.pose, dt, st.mode === 'film');
   // leaving the last highlight for the map: one number, driven by the scroll, takes away the shade behind the words and the room kept for them, together with the camera. Nothing switches when the map takes over
-  const out = st.mode === 'explore' ? 1 : seg.t === 'end' ? sstep(.04, .8, segT) : 0; st.out = Q.has('still') || Math.abs(out - st.out) < .002 ? out : st.out + (out - st.out) * a; if (st.out !== st.outD) { st.outD = st.out; scrim.style.setProperty('--film', (1 - st.out).toFixed(3)); }
+  const out = st.mode === 'explore' ? 1 : seg.t === 'end' ? sstep(.04, .8, segT) : 0; st.out = Q.has('still') || Math.abs(out - st.out) < .002 ? out : st.out + (out - st.out) * a; if (st.out !== st.outD) { st.outD = st.out; scrim.style.setProperty('--film', (1 - st.out).toFixed(3)); } { const w = (st.mode === 'explore' ? 0 : seg.t === 'hero' ? 1 - sstep(.18, .55, segT) : on).toFixed(2); if (w !== st.words) { st.words = w; scrim.style.setProperty('--words', w); } }      // the fade on the left is there only while there are words on it
   let el_ = p.el; if (world.W.land) { const up = world.W.land.clearEl(p, (a, b) => world.h(a, b)) - p.el; st.lift = st.lift === undefined || Q.has('still') || REDUCED ? up : st.lift + (up - st.lift) * (1 - Math.exp(-Math.min(dt, .05) * 4)); el_ += st.lift; } const ce = Math.cos(el_), h = p.dist * Math.sin(el_), x = p.x + Math.cos(p.az) * ce * p.dist, z = p.z + Math.sin(p.az) * ce * p.dist; let y = p.y + h; y = Math.max(y, world.h(x, z) + (world.W.land ? clamp(p.dist * .10, 30, 140) : 14)); cam.position.set(x, y, z); cam.fov = p.fov; cam.lookAt(p.x, p.y, p.z);
   // the picture leaves room for the words: the subject sits right of the panel (above it on a phone)
   const pad = drv?.pad ? [...drv.pad] : st.mode === 'film' ? (MOBILE || innerWidth < 860 ? [0, -innerHeight * .13] : [Math.min(innerWidth * .095, 170) * (seg?.t === 'go' ? .3 : seg?.t === 'hero' ? 1.5 : seg?.t === 'ch' ? 1.45 : 1), 0]) : [0, 0]; if (seg?.t === 'end') { pad[0] *= 1 - out; pad[1] *= 1 - out; } { const k = frames ? a * .6 : 1; st.vx += (pad[0] - st.vx) * k; st.vy += (pad[1] - st.vy) * k; } cam.setViewOffset(innerWidth, innerHeight, -st.vx, -st.vy, innerWidth, innerHeight);

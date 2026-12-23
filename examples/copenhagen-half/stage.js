@@ -2,7 +2,7 @@
    It shares engine/, data/ and race.js with examples/copenhagen-half/; stage.html swaps race.js for this file with an import map.
    The page sends { type: 'cl-scene', id, p, side }; one day passes from top to bottom, from sunrise to the street lamps. */
 import base from './race.js?home';
-import { sstep, clamp, lerp, sunAt } from './engine/light.js?v=8963550a';
+import { sstep, clamp, lerp, sunAt } from './engine/light.js?v=adb1337a';
 const Q = new URLSearchParams(location.search), R = Math.PI / 180, T = (h, m = 0) => Date.UTC(2025, 8, 14, h - 2, m), LOOK = Q.get('look') || 'real', SHOT = Q.get('shot'), NAR = () => SHOT === 'poster-m' || (!SHOT && innerWidth < 860);
 const S = { id: Q.get('scene') || 'hero', p: +(Q.get('p') || 0), side: 1 }, ORDER = ['hero', 'highlights', 'notes', 'heat', 'cheer', 'chase', 'dist', 'night'], CHASE = [[2116, 7870], [2843, 7143], [3164, 6826]];
 const beat = (id) => base.beats.find((b) => b.focus === id), NOTES = [0, 2, 3, 5].map((i) => base.notes[i]), CHEER = base.cheer;

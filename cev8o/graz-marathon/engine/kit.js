@@ -1,7 +1,7 @@
 /* Engine 3, kit: what a race's landmarks are built from. Coordinates in local metres; y is height above the ground unless said otherwise. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp } from './light.js?v=c3b3264d';
-import { json, raw } from './world.js?v=c3b3264d';
+import { U, mat, clamp, lerp } from './light.js?v=c82e6697';
+import { json, raw } from './world.js?v=c82e6697';
 export class Kit {
   constructor(scene, world, cfg) { this.scene = scene; this.world = world; this.cfg = cfg; this.zones = []; this.ticks = []; this.V = (a) => new THREE.Vector3(...a); }
   as(name) { this.names ||= {}; this.fid = this.names[name] ||= Object.keys(this.names).length + 1; return this; }     // everything built after this belongs to the highlight `name` (beat.focus)

@@ -4,6 +4,7 @@
 h1, .dist, .beat h2, .mark { text-transform: uppercase; font-weight: 800; letter-spacing: -.02em; }
 h1 { font-size: clamp(2.7rem, min(6.3vw, 11.4vh), 6.4rem); line-height: .93; font-weight: 900; } #hero .dist { color: #fff; font-size: clamp(1.5rem, 2.6vw, 2.4rem); text-transform: none; display: inline-block; border-top: 6px solid #f95329; padding-top: 14px; } .mark { font-size: 13px; line-height: 1.1; }
 .beat .km, .read, #stops em { color: #fff; font-weight: 800; letter-spacing: -.03em; } .beat .km { font-size: clamp(2.3rem, 3.9vw, 3.8rem); } .beat h2 { font-size: clamp(1.35rem, 2.1vw, 2.15rem); line-height: 1.05; } #stops em { font-size: 14px; } .read { font-size: 21px; } #go { font-weight: 700; } #stops .now button { font-weight: 700; }
-.scrim::before { background: linear-gradient(90deg, rgba(var(--scrim),.92) 0%, rgba(var(--scrim),.74) 21%, rgba(var(--scrim),.24) 38%, rgba(var(--scrim),0) 51%), linear-gradient(0deg, rgba(var(--scrim),.7) 0%, rgba(var(--scrim),0) 20%); }
+
 .lbl.place span { color: #fff; font-weight: 600; text-shadow: 0 0 4px rgba(0,16,70,.95), 0 0 10px rgba(0,16,70,.8); } #foot { background: #001c78; }
-@media (max-width: 860px) { h1 { font-size: 12.6vw; } .scrim::before { background: linear-gradient(0deg, rgba(var(--scrim),.97) 0%, rgba(var(--scrim),.88) 36%, rgba(var(--scrim),0) 68%), linear-gradient(180deg, rgba(var(--scrim),.6) 0%, rgba(var(--scrim),0) 16%); } .beat h2 { font-size: 1.3rem; } .mark { font-size: 10.5px; } .read { font-size: 17px; } }
+@media (max-width: 860px) { h1 { font-size: 12.6vw; }  .beat h2 { font-size: 1.3rem; } .mark { font-size: 10.5px; } .read { font-size: 17px; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

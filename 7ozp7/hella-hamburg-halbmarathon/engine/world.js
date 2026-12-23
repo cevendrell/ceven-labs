@@ -1,6 +1,6 @@
 /* Engine 3, world: the ground (one mesh, one shader), the country round it, the buildings, the trees and the traffic. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js?v=82b78882';
+import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js?v=cda4c8cf';
 let EXT = 'png'; const PLAIN = () => LOOK_.kind === 'model';
 const V = () => (window.RV_VERSION ? '?v=' + window.RV_VERSION : '');
 /* the page starts every download before the code has loaded (index.html, RV_F); here they are only picked up */
@@ -25,7 +25,7 @@ function unpack(buf, W) {
 export async function load(courses) {
   const W = await json('./data/world.json'); EXT = W.ext || 'png'; W.C = {}; const [h, fh] = await Promise.all([pixels(`./data/height.${EXT}`), pixels(`./data/far_h.${EXT}`), ...courses.map(async (k) => { W.C[k] = await json(`./data/course_${k}.json`); })]);
   const un = (d) => { const o = new Float32Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = ((d.data[i * 4] << 8) + d.data[i * 4 + 1] - 3000) / 10; return o; };
-  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=82b78882'); } return W;
+  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=cda4c8cf'); } return W;
 }
 export class World {
   constructor(W, cfg, scene, mobile, aniso) {
@@ -120,8 +120,8 @@ export class World {
     const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
       const o = new THREE.Mesh(g, m); o.scale.setScalar(.1); o.position.set(r.ox + bo[0], 0, r.oz + bo[1]); o.castShadow = o.receiveShadow = true; o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); (this.tiles ||= []).push(o); };
     const n = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4); let i = 0;
-    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=82b78882', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
-    catch { const { tileGeo } = await import('./citygeo.js?v=82b78882'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
+    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=cda4c8cf', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
+    catch { const { tileGeo } = await import('./citygeo.js?v=cda4c8cf'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
   }
   /* ── trees ── */
   async trees(skip) {

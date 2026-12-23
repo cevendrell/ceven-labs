@@ -5,10 +5,11 @@ h1, .beat h2, .dist, .mark { font-weight: 800; letter-spacing: .015em; } h1 { te
 #hero h1, #hero .dist, #hero p, #hero li, #hero .grp, #hero .act { color: #fff; } #hero .dist { color: #8cd3f6; }
 .beat .km { color: #d52f2e; font-weight: 800; } .beat h2 { font-size: clamp(1.55rem, 2.3vw, 2.35rem); line-height: 1.06; } .beat .copy { font-weight: 500; } #stops em, .read { font-weight: 700; color: #d52f2e; } #stops .now em { color: inherit; }
 #go { background: #d52f2e !important; } .mark { font-size: 13px; line-height: 1.08; color: #1c2b3a; }
-.scrim::before { background: linear-gradient(90deg, rgba(14,96,128,.97) 0%, rgba(24,72,98,.93) 20%, rgba(32,52,72,.78) 38%, rgba(32,52,72,.36) 54%, rgba(32,52,72,0) 70%), linear-gradient(0deg, rgba(30,48,66,.45) 0%, rgba(30,48,66,0) 22%); }
+.scrim::before { background: linear-gradient(90deg, rgba(14,96,128,0.74) 0%, rgba(24,72,98,0.71) 20%, rgba(32,52,72,0.59) 38%, rgba(32,52,72,0.27) 54%, rgba(32,52,72,0.00) 70%); }
 /* text that stands on the coloured scrim is light; panels keep dark text */
 body:not(.explore) :is(#beats, .time) { --ink: #fff; --dim: rgba(255,255,255,.84); --acc: #8cd3f6; color: #fff; } body:not(.explore) .mark { color: #fff; } body:not(.explore) :is(.beat .km, .read) { color: #8cd3f6; } body:not(.explore) #play { background: #fff; color: var(--dk); }
 #foot { background: #fff; }
-@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(20,60,84,.98) 0%, rgba(24,66,90,.94) 36%, rgba(28,58,80,.7) 56%, rgba(32,52,72,0) 80%); } h1 { font-size: 11.6vw; } .beat h2 { font-size: 1.35rem; } .mark { font-size: 11px; } }
+@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(20,60,84,0.74) 0%, rgba(24,66,90,0.71) 36%, rgba(28,58,80,0.53) 56%, rgba(32,52,72,0.00) 80%); } h1 { font-size: 11.6vw; } .beat h2 { font-size: 1.35rem; } .mark { font-size: 11px; } }
 .lbl.km span { color: #fff; } body.explore { --scrim: 238,243,248; } /* the map: light haze behind dark text */
 .lbl.place span { font-weight: 600; color: var(--ink); text-shadow: 0 0 3px rgba(var(--scrim),1), 0 0 7px rgba(var(--scrim),1), 0 0 12px rgba(var(--scrim),.9); }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

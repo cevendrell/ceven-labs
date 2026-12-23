@@ -4,3 +4,4 @@
 /* TCS Amsterdam Marathon: navy, cyan, heavy condensed italics, square corners */
 :root { --acc: #00aeef; --onacc: #00101f; --scrim: 0,14,31; --panel: rgba(0,14,31,.74); --r: 0px; }
 h1, .dist, .beat h2, .beat .km, #end h2, .mark, dialog h2 { font-style: italic; text-transform: uppercase; }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

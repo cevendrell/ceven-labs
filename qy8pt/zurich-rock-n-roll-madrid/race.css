@@ -6,6 +6,7 @@ h1, .dist, .beat h2, .mark, .beat .km, .read, #stops em { font-weight: 400; text
 h1 { font-size: clamp(2.6rem, min(5.6vw, 9.2vh), 6rem); line-height: 1.06; } h1 span:first-child { font-size: .5em; } h1 span:last-child { font-size: 1.62em; line-height: 1.02; color: #fff; }
 #hero .dist { display: table; background: #1378e0; color: #fff; padding: .1em .4em .14em; font-size: clamp(1.5rem, 2.5vw, 2.3rem); } .mark { font-size: 14px; line-height: 1.2; } .in .mark, .explore .mark { max-width: 340px; }
 .beat .km { color: #fff; font-size: clamp(2.6rem, 4.4vw, 4.3rem); } .beat h2 { font-size: clamp(1.8rem, 2.9vw, 2.9rem); line-height: 1.12; } #stops em { font-size: 14px; color: #fff; } .read { font-size: 22px; color: #fff; } #go, #stops, nav button { font-weight: 600; }
-.scrim::before { background: linear-gradient(90deg, rgba(var(--scrim),.92) 0%, rgba(var(--scrim),.74) 21%, rgba(var(--scrim),.24) 38%, rgba(var(--scrim),0) 51%), linear-gradient(0deg, rgba(var(--scrim),.78) 0%, rgba(var(--scrim),0) 20%); }
+
 .lbl.place span { color: #fff; font-weight: 700; text-shadow: 0 0 4px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.8); } #foot { background: #0d0f14; }
-@media (max-width: 860px) { h1 { font-size: 12.4vw; } .scrim::before { background: linear-gradient(0deg, rgba(var(--scrim),.97) 0%, rgba(var(--scrim),.88) 36%, rgba(var(--scrim),0) 68%), linear-gradient(180deg, rgba(var(--scrim),.6) 0%, rgba(var(--scrim),0) 16%); } .beat h2 { font-size: 1.7rem; } .mark { font-size: 11px; } .read { font-size: 17px; } }
+@media (max-width: 860px) { h1 { font-size: 12.4vw; }  .beat h2 { font-size: 1.7rem; } .mark { font-size: 11px; } .read { font-size: 17px; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }

@@ -5,3 +5,4 @@ h1, .beat h2, #foot h2 { font-weight: 600; letter-spacing: -.035em; } h1 { line-
 .dist { font-weight: 600; letter-spacing: -.03em; } .dist, .beat .km { color: #0b0b0b; } .mark { font-weight: 700; line-height: 1.05; font-size: 16px; } .beat .km { display: table; background: #00e500; padding: 0 .3em; border-radius: .18em; }
 #stops em, .read { font-weight: 600; } .act > button, .grp, .modes, #stopsBtn { border-radius: 99px; } #foot { background: #f2eee7; }
 @media (max-width: 860px) { h1 { font-size: 16.4vw; } .beat h2 { font-size: 1.65rem; } .mark { font-size: 13px; } }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }
