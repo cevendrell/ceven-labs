@@ -310,7 +310,7 @@
   }
   let start = new URLSearchParams(location.search).get('lang');
   if (!start) { try { start = localStorage.getItem('cl-lang'); } catch (e) { /* storage blocked */ } }
-  setLang(start || 'da');
+  setLang(start || ((navigator.languages || [navigator.language]).some((x) => /^da/i.test(x || '')) ? 'da' : 'en'));   // Danish browsers get Danish, everyone else English
   $$('[data-set]').forEach((b) => b.addEventListener('click', () => { setLang(b.dataset.set); scene(); }));
   $$('.yr').forEach((e) => { e.textContent = new Date().getFullYear(); });
 
@@ -352,5 +352,6 @@
   stage.src = 'examples/copenhagen-half/stage.html?v=8963550a8898';
 }
 </script>
+<script src="/media/shared/pulse.js" defer></script>
 </body>
 </html>
