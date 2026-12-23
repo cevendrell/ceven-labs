@@ -1,0 +1,8 @@
+@font-face { font-family: 'Open Sans'; font-weight: 300 800; font-display: swap; src: url(./fonts/open-sans-latin.woff2) format('woff2'); }
+/* Haspa Marathon Hamburg: a white page with blue headings, the painted blue line as the thread through everything, red only for the button; square corners as on the site */
+:root { --head: 'Open Sans'; --body: 'Open Sans'; --ink: #16202a; --dim: rgba(22,32,42,.76); --panel: rgba(255,255,255,.96); --line: rgba(22,32,42,.16); --acc: #0075be; --onacc: #fff; --scrim: 240,245,249; --r: 0px; }
+h1, .beat h2, .dist, .mark { font-weight: 800; letter-spacing: -.025em; } h1 { color: #0075be; line-height: .98; font-size: clamp(2.7rem, min(6.2vw, 12vh), 5.9rem); } .dist { color: #16202a; } .dist::before { content: ''; display: block; width: min(360px, 60vw); height: 7px; margin: 0 0 18px; background: #0084cb; }
+.beat .km { color: #0075be; font-weight: 800; letter-spacing: -.03em; } .beat h2 { font-size: clamp(1.7rem, 2.5vw, 2.6rem); } #stops em, .read { font-weight: 700; color: #0075be; } #stops .now em { color: inherit; }
+#go { background: #e30613 !important; } .mark { font-size: 14px; line-height: 1.1; letter-spacing: -.01em; color: #0075be; } .scrim::before { background: linear-gradient(90deg, rgba(var(--scrim),.95) 0%, rgba(var(--scrim),.86) 24%, rgba(var(--scrim),.52) 42%, rgba(var(--scrim),.16) 56%, rgba(var(--scrim),0) 68%), linear-gradient(0deg, rgba(var(--scrim),.8) 0%, rgba(var(--scrim),0) 20%); }
+#foot { background: #fff; }
+@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(var(--scrim),.97) 0%, rgba(var(--scrim),.9) 34%, rgba(var(--scrim),.6) 52%, rgba(var(--scrim),0) 74%); } h1 { font-size: 11.4vw; } .beat h2 { font-size: 1.5rem; } .mark { font-size: 12px; } }

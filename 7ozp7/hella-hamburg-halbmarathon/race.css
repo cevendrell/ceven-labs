@@ -1,0 +1,8 @@
+@font-face { font-family: 'Open Sans'; font-weight: 300 800; font-display: swap; src: url(./fonts/open-sans-latin.woff2) format('woff2'); }
+/* hella hamburg halbmarathon: white and deep navy, lower-case name as they write it, small radii as on the site */
+:root { --head: 'Open Sans'; --body: 'Open Sans'; --ink: #00305b; --dim: rgba(0,48,91,.8); --panel: rgba(255,255,255,.95); --line: rgba(0,48,91,.17); --acc: #00305b; --onacc: #fff; --scrim: 232,239,244; --r: 3px; }
+h1, .beat h2, .mark { font-weight: 800; letter-spacing: -.03em; } h1 { line-height: .96; font-size: clamp(2.8rem, min(6.8vw, 13vh), 6.4rem); } .dist { font-weight: 300; letter-spacing: -.02em; color: #00305b; } .beat .km { color: #00305b; font-weight: 300; letter-spacing: -.03em; }
+.beat h2 { font-size: clamp(1.75rem, 2.6vw, 2.7rem); } #stops em, .read { font-weight: 700; } .mark { font-size: 15px; line-height: 1.08; }
+.scrim::before { background: linear-gradient(90deg, rgba(var(--scrim),.95) 0%, rgba(var(--scrim),.84) 24%, rgba(var(--scrim),.5) 42%, rgba(var(--scrim),.15) 56%, rgba(var(--scrim),0) 68%), linear-gradient(0deg, rgba(var(--scrim),.8) 0%, rgba(var(--scrim),0) 20%); }
+#foot { background: #fff; }
+@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(var(--scrim),.97) 0%, rgba(var(--scrim),.9) 34%, rgba(var(--scrim),.6) 52%, rgba(var(--scrim),0) 74%); } h1 { font-size: 12vw; } .beat h2 { font-size: 1.55rem; } .mark { font-size: 12px; } }

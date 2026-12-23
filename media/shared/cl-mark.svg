@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#F83008"/>
-  <text x="16" y="21.5" font-family="Inter, system-ui, Arial, sans-serif" font-size="13" font-weight="800" fill="white" text-anchor="middle" letter-spacing="-0.5">CL</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><path d="M35 10H17a12 12 0 0 0 0 24h11" fill="none" stroke="#ff4d00" stroke-width="8.4"/><path d="M27.5 26v16L43 34z" fill="#ff4d00"/></svg>

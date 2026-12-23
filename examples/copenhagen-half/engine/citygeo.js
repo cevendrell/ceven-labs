@@ -1,5 +1,5 @@
 /* Engine 3: building geometry for one 500 m tile, from city.bin. Runs in workers (cityworker.js), or on the page if workers are not allowed. */
-import { tri as clip } from './earcut.js?v=1e65e500';
+import { tri as clip } from './earcut.js?v=8963550a';
 const hs = (i) => { let x = (i + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function tileGeo(u16, i16, t, pal, EX, zones, win) {
       const ox = t.t[0] * 500 + 250, oz = t.t[1] * 500 + 250; let p = t.o, nv = 0;
@@ -8,7 +8,7 @@ export function tileGeo(u16, i16, t, pal, EX, zones, win) {
   const tri = (a, b, c) => { if (ni + 3 > I.length) I = more(I); I[ni++] = a; I[ni++] = b; I[ni++] = c; };
   const vtx = (x, y, z, nx, ny, nz, u, v, s, c) => { if (nv >= cap_) { P = more(P); N = more(N); F = more(F); S = more(S); Co = more(Co); cap_ *= 2; } const k = nv * 4; P[k] = Math.round((x - ox) * 10); P[k + 1] = Math.round(y * 10); P[k + 2] = Math.round((z - oz) * 10); N[k] = nx * 127; N[k + 1] = ny * 127; N[k + 2] = nz * 127; F[nv * 2] = Math.round(u * 10); F[nv * 2 + 1] = Math.round(v * 10); S[k] = s[0]; S[k + 1] = s[1]; S[k + 2] = s[2]; S[k + 3] = s[3]; Co[k] = c[0]; Co[k + 1] = c[1]; Co[k + 2] = c[2]; Co[k + 3] = 255; return nv++; };
       for (let b = 0; b < t.n; b++) {
-        const n = u16[p], base = (u16[p + 1] / 10 - 100) * EX, h = u16[p + 2] / 10, rh = u16[p + 3] / 10, mh = u16[p + 4] / 10, sf = u16[p + 5], st = sf & 15, tent = (sf >> 4) & 15, flag = sf >> 8, wall = pal[u16[p + 6]] || pal[0], rc = pal[u16[p + 7]] || pal[0]; p += 8; const bits = p; p += (n + 15) >> 4; const q = p; p += 2 * n; const id = t.o + b * 7919;
+        const n = u16[p], base = (u16[p + 1] / 10 - 100) * EX, h = u16[p + 2] / 10, rh = u16[p + 3] / 10, mh = u16[p + 4] / 10, sf = u16[p + 5], st = sf & 15, tent = (sf >> 4) & 15, flag = sf >> 8, re = pal.re, k7 = re && hs((t.o + b * 7919) * 7), one = (L) => L[k7 * L.length | 0], wall = re ? one(re.walls) : pal[u16[p + 6]] || pal[0], rc = re ? one(tent ? re.roofs : re.flat) : pal[u16[p + 7]] || pal[0]; p += 8; const bits = p; p += (n + 15) >> 4; const q = p; p += 2 * n; const id = t.o + b * 7919;
         const X = (i) => i16[q + 2 * i] / 4, Z = (i) => i16[q + 2 * i + 1] / 4; if (zones.length || win) { let qx = 0, qz = 0; for (let i = 0; i < n; i++) { qx += X(i) / n; qz += Z(i) / n; } if (win) { const e = Math.min(1, Math.max(0, (Math.min(qx - win[0], win[1] - qx, qz - win[2], win[3] - qz) - 30) / 900)); if (hs(id * 13) > e * (2 - e)) continue; }      /* towards the edge of the data the city thins out, so no straight edge shows */ if (zones.some((q) => (qx - q[0]) ** 2 + (qz - q[1]) ** 2 < q[2])) continue; }
         const dark = hs(id * 3) < .12, lit = dark ? 10 : 45 + 130 * hs(id * 5) * (st > 2.5 && h > 20 ? 1.15 : 1), s = [hs(id) * 255, st, lit, Math.min(255, (h - 0) * 2)], y0 = base + mh - (mh > .5 ? 0 : 2.5); let run = hs(id * 11) * 40;
         // the ridge of a pitched roof: the long axis of the footprint through its middle

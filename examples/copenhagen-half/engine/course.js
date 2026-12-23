@@ -1,7 +1,7 @@
 /* Engine 3, course: the line (constant legible width at every zoom, seen faintly through buildings), its light on the street,
    and the point it ends in. */
 import * as THREE from 'three';
-import { U, clamp, lerp } from './light.js?v=1e65e500';
+import { U, clamp, lerp } from './light.js?v=8963550a';
 export class Course {
   constructor(data, cfg, scene, EX) {
     this.dist = data.dist; this.n = data.n; this.len = data.len; this.step = data.len / (data.n - 1); this.up = data.up; const n = this.n; this.P = new Float32Array(data.pts); this.Y = new Float32Array(data.y).map((v) => v * EX); this.EX = EX;

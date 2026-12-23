@@ -1,0 +1,16 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(./fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(./fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* HOKA Semi de Paris: the blue to violet to pink sweep of the 2027 poster, heavy condensed capitals in white, lime for the line and the button */
+:root { --dk: #15161c; --head: 'Barlow Condensed'; --body: 'Inter Tight'; --ink: #15161c; --dim: rgba(21,22,28,.76); --panel: rgba(255,255,255,.97); --line: rgba(21,22,28,.16); --acc: #6a4fe0; --onacc: #fff; --scrim: 88,84,214; --r: 0px; }
+h1, .beat h2, .dist, .mark { font-weight: 700; text-transform: uppercase; letter-spacing: -.005em; } h1 { line-height: .84; font-size: clamp(3.8rem, min(9vw, 17vh), 8.6rem); }
+#hero h1, #hero .dist, #hero p, #hero li, #hero .grp, #hero .act { color: #fff; }
+.beat .km { color: #6a4fe0; font-family: var(--head); font-weight: 700; } .beat h2 { font-size: clamp(2.1rem, 3.1vw, 3.2rem); line-height: .95; } #stops em, .read { font-weight: 700; color: #6a4fe0; } #stops .now em { color: inherit; }
+#go { background: #d3ea1c !important; color: #15161c !important; } .mark { font-size: 17px; line-height: .95; color: #6a4fe0; }
+.scrim::before { background: linear-gradient(90deg, rgba(20,120,232,.96) 0%, rgba(88,84,220,.93) 22%, rgba(150,70,205,.76) 38%, rgba(226,62,150,.4) 52%, rgba(252,59,133,0) 68%), linear-gradient(0deg, rgba(60,60,190,.5) 0%, rgba(60,60,190,0) 22%); }
+/* text that stands on the coloured scrim is light; panels keep dark text */
+body:not(.explore) :is(#beats, .time) { --ink: #fff; --dim: rgba(255,255,255,.84); --acc: #d3ea1c; color: #fff; } body:not(.explore) .mark { color: #fff; } body:not(.explore) :is(.beat .km, .read) { color: #d3ea1c; } body:not(.explore) #play { background: #fff; color: var(--dk); }
+#foot { background: #fff; }
+@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(20,112,226,.98) 0%, rgba(88,84,220,.95) 34%, rgba(170,68,195,.74) 54%, rgba(252,59,133,0) 78%); } h1 { font-size: 17vw; } .beat h2 { font-size: 1.9rem; } .mark { font-size: 14px; } }
+.lbl.km span { color: #fff; } body.explore { --scrim: 238,243,248; } /* the map: light haze behind dark text */
+.lbl.place span { font-weight: 600; color: var(--ink); text-shadow: 0 0 3px rgba(var(--scrim),1), 0 0 7px rgba(var(--scrim),1), 0 0 12px rgba(var(--scrim),.9); }

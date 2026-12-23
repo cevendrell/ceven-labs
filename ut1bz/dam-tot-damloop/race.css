@@ -1,0 +1,15 @@
+@font-face { font-family: 'Anton'; font-weight: 400 900; font-display: swap; src: url(./fonts/anton-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* NN Dam tot Damloop: the slanted orange block of the site, very heavy condensed capitals, near-black for everything else */
+:root { --head: 'Anton'; --body: 'Inter Tight'; --ink: #262626; --dim: rgba(38,38,38,.78); --panel: rgba(255,255,255,.97); --line: rgba(38,38,38,.16); --acc: #ea650d; --onacc: #fff; --scrim: 28,28,28; --r: 5px; }
+h1, .beat h2, .dist, .mark { font-weight: 400; text-transform: uppercase; letter-spacing: .002em; } h1 { line-height: 1.02; font-size: clamp(3.2rem, min(7.2vw, 14vh), 7rem); }
+#hero h1, #hero .dist { color: #fff; } #hero p, #hero li { color: #1d1d1b; font-weight: 500; } #facts { opacity: 1; }
+#hero::before { content: ''; position: absolute; z-index: -1; left: -12vw; width: calc(100% + 23vw); top: -120vh; bottom: -60vh; background: #ea650d; clip-path: polygon(0 0, 100% 0, calc(100% - 19vw) 100%, 0 100%); } #hero { max-width: min(640px, 46vw); }
+#hero .sub { max-width: 25rem; } #go { background: #262626 !important; }
+.beat .km, .beat h2 { font-weight: 400; } .beat h2 { font-size: clamp(1.9rem, 2.8vw, 2.9rem); line-height: 1.08; } .beat .km { padding-bottom: .12em; } #stops em, .read { font-weight: 400; color: #ea650d; } #stops .now em { color: inherit; } .mark { font-size: 16px; line-height: 1.12; }
+/* on the course: a dark side with white text; the panels keep dark text */
+.scrim::before { background: linear-gradient(90deg, rgba(24,24,24,.9) 0%, rgba(24,24,24,.8) 22%, rgba(24,24,24,.46) 42%, rgba(24,24,24,.12) 56%, rgba(24,24,24,0) 68%), linear-gradient(0deg, rgba(24,24,24,.6) 0%, rgba(24,24,24,0) 22%); } body:not(.in):not(.explore) .scrim::before { background: none; }
+body:not(.explore) :is(#beats, .time) { --ink: #fff; --dim: rgba(255,255,255,.84); color: #fff; } body:not(.explore) .mark, body:not(.explore) :is(.beat .km, .read) { color: #fff; } .beat h2::after { content: ''; display: block; width: 64px; height: 6px; margin-top: 12px; background: #ea650d; transform: skewX(-18deg); }
+.lbl.km span { color: #fff; } body.explore { --scrim: 238,240,240; } .lbl.place span { font-weight: 600; color: var(--ink); text-shadow: 0 0 3px rgba(var(--scrim),1), 0 0 7px rgba(var(--scrim),1), 0 0 12px rgba(var(--scrim),.9); }
+#foot { background: #fff; }
+@media (max-width: 860px) { .scrim::before { background: linear-gradient(0deg, rgba(24,24,24,.95) 0%, rgba(24,24,24,.88) 34%, rgba(24,24,24,.56) 54%, rgba(24,24,24,0) 78%); } #hero { max-width: none; } #hero::before { left: -30px; width: calc(100% + 60px); top: -44px; bottom: -200px; clip-path: polygon(0 34px, 100% 0, 100% 100%, 0 100%); } h1 { font-size: 15vw; } .beat h2 { font-size: 1.6rem; } .beat h2::after { margin-top: 8px; } .mark { font-size: 13px; } }

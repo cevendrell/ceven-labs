@@ -1,0 +1,54 @@
+/* NN Dam tot Damloop 2027, concept sketch on engine 3 (23 Dec 2026), "real" look: brick streets, dykes and wide water in September light.
+   Course: the organiser's own 10 EM map (nndamloop.nl, Parcours 10 EM), followed street by street. Brand (nndamloop.nl, read 23 Dec 2026): orange #ea650d, near-black #262626, white, very heavy condensed capitals, a slanted orange block under the logo, 5 px corners. */
+const LAT = 52.405, LON = 4.877, P = (la, lo) => [(lo - LON) * 111320 * Math.cos(LAT * Math.PI / 180), -(la - LAT) * 110574];
+const NEMO = P(52.37390, 4.91235), EYE = P(52.3844, 4.9012), ADM = P(52.40262, 4.92345), MW = P(52.4183, 4.8892), DAM = P(52.4388, 4.8262);
+export default {
+  key: 'dtd', lat: LAT, lon: LON, exaggeration: 1, haze: 1, exposure: 1.05, muteWater: .7,
+  courses: { m: { name: { nl: '10 Engelse mijl', en: '10 miles' } } },
+  time: { zone: 'Europe/Amsterdam', start: Date.UTC(2027, 8, 19, 8, 40), run: 100 * 60, hero: Date.UTC(2027, 8, 19, 8, 10), explore: Date.UTC(2027, 8, 19, 11, 0) },
+  course: { line: '#ea650d', edge: '#ffffff', ahead: '#ffffff', width: 7 },
+  arch: { color: '#ea650d', top: '#262626', start: 10, end: 26 },
+  ground: { land: '#a9ab8a', yard: '#a5a68a', road: '#8f8d88', main: '#7d7b79', lawn: '#7fa450', field: '#8fb05a', wood: '#58783c', water: '#4a7f92', town: '#928d7f' }, beyond: '#8aa85c',
+  trees: ['#6f9a45', '#83a94f', '#5f8a3f', '#94b45c', '#7f9a45'], facade: { frame: '#f0ede4' },
+  profile: { dec: 0, pad: 12 },
+  follow: { dist: 600, el: 28, fov: 38, ahead: 60, side: 14 },
+  hero: { at: [NEMO[0] - 120, NEMO[1] - 330], az: 158, el: 14, dist: 900, fov: 36, dy: 10 }, overview: { sx: -.08, at: P(52.4060, 4.8760), az: 180, el: 72, dist: 12000 },
+  beats: [
+    { km: 0, name: 'Prins Hendrikkade', short: 'Start', crawl: 60, hold: 1.2, shot: { at: P(52.3722, 4.9093), az: 292, el: 20, dist: 300, dy: 6, sweep: 24, lock: true, fov: 42 },
+      text: { nl: 'De start ligt aan de Prins Hendrikkade, op een paar minuten lopen van het Centraal Station. Na de eerste bocht duikt de weg meteen naar beneden.', en: 'The start is on Prins Hendrikkade, a few minutes’ walk from Central Station. After the first bend the road dives straight down.' } },
+    { focus: 'nemo', near: P(52.3752, 4.9121), k: [.2, .9], name: 'NEMO', crawl: 120, hold: 1.5, shot: { at: [NEMO[0], NEMO[1] - 20], az: 238, el: 17, dist: 300, dy: 8, sweep: 34 },
+      text: { nl: 'Het groene museum staat precies op de ingang van de IJtunnel. Je loopt er dus letterlijk onderdoor.', en: 'The green science museum stands right on top of the entrance to the IJ tunnel, so you literally run underneath it.' } },
+    { focus: ['eye', 'adam'], near: P(52.3810, 4.9112), k: [1, 1.6], name: { nl: 'Onder het IJ', en: 'Under the IJ' }, short: 'IJtunnel', crawl: 160, hold: 1.5, shot: { at: [EYE[0] + 45, EYE[1] + 30], az: 218, el: 11, dist: 330, dy: 24, sweep: 34 },
+      text: { nl: 'Deze ochtend is de tunnel van de lopers. Boven je hoofd ligt het IJ, met Eye en de A’DAM Toren op de noordoever.', en: 'On race morning the tunnel belongs to the runners. Above your head lies the IJ, with the Eye film museum and the A’DAM Tower on the north bank.' } },
+    { near: P(52.3942, 4.9225), k: [2.8, 4.4], name: 'Noorderpark', crawl: 260, shot: { az: 200, el: 27, dist: 620, sweep: 26 },
+      text: { nl: 'Omhoog uit de tunnel, heen en weer over de Nieuwe Leeuwarderweg en dan het Noorderpark in. Hier breekt het veld open.', en: 'Up out of the tunnel, there and back along Nieuwe Leeuwarderweg and then into the Noorderpark. This is where the field spreads out.' } },
+    { focus: 'admiraal', near: P(52.4001, 4.9190), k: [4.6, 5.3], name: { nl: 'Molen D’Admiraal', en: 'D’Admiraal windmill' }, short: 'D’Admiraal', crawl: 150, hold: 1.4, pinUp: 26, shot: { at: ADM, az: 200, el: 8, dist: 82, dy: 8, sweep: 36, fov: 40 },
+      text: { nl: 'Over de Buiksloterdijk, met aan de overkant van het kanaal de krijtmolen.', en: 'Along the Buiksloterdijk, with the chalk mill on the far side of the canal.' }, fact: [{ nl: '1792', en: '1792' }, { nl: 'is het jaar waarin de molen werd gebouwd.', en: 'is the year the mill was built.' }] },
+    { near: P(52.4140, 4.9080), k: [6.4, 7.8], name: 'Kadoelenweg', crawl: 260, shot: { az: 150, el: 24, dist: 560, sweep: 28 },
+      text: { nl: 'De oude dijkweg slingert langs houten huizen en sloten. Smal en groen.', en: 'The old dyke road winds past wooden houses and ditches. It is narrow and green.' } },
+    { focus: 'molenwijk', near: P(52.4178, 4.8895), k: [8.8, 9.6], name: 'Molenwijk', crawl: 210, hold: 1.5, shot: { at: MW, az: 190, el: 50, dist: 640, dy: 6, sweep: 30 },
+      text: { nl: 'Van boven zie je waar de wijk haar naam vandaan heeft: elke flat heeft de vorm van molenwieken. De route loopt er middendoor.', en: 'From above you can see where the neighbourhood got its name: every block is shaped like the sails of a windmill. The course runs right between them.' } },
+    { near: P(52.4283, 4.8560), k: [12, 13.4], name: 'Noorder IJ- en Zeedijk', short: 'Zeedijk', crawl: 300, shot: { az: 28, el: 20, dist: 620, sweep: 26 },
+      text: { nl: 'De lange dijk langs de IJplas, met wind van het water. Wie hier een groepje heeft, houdt het vast.', en: 'The long dyke beside the IJplas, open to the wind off the water. If you have a group here, stay with it.' } },
+    { near: P(52.4335, 4.8318), k: [14.8, 15.6], name: { nl: 'Langs de Zaan', en: 'Along the Zaan' }, short: 'De Zaan', crawl: 220, shot: { az: 140, el: 23, dist: 520, sweep: 26 },
+      text: { nl: 'Zaandam. Over de Zuiddijk naar het water, waar het lawaai al van de finish komt.', en: 'Zaandam. Along the Zuiddijk to the river Zaan, where you can already hear the finish.' } },
+    { km: 16.0934, name: { nl: 'Finish in Zaandam', en: 'Finish in Zaandam' }, short: 'Finish', pin: false, crawl: 180, hold: 1.5, shot: { at: [DAM[0] - 40, DAM[1] + 10], az: 118, el: 18, dist: 330, dy: 8, sweep: 22, lock: true, fov: 44 },
+      text: { nl: 'Van Amsterdam naar de Dam in Zaandam: zestien kilometer, één tunnel en een hele stad langs de kant.', en: 'From Amsterdam to the Dam in Zaandam: sixteen kilometres, one tunnel and a whole town along the road.' } },
+  ],
+  places: [{ name: { nl: 'Centraal Station', en: 'Central Station' }, at: P(52.3790, 4.9003), up: 30 }, { name: { nl: 'Scheepvaartmuseum', en: 'Maritime Museum' }, at: P(52.3717, 4.9149), up: 26 }, { name: 'Eye', at: EYE, up: 30 }, { name: 'NDSM', at: P(52.4005, 4.8930) }, { name: 'Het IJ', at: P(52.3860, 4.8930) }, { name: 'IJplas', at: P(52.4230, 4.8620) }, { name: 'Noordzeekanaal', at: P(52.4170, 4.8480) }, { name: 'Oostzaan', at: P(52.4400, 4.8760) }, { name: 'Landsmeer', at: P(52.4300, 4.9130) }, { name: 'Zaandam', at: P(52.4440, 4.8300) }, { name: 'De Zaan', at: P(52.4350, 4.8285) }],
+  text: {
+    nl: { title: 'NN Dam tot Damloop in 3D', mark: 'NN DAM TOT\nDAMLOOP', sketch: 'Conceptschets', film: 'Parcours', map: 'Kaart', stops: 'Stops', h1: 'NN Dam tot\nDamloop', sub: 'Van Amsterdam naar Zaandam: onder het IJ door, over de dijken van Noord en langs de Zaan naar de Dam.', facts: ['September 2027', 'Start Prins Hendrikkade, finish in het centrum van Zaandam'], go: 'Loop het parcours', start: 'Start', loading: 'Amsterdam en Zaandam worden gebouwd', fail: 'De kaart kon niet laden. Vernieuw de pagina.', play: 'Afspelen', pause: 'Pauze', speed: 'Snelheid', race: 'Afstand', lang: 'Taal', north: 'Noorden boven', zin: 'Inzoomen', zout: 'Uitzoomen', profile: 'Hoogteprofiel en tijdlijn', legal: 'Conceptschets van Ceven Labs. Geen officieel product van de NN Dam tot Damloop of Le Champion; niet te gebruiken of te delen zonder overleg. Het parcours volgt de gepubliceerde parcourskaart en kan in 2027 iets afwijken; zie nndamloop.nl. Gebouwen: 3DBAG (tudelft3d en 3DGI, CC BY 4.0). Bodem: AHN. Straten, water en bomen: © OpenStreetMap-bijdragers. Omgeving: GEDTM30, OpenGeoHub (CC BY 4.0).' },
+    en: { title: 'NN Dam tot Damloop in 3D', mark: 'NN DAM TOT\nDAMLOOP', sketch: 'Concept sketch', film: 'Course', map: 'Map', stops: 'Stops', h1: 'NN Dam tot\nDamloop', sub: 'From Amsterdam to Zaandam: under the IJ, over the dykes of Noord and along the Zaan to the finish by the Dam.', facts: ['September 2027', 'Start on Prins Hendrikkade, finish in the centre of Zaandam'], go: 'Run the course', start: 'Start', loading: 'Building Amsterdam and Zaandam', fail: 'The map could not load. Refresh the page.', play: 'Play', pause: 'Pause', speed: 'Speed', race: 'Distance', lang: 'Language', north: 'North up', zin: 'Zoom in', zout: 'Zoom out', profile: 'Elevation profile and timeline', legal: 'Concept sketch by Ceven Labs. Not an official product of the NN Dam tot Damloop or Le Champion; not to be used or shared without agreement. The course follows the published course map and may differ slightly in 2027; see nndamloop.nl. Buildings: 3DBAG by tudelft3d and 3DGI (CC BY 4.0). Ground: AHN. Streets, water and trees: © OpenStreetMap contributors. Surroundings: GEDTM30 by OpenGeoHub (CC BY 4.0).' },
+  },
+  async models(k) {
+    const L = await k.json('landmarks.json'), c = (color, o) => k.mat({ color, ...o });
+    const top = (f) => { let m = -1e9; for (let i = 1; i < f[1].length; i += 3) m = Math.max(m, f[1][i]); return m; }, low = (f) => { let m = 1e9; for (let i = 1; i < f[1].length; i += 3) m = Math.min(m, f[1][i]); return m; };
+    const S = (F, wall, roof, o = {}) => F && F.length && k.solid(F, { wall, roof, style: 6, dy: 0, ...o }), W = (F, o) => F && F.length && k.windows(F.filter((f) => !f[0]), { frame: c('#e9e6da'), glass: c('#59646b'), ...o });
+    k.as('nemo'); S(L.nemo, '#5fa08c', '#77ab98'); k.as('scheep'); S(L.scheep, '#d3c7ab', '#7d7f82'); W(L.scheep, { w: 1.6, h: 2.8, gap: 2.4, floor: 5, sill: 1.6 }); k.as('muziek'); S(L.muziek, '#7f959f', '#9aa3a6'); k.as('nic'); S(L.nic, '#8a5a48', '#5d6166'); k.as('mont'); S(L.mont, '#96604b', '#c9c4b6');
+    k.as('eye'); S(L.eye, '#eceeec', '#f3f4f2'); k.as('adam'); S(L.adam, '#e7e8e6', '#b9bdbe'); W(L.adam, { w: 2.2, h: 1.7, gap: .8, floor: 3.4, sill: 1 });
+    k.as('molenwijk'); S(L.molenwijk, '#dcd8cc', '#a3a19a'); W(L.molenwijk, { w: 2.6, h: 1.5, gap: 1.2, floor: 3, sill: .9 });
+    k.clear(ADM[0] - 12, ADM[1] + 34, 46, 't'); k.as('admiraal'); k.mill(...ADM, 14, 222, { body: '#5a4a38', brick: '#7d4a38' });
+    k.as('oostz'); S(L.oostz, '#8f5a48', '#5f6469'); W(L.oostz, { w: 1.4, h: 5, gap: 3, floor: 40, sill: 2.4 }); k.as('zaanth'); S(L.zaanth, '#a4694f', '#8d8f90'); W(L.zaanth, { w: 3, h: 2.2, gap: 1.8, floor: 4.4, sill: 1.2 });
+    k.as('inntel'); S(L.inntel, '#3f7d63', '#54856c'); W(L.inntel, { w: 1.3, h: 1.8, gap: 1.7, floor: 3.1, sill: .8, frame: c('#ffffff') }); k.as('zstad'); S(L.zstad, '#4a8068', '#7a4a3c'); W(L.zstad, { w: 1.4, h: 1.8, gap: 1.9, floor: 3.4, sill: .9, frame: c('#ffffff') });
+  },
+};

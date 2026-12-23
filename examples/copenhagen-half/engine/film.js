@@ -1,6 +1,6 @@
 /* Engine 3, film: scroll position -> place on the course, camera pose, active beat, race clock.
    A pose is {x, y, z (what is looked at), az (from the target to the camera), el, dist, fov}: blending poses this way never cuts through buildings. */
-import { clamp, lerp, sstep } from './light.js?v=1e65e500';
+import { clamp, lerp, sstep } from './light.js?v=8963550a';
 const R = Math.PI / 180, wrap = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d; };
 export const mix = (a, b, t, raw) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), az: lerp(a.az, raw ? b.az : wrap(a.az, b.az), t), el: lerp(a.el, b.el, t), dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t)), fov: lerp(a.fov, b.fov, t) });
 export class Film {
@@ -38,7 +38,7 @@ export class Film {
     const asp = innerWidth / innerHeight, port = asp < .8, az = (o.az - 90) * R, el = (port ? o.elPort || o.el : o.el) * R, ty = Math.tan(18 * R), tx = ty * asp, F = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)], rx = [Math.sin(az), 0, -Math.cos(az)], up = [-Math.cos(az) * Math.sin(el), Math.cos(el), -Math.sin(az) * Math.sin(el)], Q = []; for (let d = 0; d <= this.c.len; d += 150) { const p = this.c.at(d, {}); Q.push([p.x, p.y, p.z]); }
     let C = [o.at[0], this.w.h(...o.at), o.at[1]], dist = 9000; const top = 1 - (port ? .34 : .28), bot = 1 - (port ? .50 : .36), side = port ? .82 : .66;
     for (let k = 0; k < 40; k++) { const B = [9, -9, 9, -9]; for (const p of Q) { const v = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], z = Math.max(500, dist - (v[0] * F[0] + v[1] * F[1] + v[2] * F[2])), x = (v[0] * rx[0] + v[2] * rx[2]) / z / tx, y = (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / z / ty; B[0] = Math.min(B[0], x); B[1] = Math.max(B[1], x); B[2] = Math.min(B[2], y); B[3] = Math.max(B[3], y); }
-      const s = Math.max((B[1] - B[0]) / (2 * side), (B[3] - B[2]) / (top + bot)), mx = (B[0] + B[1]) / 2 * tx * dist, my = ((B[2] + B[3]) / 2 - (top - bot) / 2) * ty * dist; for (let i = 0; i < 3; i++) C[i] += (rx[i] * mx + up[i] * my) * .7; dist *= 1 + clamp(s - 1, -.4, 1) * .6; }
+      const s = Math.max((B[1] - B[0]) / (2 * side), (B[3] - B[2]) / (top + bot)), mx = ((B[0] + B[1]) / 2 - (port ? 0 : o.sx || 0)) * tx * dist, my = ((B[2] + B[3]) / 2 - (top - bot) / 2) * ty * dist; for (let i = 0; i < 3; i++) C[i] += (rx[i] * mx + up[i] * my) * .7; dist *= 1 + clamp(s - 1, -.4, 1) * .6; }
     const h = (this.w.h(C[0], C[2]) - C[1]) / Math.sin(el); return { x: C[0] + F[0] * h, y: C[1] + F[1] * h, z: C[2] + F[2] * h, az, el, dist: dist - h, fov: 36 };
   }
   pose(u, time) {

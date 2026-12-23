@@ -7,34 +7,25 @@ The repo root is the working directory for all edits.
 ## Site structure
 Static HTML site. No build step — edits to `.html` files are the final output.
 Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D race course pages for race organisers).
-- `index.html` — the homepage, in the layout the owner approved on 1 Dec (commit 5519e6f / 734230a): top bar, hero,
-  three tall `.feat` sections with card decks over a 3D view, Examples, How it works, Contact, footer. Since 3 Dec 2026
-  the 3D view is the older **CPH Half 2025** page (since 22 Dec 2026 in `examples/home-stage/?embed=1&v=N`, iframe `#stage3d`), because Aarhus
-  Motion asked that the BACH demo not be shown anywhere; never bring BACH or Aarhus marathon material back.
-  The hero is one camera shot (looking back from the run-in to Rosenborg up the first 3.3 km, the line drawing itself) that
-  scrolls down into the runners' view exactly where the first deck's scene starts. Until the map is built a still of that
-  shot's first frame covers it: `media/examples/home-hero.webp` (wide) / `home-hero-m.webp` (phones), placed by
-  `placePoster()` with the live view's projection so the fade is invisible. They are rendered by the engine itself
-  (`?embed=1&still=1`, `window.__still`; see `make_cevenlabs_example.py` in the private CPH build folder): re-render both
-  whenever the hero framing or the map changes, and bump `v` in both the iframe URL and the example's `app.js?v=`.
-  Each deck has a black title (Route approval / Race day / Results) so the three value additions stand out.
-  Scenes: hero (aimed at Nyhavn), highlights (the first two pauses: Rosenborg 3.7 km, the Marble Church 6.1 km; the
-  list switches at 42 %), notes
-  (four resident notes with the windows the example computes), heat (the race clock is sent to the card by postMessage cl-clock), cheer (Østerbrogade, Holmens Kanal,
-  Jagtvej → Øster Allé), chase (runners A/B/C in the example's orange / ink / blue, never bibs or names), dist (a static
-  SVG of finish times per minute with a normal curve and every round time 1:30–2:45 marked, 1,419 vs 954 around 2:00). Cards in the example's own look:
-  white bodies with a black title bar, thin grey rules, Inter Tight headings, DM Mono numbers, orange accent, red tape
-  stripe for residents; no kicker labels. Danish is the default language, English second. The example tile has no organiser logo: it is a demo from public data, not made with the organiser.
-  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no pills (no fact
-  chips, no pill-shaped buttons), no numbered section labels, no slogan fragments or verbless lead sentences, no em
-  dashes. Change one thing at a time from what the owner approved; don't redesign unasked.
-  Headline (written by the owner): "Your run as a 3D story."
+- `index.html` — the homepage, redesigned 23 Dec 2026 at the owner's request: one race day in its real light. The CPH Half city
+  (engine 3) stands fixed behind the page in the iframe `#stage3d` (`examples/copenhagen-half/stage.html?v=N`) and the scroll moves
+  through the day: sunrise (hero), morning (Route approval: highlights, notes), midday (Race day: heat, cheer), dusk (Results:
+  chase, dist), then white sections (One city, your style; Example; How it works) and the night city behind Contact and the footer.
+  The page sends `cl-scene` / `cl-pause`; the view answers `cl-ready` / `cl-clock`. Text is white directly on the city, no cards.
+  Source: `Races/cph-half-2026/home/` in the private folder (stage.js, make_stage.py, page/index.tpl.html + mkindex.py, which takes the
+  finish-time chart from an older index). After rebuilding the example, copy the printed stage version into `stage.src` in index.html.
+  `media/examples/home-hero.webp` / `home-hero-m.webp` are the view's own first frame and cover it while it loads
+  (`stage.html?still=1&shot=poster|poster-m&draw=0.0001`); `look-real|model|tint|night.webp` are one view in four styles
+  (`?still=1&shot=look&look=…`). Re-render them when the hero shot or the map changes.
+  Never bring BACH or Aarhus marathon material back. The only race shown is CPH Half: **never show a race whose sketch has not been sent.**
+  Danish is the default language, English second. No organiser logo: it is a demo from public data.
+  **No prices, no client names, no unpublished routes.** Keep it lean: no eyebrow/kicker labels, no pills, no numbered section labels,
+  no slogan fragments or verbless lead sentences, no em dashes. Headline (written by the owner): "Your run as a 3D story."
 - `examples/copenhagen-half/` — the CPH Half 2025 demo (public results, no names; noindex; no race logos; footer says it is
   a demo from public data, not made with or for the organiser). Since 22 Dec 2026 the engine 3 version, at the same address because it
   has been sent in emails. Built by `Races/cph-half-2026/v2/build/scripts/make_cevenlabs_example.py`; do not hand-edit.
   `examples/copenhagen-half-v2/` only forwards to it.
-- `examples/home-stage/` — the previous CPH Half page, kept only as the homepage's 3D background (the new one has no embed mode); opened
-  on its own it forwards to `copenhagen-half/`. Built by `Races/cph-half-2026/build/scripts/make_cevenlabs_example.py`.
+- `examples/home-stage/` — the 3D background of the homepage before 23 Dec 2026. Unused now; can be deleted once the owner has approved the new homepage.
 - `aalborg-halvmarathon/` (cevenlabs.com/aalborg-halvmarathon/) — UNLISTED (noindex, not in the menu or sitemap; shared by direct link): the
   Aalborg Halvmarathon 2027 concept sketch for DGI, in DGI's look (square corners, Montserrat 800 for Proxima Nova,
   square blue buttons). Built by `Races/aalborg-halvmarathon-2027/build/scripts/make_cevenlabs_page.py` after
@@ -87,7 +78,7 @@ plus the privacy policy link. The unlisted app pages keep their old slim footer.
 Ceven Labs is a Danish sole proprietorship (CVR 46571975) based in Aarhus, Denmark — never call it a "private limited company" or ApS. Mention only "Aarhus" as location (not Risskov). Owner has unlimited personal liability, so legal pages must keep strong disclaimers, limitation of liability, and indemnification covering every app and tool. Flowen (contraction timer) is deliberately NOT on this site — liability in the labor/birth space was judged too high; do not re-add it without being asked.
 
 ## Navigation
-Public pages share the solid navy `nav` (route mark + "Ceven Labs", How it works, Contact, EN/DA switch). Inner pages use `../../index.html`.
+Public pages share the `nav` (white over the city, ink over white on the homepage; ink bar on inner pages; route mark + "Ceven Labs", How it works, Contact, EN/DA switch). Inner pages use `../../index.html`.
 
 ## PLACEHOLDER convention
 Strings marked `PLACEHOLDER` (in caps) need to be filled in before launch:
@@ -104,13 +95,11 @@ These pages are specifically required for App Store Connect:
 - **Marketing URL**: `layovr/index.html`
 
 ## Design tokens
-Homepage (since 3 Dec 2026, to match the CPH example): near-black `#111111`, orange `#ff4d00`, greys `#c9c9c9`
-(tints `#e6e6e6`, `#f4f4f4`), text `#292929`, small text `#5e5e5e`; no navy blues.
-system fonts for the page. The overlay cards and the CPH example use Inter Tight and DM Mono, self-hosted in
-`media/fonts/` (Latin subset from Google Fonts, SIL Open Font License; Open Sans and Barlow Condensed there are unused). Never link Google Fonts:
-the privacy policy says cevenlabs.com loads nothing from other services.
-The privacy policy, terms and support pages still use the 30 Nov look; move them over only when the owner asks.
-Logo: `media/shared/cl-mark.svg` (red tile, white "CL").
+All pages (since 23 Dec 2026): ink `#10141c`, white, grey text `#4d535e`, rules `#d5d8dd`, orange `#ff4d00` only for the course line, the
+mark and the main button, which is square with an arrow point. Headings Barlow Condensed 600, text Inter Tight, both self-hosted in
+`media/fonts/` (SIL Open Font License). Never link Google Fonts: the privacy policy says cevenlabs.com loads nothing from other services.
+The privacy policy, terms and support pages have the same look; their wording was not touched.
+Logo: `media/shared/cl-mark.svg`, a course line turning a hairpin into a C and ending in an arrow point, beside "Ceven Labs" in Barlow Condensed 600.
 
 ## Workflow
 User pushes via GitHub Desktop → GitHub Pages auto-deploys.
