@@ -1,6 +1,6 @@
 /* Engine 3, world: the ground (one mesh, one shader), the country round it, the buildings, the trees and the traffic. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js?v=9e967617';
+import { U, mat, clamp, lerp, sstep, LOOK_, setLand } from './light.js?v=c5661e0f';
 let EXT = 'png'; const PLAIN = () => LOOK_.kind === 'model';
 const V = () => (window.RV_VERSION ? '?v=' + window.RV_VERSION : '');
 /* the page starts every download before the code has loaded (index.html, RV_F); here they are only picked up */
@@ -25,17 +25,17 @@ function unpack(buf, W) {
 export async function load(courses) {
   const W = await json('./data/world.json'); EXT = W.ext || 'png'; W.C = {}; const [h, fh] = await Promise.all([pixels(`./data/height.${EXT}`), pixels(`./data/far_h.${EXT}`), ...courses.map(async (k) => { W.C[k] = await json(`./data/course_${k}.json`); })]);
   const un = (d) => { const o = new Float32Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = ((d.data[i * 4] << 8) + d.data[i * 4 + 1] - 3000) / 10; return o; };
-  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=9e967617'); } return W;
+  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=c5661e0f'); } return W;
 }
 export class World {
   constructor(W, cfg, scene, mobile, aniso) {
-    this.W = W; this.cfg = cfg; this.scene = scene; this.mobile = mobile; this.aniso = aniso; this.EX = cfg.exaggeration || 1; this.groups = {};
+    this.W = W; this.cfg = cfg; this.scene = scene; this.mobile = mobile; this.aniso = aniso; this.EX = cfg.exaggeration || 1; this.groups = {}; this.sand = { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }; this.sand.value.needsUpdate = true;
     U.uWin.value.set(W.win[0], W.win[2], W.win[1] - W.win[0], W.win[3] - W.win[2]); U.uFarR.value = W.far;
   }
   h(x, z) { const { W } = this, s = W.step, a = clamp((x - W.win[0]) / s, 0, W.nx - 1.001), b = clamp((z - W.win[2]) / s, 0, W.nz - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, H = W.H, k = j * W.nx + i; return this.EX * ((H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W.nx] * (1 - f) + H[k + W.nx + 1] * f) * g); }
   /* the small pictures open the page; on a computer the sharp ones replace them a moment later (sharpen) */
   async textures() {
-    const q = this.W.small ? '_s' : ''; [U.uMask.value, U.uLight.value, U.uFar.value] = await Promise.all(['ground', 'light', 'far'].map((n) => texture(`./data/${n}${q}.${EXT}`, 4096, this.aniso)));
+    const q = this.W.small ? '_s' : ''; [U.uMask.value, U.uLight.value, U.uFar.value] = await Promise.all(['ground', 'light', 'far'].map((n) => texture(`./data/${n}${q}.${EXT}`, 4096, this.aniso))); if (this.cfg.ground.sand) this.sand.value = await texture(`./data/sand.${EXT}`, 4096, this.aniso);
     if (this.W.photo) { const W = this.W, l = W.land; [U.uPhoto.value, U.uPhotoF.value] = await Promise.all([texture(`./data/photo_s.${EXT}`, 3072, this.aniso), texture(`./data/photo_far${q}.${EXT}`, 3072, this.aniso)]); U.uNrm.value = l.normalTex(W.H, W.nx, W.nz, W.step, this.EX, this.aniso); U.uNrmF.value = l.normalTex(W.FH, W.far_n, W.far_n, 2 * W.far / (W.far_n - 1), this.EX, this.aniso); this.sunmap = new l.SunMap(W, this.EX, this.mobile); }
   }
   async sharpen() {
@@ -45,7 +45,7 @@ export class World {
   /* ── ground ── */
   ground() {
     const { W, cfg } = this, p = cfg.ground, C = (h) => ({ value: new THREE.Color(h) });
-    const un = { cLand: C(p.land), cYard: C(p.yard), cRoad: C(p.road), cMain: C(p.main), cLawn: C(p.lawn), cField: C(p.field || p.lawn), cWood: C(p.wood), cWater: C(p.water), cTown: C(p.town || p.yard), uCityGlow: { value: cfg.cityGlow ?? 1 } }; if (p.rock) un.cRock = C(p.rock); this.un = un;
+    const un = { cLand: C(p.land), cYard: C(p.yard), cRoad: C(p.road), cMain: C(p.main), cLawn: C(p.lawn), cField: C(p.field || p.lawn), cWood: C(p.wood), cWater: C(p.water), cTown: C(p.town || p.yard), uCityGlow: { value: cfg.cityGlow ?? 1 } }; if (p.rock) un.cRock = C(p.rock); if (p.sand) Object.assign(un, { uSand: this.sand, cSand: C(p.sand), cFair: C(p.fairway || p.lawn), cPool: C(p.pool || '#4fb6cc') }); this.un = un;
     const LOOK = `uniform vec3 cLand, cYard, cRoad, cMain, cLawn, cField, cWood, cWater, cTown; uniform float uCityGlow; float gWater, gLamp, gMain, gRoad;
       vec3 farLook(vec2 p){ vec2 g = p / (2.0 * uFarR) + .5; vec3 m = texture2D(uFar, g).rgb; ${PLAIN() ? 'float n = .5, k = .5;' : 'float n = vn(p * .012), k = vn(p * .0031);'} vec3 c = mix(mix(cField, cLand, .35 + .3 * k), cField * (.86 + .3 * n), .6); vec2 sq = floor(p / vec2(170.0, 420.0)); ${PLAIN() ? '' : 'c *= .92 + .16 * h21(sq);'}
         c = mix(c, cTown * ${PLAIN() ? '1.0' : '(.82 + .36 * vn(p * .045))'}, smoothstep(.2, .5, m.r)); c = mix(c, cWood * (.85 + .3 * n), smoothstep(.3, .7, m.g)); gWater = smoothstep(.35, .65, m.b); return c; }`;
@@ -54,7 +54,7 @@ export class World {
       float road = smoothstep(.5 - w, .5 + w, m.r), wat = smoothstep(.5 - w, .5 + w, m.b), gr = smoothstep(.3 - w * .5, .3 + w * .5, m.g), wd = smoothstep(.72, .92, m.g), town = clamp(l.g * 2.2, 0.0, 1.0);
       ${PLAIN() ? 'float n = .5, n2 = .5, k = .5;' : 'float n = vn(vW.xz * .055), n2 = vn(vW.xz * .4), k = vn(vW.xz * .004);'}
       vec3 c = mix(mix(cLand, cField, .35 * k), cYard, town); c *= .93 + .14 * n;
-      vec3 lawn = mix(cField, cLawn, clamp(town * 1.5 + .25 * k, 0.0, 1.0)) * (.88 + .16 * n + .1 * n2); c = mix(c, lawn, gr); c = mix(c, cWood * (.85 + .3 * n), wd);
+      vec3 lawn = mix(cField, cLawn, clamp(town * 1.5 + .25 * k, 0.0, 1.0)) * (.88 + .16 * n + .1 * n2); c = mix(c, lawn, gr); c = mix(c, cWood * (.85 + .3 * n), wd); ${un.uSand ? 'vec3 sa = smoothstep(.35, .65, texture2D(uSand, g).rgb); c = mix(c, cFair * (.93 + .12 * n), sa.g); c = mix(c, cSand * (.95 + .08 * n2), sa.r); c = mix(c, cPool, sa.b);' : ''}
       ${p.rock ? '/* ground.rock: bare rock on steep slopes, in the beds it lies in */ { float st = smoothstep(.87, .70, vNR.y + .09 * (n - .5)) * (1.0 - wat); float y = vW.y + 14.0 * vn(vW.xz * .012), b = vn(vec2(y * .09, 3.0)) * .6 + vn(vec2(y * .3, dot(vW.xz, vec2(.02, .017)))) * .4; c = mix(c, cRock * (.62 + .62 * b) * (.92 + .16 * n2), st); }' : ''} c = mix(c, mix(cRoad, cMain, l.b), road); c = mix(c, cWater, wat);
       vec2 e = min(g, 1.0 - g) * uWin.zw; float ed = smoothstep(60.0, 900.0, min(e.x, e.y) + 420.0 * (vn(vW.xz * .0035) - .5) + 160.0 * (vn(vW.xz * .012) - .5)); vec3 f = farLook(vW.xz); wat = mix(gWater, wat, ed); c = mix(mix(f, cWater, gWater), c, ed);
       c *= 1.0 - .5 * l.g * ed * (1.0 - wat); gWater = wat; gLamp = pow(l.r, 1.4) * 1.5 * ed; gMain = l.b; gRoad = road * ed; diffuseColor.rgb = c; }`;
@@ -65,7 +65,7 @@ export class World {
         if (uLampK > .01) { vec2 d = normalize(v.xz) * 1.0; vec3 a = vec3(0.0); float t = 0.0; for (int i = 1; i <= 7; i++) { float s = float(i); vec2 p = vW.xz + d * s * 9.0 + r * 90.0; vec2 l = lampAt(p); float k = exp(-s * .33); a += lampCol(l.y) * l.x * k; t += k; } c += a / t * uLampK * (.25 + 1.5 * F) * .75; }   // the quay lamps, drawn out towards the viewer
         outgoingLight = mix(outgoingLight, c, gWater); }`;
     const l = W.land, q3 = cfg.land || {}, sn = q3.snow; if (l) Object.assign(un, { cWarm: { value: new THREE.Vector3(...(q3.warm || [1, 1, 1])) }, cRock: C(q3.rock || '#8d8a84'), cSnow: C(sn?.snow || '#fff'), cEarth: C(sn?.earth || '#6b5a45'), uSnow: { value: new THREE.Vector4(sn?.at ?? .4, sn?.soft ?? .1, sn?.k ?? .5, sn ? 1 : 0) }, cIceHi: C(q3.ice?.hi || '#eef6fb'), cIceLo: C(q3.ice?.lo || '#8cc4dc'), uIceOn: { value: q3.ice ? 1 : 0 }, uGain: { value: q3.gain ?? 1 }, uSat: { value: q3.sat ?? 1 } });
-    const NRM = 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);', m = l ? mat({ color: '#fff' }, { key: 'land', head: l.HEAD, color: l.COLOR, normal: NRM, last: (q3.ice ? l.ICE : '') + LAST, uniforms: un }) : mat({ color: '#fff' }, { key: 'ground', ...(p.rock ? { vhead: 'varying vec3 vNR;\n', vert: 'vNR = normalize(normal);' } : {}), head: (p.rock ? 'varying vec3 vNR; uniform vec3 cRock;\n' : '') + LOOK, color: COLOR, emit: EMIT, last: LAST, uniforms: un });
+    const NRM = 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);', m = l ? mat({ color: '#fff' }, { key: 'land', head: l.HEAD, color: l.COLOR, normal: NRM, last: (q3.ice ? l.ICE : '') + LAST, uniforms: un }) : mat({ color: '#fff' }, { key: 'ground', ...(p.rock ? { vhead: 'varying vec3 vNR;\n', vert: 'vNR = normalize(normal);' } : {}), head: (p.rock ? 'varying vec3 vNR; uniform vec3 cRock;\n' : '') + (un.uSand ? 'uniform sampler2D uSand; uniform vec3 cSand, cFair, cPool;\n' : '') + LOOK, color: COLOR, emit: EMIT, last: LAST, uniforms: un });
     const s = W.step, T = 64, H = W.H, nx = W.nx, nz = W.nz, EX = this.EX; this.chunks = [];
     const mk = (n, st) => { const id = [], at = (i, j) => j * (n + 1) + i; for (let j = 0; j < n; j += st) for (let i = 0; i < n; i += st) id.push(at(i, j), at(i, j + st), at(i + st, j), at(i + st, j), at(i, j + st), at(i + st, j + st));
       const b = (n + 1) * (n + 1); for (const [k, o] of [[0, 0], [1, 1], [2, 2], [3, 3]]) for (let i = 0; i < n; i += st) { const a = k === 0 ? at(i, 0) : k === 1 ? at(i, n) : k === 2 ? at(0, i) : at(n, i), c = k === 0 ? at(i + st, 0) : k === 1 ? at(i + st, n) : k === 2 ? at(0, i + st) : at(n, i + st), sa = b + o * (n + 1) + i, sc = sa + st; id.push(a, c, sa, c, sc, sa, a, sa, c, c, sa, sc); } return id; };      // skirts hide the seams between detail levels
@@ -114,14 +114,14 @@ export class World {
   }
   /* tiles come nearest first; `near` is called when the first part stands, the rest follows while the page is already open */
   async city(tick, order, zones, near = () => {}) {
-    const { W, EX } = this, bo = W.bo || [0, 0]; if (W.bo) zones = zones.map((q) => [q[0] - bo[0], q[1] - bo[1], q[2], q[3]]); let buf = await bytes(`./data/city.${EXT}`, W.bytes.city, W.gray); if (W.packed) buf = unpack(buf, W); const m = this.cityMat = this.facade(), cw = [W.win[0] - bo[0], W.win[1] - bo[0], W.win[2] - bo[1], W.win[3] - bo[1], W.bu || 4];
+    const { W, EX } = this, bo = W.bo || [0, 0]; if (W.bo) zones = zones.map((q) => [q[0] - bo[0], q[1] - bo[1], q[2], q[3], q[4]?.map((R) => R.map((p) => [p[0] - bo[0], p[1] - bo[1]])), q[5], q[6]]); let buf = await bytes(`./data/city.${EXT}`, W.bytes.city, W.gray); if (W.packed) buf = unpack(buf, W); const m = this.cityMat = this.facade(), cw = [W.win[0] - bo[0], W.win[1] - bo[0], W.win[2] - bo[1], W.win[3] - bo[1], W.bu || 4];
     const pal = W.pal.map((h) => { const c = new THREE.Color(h); return [Math.sqrt(c.r) * 255, Math.sqrt(c.g) * 255, Math.sqrt(c.b) * 255]; }); if (this.cfg.palette) { const q = (L) => L.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b].map((v) => Math.sqrt(v) * 255); }), o = this.cfg.palette; pal.re = { walls: q(o.walls), roofs: q(o.roofs), flat: q(o.flat) }; }      // cfg.palette: other colours for the ordinary houses than the baked ones
     const tiles = W.tiles.map((t) => ({ t: t[0], o: t[1] / 2, n: t[2], d: Math.hypot(t[0][0] * 500 + 250 + bo[0] - order[0], t[0][1] * 500 + 250 + bo[1] - order[1]) })).sort((a, b) => a.d - b.d); let done = 0; const first = Math.ceil(tiles.length * .45);
-    const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
+    const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; if (r.cut?.length) (this.cut ||= []).push(...r.cut); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
       const o = new THREE.Mesh(g, m); o.scale.setScalar(.1); o.position.set(r.ox + bo[0], 0, r.oz + bo[1]); o.castShadow = o.receiveShadow = true; o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); (this.tiles ||= []).push(o); };
     const n = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4); let i = 0;
-    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=9e967617', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
-    catch { const { tileGeo } = await import('./citygeo.js?v=9e967617'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
+    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=c5661e0f', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
+    catch { const { tileGeo } = await import('./citygeo.js?v=c5661e0f'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
   }
   /* ── trees ── */
   async trees(skip) {

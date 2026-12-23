@@ -1,2 +1,2 @@
-import { tileGeo } from './citygeo.js?v=4c6948b8';
+import { tileGeo } from './citygeo.js?v=a8c7a780';
 let D; onmessage = (e) => { const m = e.data; if (m.buf) { D = m; D.u = new Uint16Array(m.buf); D.i = new Int16Array(m.buf); return; } const g = tileGeo(D.u, D.i, m.t, D.pal, D.EX, D.zones, D.win); postMessage({ g }, g ? [g.P.buffer, g.N.buffer, g.F.buffer, g.S.buffer, g.C.buffer, g.I.buffer] : []); };

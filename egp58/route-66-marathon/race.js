@@ -39,7 +39,7 @@ export default {
       text: 'A turn through the University of Tulsa campus, next to Chapman Stadium. Five miles to go.' },
     { only: 'm', focus: 'center', near: P(36.1557, -95.9907), k: [40, 42.1], name: 'Center of the Universe', crawl: 130, hold: 1.4, shot: { at: CENTER, az: 112, el: 27, dist: 230, dy: 10, sweep: 40, lock: true },
       text: 'Stand in the circle, say something, and only you hear the echo. Runners can take the detour and go home with a coin for it.', fact: ['26.5 miles', 'is the marathon with the detour: 0.3 miles extra, just before the finish.'] },
-    { km: { m: 42.195, h: 21.0975 }, name: 'Finish at Guthrie Green', short: 'Finish', pin: false, crawl: 150, hold: 1.4, shot: { at: P(36.1587, -95.9938), az: 352, el: 20, dist: 430, dy: 8, sweep: 26, lock: true },
+    { km: { m: 42.195, h: 21.0975 }, name: 'Finish at Guthrie Green', short: 'Finish', pin: false, crawl: 150, hold: 1.4, shot: { at: P(36.1594, -95.9932), az: 42, el: 21, dist: 230, dy: 8, sweep: 26, lock: true },
       text: 'The last turn is onto Cameron Street in the Arts District, with the park on one side and the skyline behind.', fact: ['16:30 a mile', 'is the pace the course stays open for.'] },
   ],
   places: [{ name: 'Downtown', at: TOWN, up: 160 }, { name: 'BOK Center', at: P(36.1528, -95.9963), up: 40 }, { name: 'Arkansas River', at: P(36.1235, -95.9905) }, { name: 'Swan Lake', at: P(36.1359, -95.969) }, { name: 'Maple Ridge', at: P(36.1335, -95.9812) }, { name: 'University of Tulsa', at: P(36.1520, -95.9460), up: 30 }, { name: 'Greenwood', at: P(36.1612, -95.9862) }, { name: 'Pearl District', at: P(36.1500, -95.9745) }],

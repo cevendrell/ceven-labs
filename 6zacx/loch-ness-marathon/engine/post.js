@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { state } from './light.js?v=19697195';
+import { state } from './light.js?v=aef21bc5';
 export class Post {
   constructor(r, scene, cam, mobile, cfg) {
     const s = r.getDrawingBufferSize(new THREE.Vector2()); this.c = new EffectComposer(r, new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: mobile ? 0 : 4 })); this.c.addPass(new RenderPass(scene, cam)); this.b = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), .5, .62, 1.0); this.c.addPass(this.b); this.cfg = cfg;
