@@ -1,6 +1,6 @@
 /* Engine 3, film: scroll position -> place on the course, camera pose, active beat, race clock.
    A pose is {x, y, z (what is looked at), az (from the target to the camera), el, dist, fov}: blending poses this way never cuts through buildings. */
-import { clamp, lerp, sstep } from './light.js?v=86867e81';
+import { clamp, lerp, sstep } from './light.js?v=ba02a4d7';
 const R = Math.PI / 180, wrap = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d; };
 export const mix = (a, b, t, raw) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), az: lerp(a.az, raw ? b.az : wrap(a.az, b.az), t), el: lerp(a.el, b.el, t), dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t)), fov: lerp(a.fov, b.fov, t) });
 export class Film {

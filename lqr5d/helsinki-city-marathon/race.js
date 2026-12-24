@@ -7,7 +7,7 @@ export default {
   key: 'hcm', lat: LAT, lon: LON, exaggeration: 1, haze: .9, exposure: 1.06, muteWater: .7,
   courses: { m: { name: { fi: 'Maraton', en: 'Marathon' } } },
   time: { zone: 'Europe/Helsinki', start: Date.UTC(2027, 4, 8, 7, 0), run: 4 * 3600, hero: Date.UTC(2027, 4, 8, 13, 30), explore: Date.UTC(2027, 4, 8, 10, 30) },
-  course: { line: '#67c10c', edge: '#ffffff', ahead: '#ffffff', width: 8.5, lap2: { at: .5, min: 9, line: '#001a72', names: [{ fi: '1. kierros', en: 'Lap 1' }, { fi: '2. kierros', en: 'Lap 2' }] } }, arch: { color: '#001a72', top: '#67c10c', start: 14, end: 12 },
+  course: { line: '#67c10c', edge: '#ffffff', ahead: '#ffffff', width: 8.5, lap2: { at: .5, min: 9, line: '#001a72', names: [{ fi: '1. kierros', en: 'Lap 1' }, { fi: '2. kierros', en: 'Lap 2' }] } }, arch: { color: '#001a72', top: '#67c10c', start: 14, end: 12, sEnd: .7 },
   ground: { land: '#9d9c89', yard: '#a09c8d', road: '#8e8c88', main: '#7e7c7a', lawn: '#7f9f54', field: '#98a963', wood: '#54724a', water: '#466c82', town: '#9a978c' }, beyond: '#6e8560',
   trees: ['#6c8f4a', '#7f9f54', '#55784a', '#8aa95c', '#5f8248'], facade: { frame: '#f2ecdf' }, profile: { dec: 0, pad: 6 },
   follow: { dist: 620, el: 28, fov: 38, ahead: 60, side: 14 },

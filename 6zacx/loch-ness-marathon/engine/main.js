@@ -1,13 +1,13 @@
 /* Race Visualizer, engine 3 (Ceven Labs, Dec 2026). A race = race.js (words, colours, beats, landmarks) + data/ (bake.py). Nothing here is race-specific. */
 import * as THREE from 'three';
-import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=aef21bc5';
-import { World, load } from './world.js?v=aef21bc5';
-import { Course } from './course.js?v=aef21bc5';
-import { Film, mix } from './film.js?v=aef21bc5';
-import { Post } from './post.js?v=aef21bc5';
-import { Kit } from './kit.js?v=aef21bc5';
-import { UI } from './ui.js?v=aef21bc5';
-import cfg from '../race.js?v=aef21bc5';
+import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=6256fe6b';
+import { World, load } from './world.js?v=6256fe6b';
+import { Course } from './course.js?v=6256fe6b';
+import { Film, mix } from './film.js?v=6256fe6b';
+import { Post } from './post.js?v=6256fe6b';
+import { Kit } from './kit.js?v=6256fe6b';
+import { UI } from './ui.js?v=6256fe6b';
+import cfg from '../race.js?v=6256fe6b';
 setLook(cfg.look); U.uMuteW.value = cfg.muteWater || 0; const $ = (s) => document.querySelector(s), MOBILE = matchMedia('(max-width: 860px), (pointer: coarse)').matches, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search); history.scrollRestoration = 'manual';
 const keys = Object.keys(cfg.courses); let key = keys[0]; try { const v = localStorage.getItem(cfg.key + '-race'); if (keys.includes(v)) key = v; } catch { /* storage blocked */ }
@@ -19,11 +19,11 @@ const st = { u: 0, want: 0, mode: 'film', play: false, speed: 1, pose: null, ex:
 async function boot() {
   rig.set(cfg.time.start); const W = await load(keys); world = new World(W, cfg, scene, MOBILE, R.capabilities.getMaxAnisotropy()); U.uBase.value = W.hmin * world.EX; ui.load(.25); if (W.land) st.zmax = cfg.zmax || 60000; else if (cfg.zmax) st.zmax = cfg.zmax; const pics = world.textures();
   for (const k of keys) { const c = courses[k] = new Course(W.C[k], cfg, scene, world.EX); c.key = k; c.group.visible = k === key; films[k] = new Film(cfg, k, c, world); }
-  if (cfg.field) { const { Field } = await import('./field.js?v=aef21bc5'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
-  ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); kit.gates(courses, cfg.arch); for (const k of keys) films[k].fitBeats(kit); if (cfg.traffic) world.traffic(courses[keys[0]]);
+  if (cfg.field) { const { Field } = await import('./field.js?v=6256fe6b'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
+  ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); if (cfg.seat !== false) kit.seat(); kit.gates(courses, cfg.arch); for (const k of keys) films[k].fitBeats(kit); if (cfg.traffic) world.traffic(courses[keys[0]]);
   // the page opens as soon as the nearer half of the city stands; the far half and the sharp pictures follow behind it
   const rest = {}, near = new Promise((ok, no) => { rest.city = world.city((f) => ui.load(.3 + .55 * f), cfg.hero.at, kit.zones.filter((z) => /b|p/.test(z[3])), ok); rest.city.catch(no); }); R.compile(scene, cam); await Promise.all([near, pics, world.trees(kit.skipTree())]); ui.load(.95);
-  post = new Post(R, scene, cam, MOBILE, cfg); resize(); addEventListener('resize', () => { sized = false; }); select(key, true); R.shadowMap.needsUpdate = true; requestAnimationFrame(loop); rest.city.then(() => { R.shadowMap.needsUpdate = true; setTimeout(() => { world.sharpen(); setTimeout(() => { settle = true; slow = 0; }, 2500); }, 700); }); window.__rv = { scene, cam, st, films, courses, world, rig, U, state, THREE, R, post, cfg, go: (u) => { st.u = st.want = u; scrollTo(0, u * span()); } };
+  post = new Post(R, scene, cam, MOBILE, cfg); resize(); addEventListener('resize', () => { sized = false; }); select(key, true); R.shadowMap.needsUpdate = true; requestAnimationFrame(loop); rest.city.then(() => { R.shadowMap.needsUpdate = true; setTimeout(() => { world.sharpen(); setTimeout(() => { settle = true; slow = 0; }, 2500); }, 700); }); window.__rv = { scene, cam, st, films, courses, world, kit, rig, U, state, THREE, R, post, cfg, go: (u) => { st.u = st.want = u; scrollTo(0, u * span()); } };
 }
 function select(k, first) {
   key = k; const f = films[k]; for (const q of keys) courses[q].group.visible = q === k; $('#track').style.height = Math.round((f.pages * (MOBILE ? .95 : 1.05) + 1) * 100) + 'vh'; if (!first) ui.course(f, courses[k]); try { localStorage.setItem(cfg.key + '-race', k); } catch { /* storage blocked */ } if (!first) { st.exD = courses[k].len; jump(Math.min(st.u, 1), true); }

@@ -1,7 +1,7 @@
 /* Engine 3, the field (optional: cfg.field + cfg.chapters + text.ch): every finisher on the course, modelled from the public results, and the chapters that are told with them.
    data/field.json: s start (s after the gun), t net time, g group, pl place, bib, cat, club, cty per runner; model { D: km marks, buckets: [{ max, F }] }; stage and fin: where they wait and gather; hw: half street width. No names. */
 import * as THREE from 'three';
-import { U, clamp, lerp, sstep } from './light.js?v=354e56a1';
+import { U, clamp, lerp, sstep } from './light.js?v=9f4c8cd2';
 const $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), R = Math.PI / 180, W = 2048;
 const hash = (i) => { let x = (i + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; x ^= x >>> 16; return (x >>> 0) / 4294967296; }, smooth = (t) => t * t * (3 - 2 * t);
 const PLAY = '<i class="pl"></i>', PAUSE = '<i class="pa"></i>', MAX = 5, SPEEDS = [.5, 1, 2, 4];

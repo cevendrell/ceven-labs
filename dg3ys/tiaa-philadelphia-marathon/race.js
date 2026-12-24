@@ -12,7 +12,7 @@ export default {
   ground: { land: '#a39d8c', yard: '#a39a8a', road: '#8d8a87', main: '#7c7a78', lawn: '#8d9d58', field: '#a19d63', wood: '#7a7446', water: '#3d6273', town: '#9c9488' }, beyond: '#8d8a6c',
   trees: ['#a9803c', '#b8924a', '#8f8344', '#b0703a', '#7f8a48', '#9c5f38'], facade: { frame: '#efe8da' }, profile: { dec: 0, pad: 6 },
   follow: { dist: 660, el: 28, fov: 38, ahead: 60, side: 14 },
-  hero: { at: [560, 2060], az: 318, el: 15, dist: 1000, fov: 41, dy: 60 }, overview: { sx: -.1, at: [200, -500], az: 180, el: 71, dist: 14500 },
+  hero: { at: [38, 1552], az: 138, el: 13, dist: 330, fov: 41, dy: 22 }, overview: { sx: -.1, at: [200, -500], az: 180, el: 71, dist: 14500 },
   beats: [
     { focus: ['museum', 'rodin'], km: 0, name: 'Benjamin Franklin Parkway', short: { en: 'Start' }, crawl: 120, hold: 1.4, shot: { at: [330, 1760], az: 142, el: 17, dist: 520, dy: 14, sweep: 28, lock: true, fov: 43 },
       text: { en: 'The start is on the Parkway, with the Philadelphia Museum of Art at the end of it.' }, fact: [{ en: 'November 2027' }, { en: '' }] },

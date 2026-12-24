@@ -6,7 +6,7 @@ export default {
   land: { gain: 1.2, sat: 1.06, warm: [1.03, 1, .95], rock: '#8b8780' }, facade: { frame: '#f1ebdd', lit: .3 }, firs: ['#30452f', '#3b5237', '#283b2a', '#475b3a', '#34493a'],
   courses: { m: { name: 'Marathon' } },
   time: { zone: 'Pacific/Auckland', start: Date.UTC(2027, 10, 12, 19, 30), run: 300 * 60, hero: Date.UTC(2027, 10, 12, 19, 160), explore: Date.UTC(2027, 10, 12, 19, 280) },
-  course: { line: '#ffc31c', edge: '#0a2f4a', ahead: '#ffffff', width: 8 }, arch: { color: '#0a2f4a', top: '#ffffff', s: 1.5 },
+  course: { line: '#ffc31c', edge: '#0a2f4a', ahead: '#ffffff', width: 8 }, arch: { color: '#0a2f4a', top: '#ffffff', s: 1.5, sEnd: 0.7 },
   ground: { land: '#7f8a55', yard: '#a39a86', road: '#a29a8e', main: '#8b867f', lawn: '#74864a', field: '#7f8f50', wood: '#3f5233', water: '#2a6d92', town: '#a08a70' }, beyond: '#8a8a62',
   trees: ["#6f8a3f", "#7d8f46", "#5a7a38", "#8f9146", "#648040"], profile: { dec: 0, pad: 60 },
   follow: { dist: 1050, el: 26, fov: 40, ahead: 90, side: 16 },

@@ -8,7 +8,7 @@ export default {
   look: { kind: 'model', own: 1, windows: '#8a6a66', bg: '#ecdff3', wall: '#dd9a80', roof: '#8f8796', sun: { el: 44, az: 156, k: 2.8, sky: 1.45 }, haze: 2 },
   courses: { t: { name: { en: '10 km' } } },
   time: { zone: 'Europe/Dublin', start: Date.UTC(2027, 5, 6, 11, 30), run: 80 * 60, hero: Date.UTC(2027, 5, 6, 12, 0), explore: Date.UTC(2027, 5, 6, 13, 0) },
-  course: { line: '#8420b4', edge: '#ffffff', ahead: '#ffffff', width: 7.5 }, arch: { color: '#6d2889', top: '#ffffff', start: 18, end: 18 },
+  course: { line: '#8420b4', edge: '#ffffff', ahead: '#ffffff', width: 7.5 }, arch: { color: '#6d2889', top: '#ffffff', start: 40, end: 14 },
   ground: { land: '#e0d8c6', yard: '#e2d6c6', road: '#f6f0ea', main: '#fcf7f2', lawn: '#acd08c', field: '#c0d796', wood: '#8dbb7c', water: '#82c3d6', town: '#d9cec0' }, beyond: '#b3d096',
   trees: ['#88b870', '#9dc77f', '#78a964', '#aed08b', '#92bf76'], profile: { dec: 0, pad: 6, min: 20, every: 1 }, labels: { km: 1 },
   follow: { dist: 520, el: 28, fov: 38, ahead: 50, side: 12 },

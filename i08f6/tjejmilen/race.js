@@ -12,7 +12,7 @@ export default {
   trees: ['#6f9a45', '#83a94f', '#5f8a3f', '#8fae55', '#7a9843'], facade: { frame: '#f3ecdc' },
   profile: { dec: 0, pad: 14 },
   follow: { dist: 560, el: 28, fov: 38, ahead: 60, side: 14 },
-  hero: { at: P(59.3304, 18.0880), az: 82, el: 15, dist: 1150, fov: 36, dy: 8 }, overview: { sx: -.1, at: P(59.3290, 18.1020), az: 180, el: 70, dist: 4300 },
+  hero: { at: [NORD[0] + 28, NORD[1] + 52], az: 62, el: 12, dist: 390, fov: 38, dy: 16 }, overview: { sx: -.1, at: P(59.3290, 18.1020), az: 180, el: 70, dist: 4300 },
   beats: [
     { km: 0, name: 'Djurgårdsbrunnsvägen', short: 'Start', crawl: 60, hold: 1.2, shot: { at: P(59.3334, 18.1208), az: 262, el: 15, dist: 300, dy: 10, sweep: 24, lock: true, fov: 44 },
       text: { sv: 'Starten går på vägen förbi Sjöhistoriska museet, med Gärdet på ena sidan och Kaknästornet rakt fram.', en: 'The start is on the road past the Maritime Museum, with Gärdet on one side and the Kaknäs Tower straight ahead.' } },

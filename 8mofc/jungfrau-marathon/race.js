@@ -3,13 +3,13 @@
 const LAT = 46.63, LON = 7.912, P = (la, lo) => [(lo - LON) * 111320 * Math.cos(LAT * Math.PI / 180), -(la - LAT) * 110574];
 const START = [-4015, -6318], FINISH = [4717, 6010], FALL = [-516, 4450], KIRCHE = P(46.59935, 7.90835), WENGEN = [420, 2520];
 export default {
-  key: 'jf', focusK: .72, lat: LAT, lon: LON, exaggeration: 1, hills: false, haze: .7, exposure: 1.42, fill: 1.3, bounce: { color: '#a3ab8c', k: .8 },
+  key: 'jf', focusK: .72, lat: LAT, lon: LON, stay: ['bahn'], exaggeration: 1, hills: false, haze: .7, exposure: 1.42, fill: 1.3, bounce: { color: '#a3ab8c', k: .8 },
   land: { gain: 1.42, sat: 1.06, warm: [1.03, 1, .95], rock: '#8b8780' },
   courses: { m: { name: 'Marathon' } },
   // Saturday 11 September 2027 (homepage), mass start 8:30 as in 2026; a runner who takes five hours
   time: { zone: 'Europe/Zurich', start: Date.UTC(2027, 8, 11, 6, 30), run: 5 * 3600, hero: Date.UTC(2027, 8, 11, 14, 10), explore: Date.UTC(2027, 8, 11, 13, 20) },
   course: { line: '#e01326', edge: '#ffffff', ahead: '#ffffff', width: 5.2 },
-  arch: { color: '#c4121f', top: '#f4f2ee', s: 1.6 },
+  arch: { color: '#c4121f', top: '#f4f2ee', s: 1, sEnd: 1.45 },
   ground: { land: '#7f8a55', yard: '#a39a86', road: '#a29a8e', main: '#8b867f', lawn: '#74864a', field: '#7f8f50', wood: '#3f5233', water: '#2f7f86', town: '#a08a70' }, beyond: '#7c8a6a',
   trees: ['#5f7a3a', '#6d8542', '#4f6a34', '#7d8a45', '#587238'], firs: ['#30452f', '#3b5237', '#283b2a', '#475b3a', '#34493a'], facade: { frame: '#f1ebdd', lit: .4 },
   profile: { dec: 0, pad: 60 },

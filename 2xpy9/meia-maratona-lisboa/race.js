@@ -9,7 +9,7 @@ export default {
   // Sunday 7 March 2027. The start time is not published yet, so the page does not state one; the light is that of mid-morning
   time: { zone: 'Europe/Lisbon', start: Date.UTC(2027, 2, 7, 10, 30), run: 2 * 3600, hero: Date.UTC(2027, 2, 7, 10, 40), explore: Date.UTC(2027, 2, 7, 11, 30) },
   course: { line: '#1fe04a', edge: '#04194e', ahead: '#ffffff', width: 5.8 },
-  arch: { color: '#0a3f86', top: '#28ff52', start: 20, end: 6 },
+  arch: { color: '#0a3f86', top: '#28ff52', start: 20, end: 6, s: .7 },
   ground: { land: '#c3b393', yard: '#b8a98e', road: '#96918a', main: '#85817c', lawn: '#8a9a52', field: '#98a35c', wood: '#5a7038', water: '#2f6478', town: '#b39a80' }, beyond: '#96985f',
   trees: ['#5d7436', '#6c8040', '#4f6a35', '#7c8a48', '#73853c', '#8a9050'], facade: { frame: '#fbf6ea' },
   profile: { dec: 0, pad: 5, zero: true },

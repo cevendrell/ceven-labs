@@ -6,8 +6,8 @@ const SCOTT = [-5749, 291], CASTLE = [-6179, 711], GILES = [-5601, 618], PARL = 
 export default {
   key: 'emf', lat: LAT, lon: LON, exaggeration: 1, haze: .9, exposure: 1.06, muteWater: .7, units: 'mi',
   courses: { h: { name: 'Half marathon' } },
-  time: { zone: 'Europe/London', start: Date.UTC(2027, 4, 30, 7, 0), run: 120 * 60, hero: Date.UTC(2027, 4, 30, 8, 10), explore: Date.UTC(2027, 4, 30, 10, 30) },
-  course: { line: '#f95329', edge: '#ffffff', ahead: '#ffffff', width: 7.5 }, arch: { color: '#002395', top: '#f95329', start: 12, end: 12 },
+  time: { zone: 'Europe/London', start: Date.UTC(2027, 4, 30, 7, 0), run: 120 * 60, hero: Date.UTC(2027, 4, 30, 13, 20), explore: Date.UTC(2027, 4, 30, 10, 30) },
+  course: { line: '#f95329', edge: '#ffffff', ahead: '#ffffff', width: 7.5 }, arch: { color: '#002395', top: '#f95329', start: 14, end: 12 },
   ground: { land: '#9f9d86', yard: '#a09b8a', road: '#8c8a86', main: '#7d7b78', lawn: '#7d9f50', field: '#a3ae66', wood: '#587844', water: '#456a7d', town: '#99958a' }, beyond: '#7e8f5f',
   trees: ['#6e9246', '#80a150', '#5d823f', '#8cab58', '#769848'], facade: { frame: '#efe8d8' }, profile: { dec: 0, pad: 8 },
   follow: { dist: 560, el: 28, fov: 38, ahead: 60, side: 14 },
@@ -15,9 +15,9 @@ export default {
   beats: [
     { focus: 'mcewan', km: 0, name: 'McEwan Hall', short: 'Start', crawl: 70, hold: 1.3, shot: { at: [-5512, 1055], az: 62, el: 20, dist: 210, dy: 12, sweep: 28, fov: 43 },
       text: { en: 'The start is on Potterrow, beside the domed graduation hall of the university, 85 metres above the sea.' }, fact: [{ en: '8:00' }, { en: 'on Sunday 30 May 2027.' }] },
-    { focus: ['giles', 'court'], near: [-5640, 700], k: [.4, .75], name: 'St Giles’ Cathedral', short: 'St Giles’', crawl: 130, hold: 1.4, shot: { at: GILES, az: 112, el: 27, dist: 210, dy: 20, sweep: 34, fov: 43 },
+    { focus: 'giles', near: [-5640, 700], k: [.4, .75], name: 'St Giles’ Cathedral', short: 'St Giles’', crawl: 130, hold: 1.4, shot: { at: GILES, az: 112, el: 27, dist: 210, dy: 20, sweep: 34, fov: 43 },
       text: { en: 'Across the Royal Mile within the first half mile, by the cathedral with the crown steeple.' }, fact: [{ en: 'About 1495' }, { en: 'is when the crown steeple was built.' }] },
-    { focus: 'castle', near: [-5880, 560], k: [.75, 1.05], name: 'Edinburgh Castle', short: 'The Castle', crawl: 130, hold: 1.5, shot: { at: [-6190, 712], az: 28, el: 13, dist: 330, dy: 6, sweep: 32, fov: 42 },
+    { focus: 'castle', near: [-5880, 560], k: [.75, 1.05], name: 'Edinburgh Castle', short: 'The Castle', crawl: 130, hold: 1.5, shot: { at: [-6190, 700], az: 118, el: 17, dist: 330, dy: 8, sweep: 30, fov: 42 },
       text: { en: 'Down the Mound, with the castle on its volcanic rock straight above the gardens.' } },
     { focus: ['scott', 'balmoral'], near: SCOTT, k: [1.05, 1.4], name: 'Scott Monument', crawl: 130, hold: 1.5, shot: { at: [-5745, 296], az: 128, el: 15, dist: 170, dy: 26, sweep: 40, fov: 44 },
       text: { en: 'Through Princes Street Gardens at the foot of the monument to Sir Walter Scott, then back up to the Royal Mile.' }, fact: [{ en: '61 metres' }, { en: 'high. It was completed in 1844.' }] },
@@ -43,7 +43,7 @@ export default {
       const R = []; for (const f of wl) for (const q of [[f[1][0], f[1][2]], [f[1][3], f[1][5]]]) if (!R.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < 1)) R.push(q); const cx = R.reduce((a, r) => a + r[0], 0) / R.length, cz = R.reduce((a, r) => a + r[1], 0) / R.length; R.sort((a, b) => Math.atan2(a[1] - cz, a[0] - cx) - Math.atan2(b[1] - cz, b[0] - cx)); k.as('giles'); const m = k.mat({ color: '#9b9181' }), y = k.h(cx, cz) - 3, G = [k.prism(R, y, y + 37)], N = [], q = (u, h) => [cx + u[0], y + h, cz + u[1]];
       const E = R.flatMap((r, i) => { const n = R[(i + 1) % R.length]; return [[r[0] - cx, r[1] - cz, 1], [(r[0] + n[0]) / 2 - cx, (r[1] + n[1]) / 2 - cz, 0]]; }); for (const e of E) { const pt = (t) => q([e[0] * (1 - t) * .95, e[1] * (1 - t) * .95], 37 + 9.5 * Math.sin(t * Math.PI / 2) ** 1.1); for (let i = 0; i < 7; i++) G.push(k.beam(pt(i / 7), pt((i + 1) / 7), .95, 1.2)); N.push(k.cone(e[2] ? .9 : .65, e[2] ? 6 : 4.2, cx + e[0] * .95, y + 36.6, cz + e[1] * .95, 6)); const h = pt(.5); N.push(k.cone(.5, 2.6, h[0], h[1], h[2], 5)); }
       N.push(k.cyl(1.3, .9, 4, cx, y + 45.5, cz, 8), k.cone(1.1, 5.5, cx, y + 49.3, cz, 8)); k.add(G, m); k.add(N, m); }
-    S('stgiles', '#a39885', '#5b6068', [2.4, 6, 3.6, 30, 3], { as: 'giles', cut: [22, '#978c7a', '#5b6068'] }); S('court', '#b9a786', '#5b6068', [1.4, 2.8, 2, 4.8, 2], { as: 'court', cut: [23, '#a99876', '#6f7a78'] });
+    { /* the tenement behind the church is not part of it */ const out = (f) => { for (let i = 0; i < f[1].length; i += 3) { const x = f[1][i] + 5599.4, z = f[1][i + 2] - 615.6; if (-.978 * x + .208 * z < 14 || -.208 * x - .978 * z > -17) return false; } return true; }; L.close = L.stgiles.filter(out); L.stgiles = L.stgiles.filter((f) => !out(f)); S('close', '#b9a786', '#5b6068', [1.4, 2.4, 2, 4, 2], { as: 'close' }); } S('stgiles', '#a39885', '#5b6068', [2.4, 6, 3.6, 30, 3], { as: 'giles', cut: [22, '#978c7a', '#5b6068'] }); S('court', '#b9a786', '#5b6068', [1.4, 2.8, 2, 4.8, 2], { as: 'court', cut: [23, '#a99876', '#6f7a78'] });
     const cy = S('castle', '#918a7e', '#55575b', [1.1, 1.8, 3.4, 4.6, 4]); k.as('castle'); { // the curtain walls along the edge of the rock, and the Half Moon Battery to the east
       const W = [[-6099, 699], [-6124, 693], [-6150, 676], [-6176, 662], [-6206, 640], [-6246, 636], [-6262, 652], [-6299, 652], [-6306, 690], [-6311, 716], [-6290, 736], [-6262, 771], [-6236, 779], [-6207, 776], [-6184, 786], [-6138, 786], [-6114, 783], [-6110, 750]], m = k.mat({ color: '#857e72' }), G = [], T = [], pt = [];
       W.forEach((a, i) => { const b = W[i + 1]; if (!b) return; const L_ = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L_ / 7); for (let j = 0; j < n; j++) pt.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }); pt.push(W[W.length - 1]);

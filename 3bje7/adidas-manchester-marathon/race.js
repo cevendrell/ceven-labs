@@ -8,7 +8,7 @@ export default {
   key: 'man', lat: LAT, lon: LON, exaggeration: 1.4, haze: 1.1, units: 'mi',
   look: { kind: 'tint', tint: { k: 0, dark: '#061a4e', mid: '#5c78b8', light: '#f3f5fb' } }, courses: { m: { name: { en: 'Marathon' } } },
   time: { zone: 'Europe/London', start: Date.UTC(2027, 3, 18, 8, 0), run: 4 * 3600, hero: Date.UTC(2027, 3, 18, 9, 30), explore: Date.UTC(2027, 3, 18, 11, 0) },
-  course: { line: '#f23a5e', edge: '#ffffff', ahead: '#ffffff', width: 9 }, arch: { color: '#f23a5e', top: '#ffffff', start: 22, end: 22 },
+  course: { line: '#f23a5e', edge: '#ffffff', ahead: '#ffffff', width: 9 }, arch: { color: '#f23a5e', top: '#ffffff', start: 22, end: 6 },
   ground: { land: '#a8a597', yard: '#a9a596', road: '#8d8d8c', main: '#7c7c7d', lawn: '#7fa35c', field: '#9aad68', wood: '#64824c', water: '#456a7c', town: '#a09d92' }, beyond: '#8ba067',
   trees: ['#759a52', '#88aa5e', '#668a4a', '#94b066', '#709350'], profile: { dec: 0, pad: 10, min: 26 },
   follow: { dist: 680, el: 28, fov: 38, ahead: 60, side: 14 },

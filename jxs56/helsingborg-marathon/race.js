@@ -6,7 +6,7 @@ export default {
   look: { kind: 'model', own: 1, windows: '#8a8f92', bg: '#cfe9ea', wall: '#f0dcb8', roof: '#b85c42', sun: { el: 38, az: 205, k: 2.85, sky: 1.4 }, haze: 2.2 },
   courses: { m: { name: { sv: 'Maraton', en: 'Marathon' } } },
   time: { zone: 'Europe/Oslo', start: Date.UTC(2027, 8, 4, 8, 0), run: 240 * 60, hero: Date.UTC(2027, 8, 4, 8, 40), explore: Date.UTC(2027, 8, 4, 8, 150) },
-  course: { line: '#0f9ea1', edge: '#ffffff', ahead: '#ffffff', width: 8 }, arch: { color: '#25b8b9', top: '#ffffff', start: 14, end: 14, join: 60 },
+  course: { line: '#0f9ea1', edge: '#ffffff', ahead: '#ffffff', width: 8 }, arch: { color: '#25b8b9', top: '#ffffff', start: 10, end: 14, join: 60 },
   ground: { land: '#ddd9cb', yard: '#e3ddce', road: '#f3efe6', main: '#fbf8f0', lawn: '#b4d191', field: '#c3d79c', wood: '#8fb878', water: '#69bccb', town: '#d8d3c5' }, beyond: '#b9cf9c',
   trees: ["#8fbf78", "#a2cb86", "#c9b45c", "#b1d391", "#98c47e"], profile: { dec: 0, pad: 6, min: 16 },
   follow: { dist: 640, el: 28, fov: 38, ahead: 60, side: 14 },

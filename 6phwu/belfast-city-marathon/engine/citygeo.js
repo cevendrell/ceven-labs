@@ -1,5 +1,5 @@
 /* Engine 3: building geometry for one 500 m tile, from city.bin. Runs in workers (cityworker.js), or on the page if workers are not allowed. */
-import { tri as clip } from './earcut.js?v=ee8aaccf';
+import { tri as clip } from './earcut.js?v=d6c065bd';
 const hs = (i) => { let x = (i + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 export function tileGeo(u16, i16, t, pal, EX, zones, win) {
       const ox = t.t[0] * 500 + 250, oz = t.t[1] * 500 + 250; let p = t.o, nv = 0; const cut = []; const bu = win?.[4] || 4;

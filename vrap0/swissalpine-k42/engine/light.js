@@ -96,7 +96,7 @@ vec3 atm(vec3 c, vec3 w){ vec3 v = w - cameraPosition; float L = length(v); vec3
 /* the look and the highlight: colours pulled towards the brand; while the camera stops at a place, everything that is not that place goes quiet */
 vec3 grade(vec3 c, vec3 w){ float me = step(.5, uFid), l = dot(c, vec3(.2126, .7152, .0722)), far = 1.0 - smoothstep(4000.0, 20000.0, distance(w, cameraPosition));      // far away the air wins, so the ground still meets the sky
   if (uTint > 0.0) { float t = 1.0 - exp(-l * 1.5); vec3 d = t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0); c = mix(c, d, uTint * far * (1.0 - .82 * me)); }
-  if (uFocus.w > .001) { float keep = max(max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)), step(98.5, uFid)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uDuo > .5) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep) * (1.0 - uMuteW * smoothstep(.10, .45, (c.b - c.r) / max(l, .001)))); }
+  if (uFocus.w > .001) { float keep = max(max(max(step(abs(uFid - uFocId), .25), step(abs(uFid - uFocB), .25)), step(98.5, uFid)) * me, uFocus.z > 1.0 ? 1.0 - smoothstep(uFocus.z * .86, uFocus.z * 1.14, distance(w.xz, uFocus.xy)) : 0.0); vec3 q = mix(vec3(l) * uMuteD * mix(1.0, .72, uNight), uMute.rgb * mix(1.0, .16, uNight), uMute.w); if (uDuo > .5) { float t = 1.0 - exp(-l * 1.35); q = (t < .5 ? mix(uT0, uT1, t * 2.0) : mix(uT1, uT2, t * 2.0 - 1.0)) * uMuteD; } c = mix(c, q, uFocus.w * far * (1.0 - keep) * (1.0 - uMuteW * step(abs(uFid), .25) * smoothstep(.10, .45, (c.b - c.r) / max(l, .001)))); }
   return c; }
 vec2 lampAt(vec2 p){ vec2 g = (p - uWin.xy) / uWin.zw; vec3 l = texture2D(uLight, g).rgb; float e = step(0.0, g.x) * step(g.x, 1.0) * step(0.0, g.y) * step(g.y, 1.0); return vec2(pow(l.r, 1.4) * 1.5 * e, l.b); }
 vec3 lampCol(float main){ return mix(vec3(1.0, .56, .24), vec3(1.0, .80, .58), main); }`;
@@ -109,7 +109,7 @@ const hash = (s = '') => { let h = 0; for (let i = 0; i < s.length; i++) h = (h 
 export function mat(params, o = {}) {
   const m = new THREE.MeshLambertMaterial(params);
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uFid: { value: o.fid || 0 } }, o.uniforms || {});
+    Object.assign(s.uniforms, U, { uFid: { value: o.fid || (/^(ground|land|far|sea|water)/.test(o.key || '') ? 0 : -1) } }, o.uniforms || {});
     s.vertexShader = 'varying vec3 vW;\n' + (o.vhead || '') + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + WP + (o.vert || ''));
     s.fragmentShader = ATM + '\n' + (LAND ? SUNV : '') + (o.head || '') + '\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.color || '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.emit || ''))
       .replace('#include <opaque_fragment>', (o.last || '') + '\n outgoingLight = clamp(grade(clamp(atm(outgoingLight, vW), 0.0, 40.0), vW), 0.0, 40.0);\n#include <opaque_fragment>');

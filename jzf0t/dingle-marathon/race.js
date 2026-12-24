@@ -2,11 +2,11 @@
 const LAT = 52.135, LON = -10.371, P = (la, lo) => [(lo - LON) * 111320 * Math.cos(LAT * Math.PI / 180), -(la - LAT) * 110574];
 const PIER = P(52.12415, -10.46043), GAL = P(52.1727, -10.3493), MARY = [6812, -612], SLEA = P(52.0985, -10.4530), COU = P(52.1105, -10.4640), HUT = P(52.1012, -10.4205), HAR = P(52.1370, -10.2790);
 export default {
-  key: 'din', lat: LAT, lon: LON, exaggeration: 1.25, hills: false, haze: 0.7, exposure: 1.2, fill: 1.3, bounce: { color: '#a3ab8c', k: .8 }, focusK: .72,
+  key: 'din', lat: LAT, lon: LON, stay: ['pier'], exaggeration: 1.25, hills: false, haze: 0.7, exposure: 1.2, fill: 1.3, bounce: { color: '#a3ab8c', k: .8 }, focusK: .72,
   land: { gain: 1.12, sat: 1.18, warm: [1.03, 1, .95], rock: '#8b8780' }, facade: { frame: '#f1ebdd', lit: .3 }, firs: ['#30452f', '#3b5237', '#283b2a', '#475b3a', '#34493a'],
   courses: { m: { name: 'Marathon' } },
   time: { zone: 'Europe/Dublin', start: Date.UTC(2027, 8, 4, 8, 0), run: 290 * 60, hero: Date.UTC(2027, 8, 4, 8, 300), explore: Date.UTC(2027, 8, 4, 8, 260) },
-  course: { line: '#ffffff', edge: '#2f3342', ahead: '#c9ea1f', width: 9 }, arch: { color: '#2f3342', top: '#b9d900', s: 1.5 },
+  course: { line: '#ffffff', edge: '#2f3342', ahead: '#c9ea1f', width: 9 }, arch: { color: '#2f3342', top: '#b9d900', s: 1.5, start: 6 },
   ground: { land: '#7f8a55', yard: '#a39a86', road: '#a29a8e', main: '#8b867f', lawn: '#74864a', field: '#7f8f50', wood: '#3f5233', water: '#2a6680', town: '#a08a70' }, beyond: '#7c8a6a',
   trees: ["#6f8a3f", "#7a8c42", "#5a7a38", "#87894a", "#648040"], profile: { dec: 0, pad: 6, min: 16 },
   follow: { dist: 1050, el: 26, fov: 40, ahead: 90, side: 16 },

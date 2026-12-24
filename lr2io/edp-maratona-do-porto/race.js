@@ -8,7 +8,7 @@ export default {
   key: 'por', lat: LAT, lon: LON, exaggeration: 1, haze: 1, exposure: 1.08, muteWater: .7,
   courses: { m: { name: { pt: 'Maratona', en: 'Marathon' } } },
   time: { zone: 'Europe/Lisbon', start: Date.UTC(2027, 10, 7, 8, 0), run: 4 * 3600, hero: Date.UTC(2027, 10, 7, 9, 50), explore: Date.UTC(2027, 10, 7, 11, 30) },
-  course: { line: '#6b3fd0', edge: '#ffffff', ahead: '#ffffff', width: 8.5 }, arch: { color: '#4b2f95', top: '#8fd06a', start: 14, end: 12 },
+  course: { line: '#6b3fd0', edge: '#ffffff', ahead: '#ffffff', width: 8.5 }, arch: { color: '#4b2f95', top: '#8fd06a', start: 14, end: 12, sEnd: 1 },
   ground: { land: '#a59f88', yard: '#a79d89', road: '#918d87', main: '#807d79', lawn: '#7f9d4f', field: '#9aa55e', wood: '#5b7743', water: '#3f6474', town: '#a0988a' }, beyond: '#818d62',
   trees: ['#768f47', '#8b9f52', '#657f3f', '#a09f52', '#7f9549'], facade: { frame: '#f4eee0' }, profile: { dec: 0, pad: 6 },
   follow: { dist: 620, el: 28, fov: 38, ahead: 60, side: 14 },

@@ -6,7 +6,7 @@ export default {
   look: { kind: 'model', own: 1, windows: '#8a8f92', bg: '#d9e6ee', wall: '#f3e4cc', roof: '#7c7f86', sun: { el: 38, az: 175, k: 2.85, sky: 1.4 }, haze: 2.2 },
   courses: { m: { name: 'Marathon' } },
   time: { zone: 'Europe/Dublin', start: Date.UTC(2027, 5, 6, 7, 30), run: 240 * 60, hero: Date.UTC(2027, 5, 6, 7, 60), explore: Date.UTC(2027, 5, 6, 7, 270) },
-  course: { line: '#d5122e', edge: '#ffffff', ahead: '#ffffff', width: 8 }, arch: { color: '#0b5cad', top: '#ffffff', start: 14, end: 14, join: 60 },
+  course: { line: '#d5122e', edge: '#ffffff', ahead: '#ffffff', width: 8 }, arch: { color: '#0b5cad', top: '#ffffff', start: 14, end: 14, join: 60, s: 0.85, sEnd: 1.45 },
   ground: { land: '#ddd9cb', yard: '#e3ddce', road: '#f3efe6', main: '#fbf8f0', lawn: '#b4d191', field: '#c3d79c', wood: '#8fb878', water: '#76b6c6', town: '#d8d3c5' }, beyond: '#a6c78a',
   trees: ["#8fbf78", "#a2cb86", "#7fb06c", "#b9d391", "#98c47e"], profile: { dec: 0, pad: 6, min: 16 },
   follow: { dist: 640, el: 28, fov: 38, ahead: 60, side: 14 },

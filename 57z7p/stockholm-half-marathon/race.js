@@ -15,7 +15,7 @@ export default {
   trees: ['#a9c39b', '#b6cda8', '#9dba90', '#c0d3b2', '#adc6a1'],
   profile: { dec: 0, pad: 4, zero: true, min: 14 },
   follow: { dist: 760, el: 29, fov: 37, ahead: 70, side: 14 },
-  hero: { at: [1040, -160], az: 214, el: 16, dist: 1850, fov: 34, dy: 6 }, overview: { at: P(59.3270, 18.0390), az: 180, el: 74, dist: 9800 },
+  hero: { at: [HUSET[0] - 62, HUSET[1] - 34], az: 208, el: 12, dist: 520, fov: 40, dy: 30 }, overview: { at: P(59.3270, 18.0390), az: 180, el: 74, dist: 9800 },
   beats: [
     { km: 0, name: 'Strömbron', short: { sv: 'Start', en: 'Start' }, crawl: 60, hold: 1.2, shot: { at: [1925, -190], az: 62, el: 17, dist: 460, dy: 6, sweep: 26, lock: true },
       text: { sv: 'Starten går på Strömbron, mellan Kungliga slottet och Kungsträdgården. Banan går först norrut, in i city.', en: 'The start is on Strömbron, between the Royal Palace and Kungsträdgården. The course first heads north, into the city centre.' }, fact: [{ sv: '15.30', en: '15:30' }, { sv: 'är preliminär tid för första start, lördag 21 augusti 2027.', en: 'is the preliminary time of the first start, Saturday 21 August 2027.' }] },

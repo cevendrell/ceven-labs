@@ -9,7 +9,7 @@ export default {
   // Saturday 8 May 2027, start 19:00 local time. Dusk is brought forward (lightBias) so the night arrives in the old town.
   time: { zone: 'Europe/Luxembourg', start: T(19), run: { m: 4.5 * 3600, h: 2.25 * 3600 }, hero: T(21, 2), explore: T(22, 10) },
   course: { line: '#ff6a14', edge: '#fff3e6', ahead: '#ffffff', width: 5.2 },
-  arch: { color: '#ff6a14', top: '#fff3e6', glow: .5, end: 114 },
+  arch: { color: '#ff6a14', top: '#fff3e6', glow: .5, end: 114, sEnd: .85 },
   ground: { land: '#a59f80', yard: '#a79d8e', road: '#8d8a86', main: '#787674', lawn: '#6f8a43', field: '#8a9a58', wood: '#445c2c', water: '#2c474a', town: '#8d8070' }, beyond: '#7c8a58',
   trees: ['#5f7f34', '#6f8e3a', '#55752f', '#7f9a45', '#4d6b2d', '#8aa24e', '#66873b'], treeBias: 1, facade: { frame: '#efe8da', lit: 1.05, warm: .84, shop: 1.15 },
   profile: { dec: 0, pad: 6 },

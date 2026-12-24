@@ -6,7 +6,7 @@ export default {
   look: { kind: 'model', own: 1, windows: '#6f7d84', bg: '#cfdfe6', wall: '#eadbc2', roof: '#a4604a', sun: { el: 36, az: 205, k: 2.85, sky: 1.4 }, haze: 2.2 },
   courses: { m: { name: { nl: 'Marathon', en: 'Marathon' } } },
   time: { zone: 'Europe/Brussels', start: Date.UTC(2027, 9, 24, 7, 0), run: 240 * 60, hero: Date.UTC(2027, 9, 24, 7, 90), explore: Date.UTC(2027, 9, 24, 7, 240) },
-  course: { line: '#fab225', edge: '#ffffff', ahead: '#ffffff', width: 8 }, arch: { color: '#00354b', top: '#ffffff', start: 14, end: 14, join: 60 },
+  course: { line: '#fab225', edge: '#ffffff', ahead: '#ffffff', width: 8, lap2: { at: .5, min: 9, line: '#00718f', names: [{ nl: 'Ronde 1', en: 'Lap 1' }, { nl: 'Ronde 2', en: 'Lap 2' }] } }, arch: { color: '#00354b', top: '#ffffff', start: 14, end: 14, join: 60, sEnd: 0.7 },
   ground: { land: '#ddd9cb', yard: '#e3ddce', road: '#f3efe6', main: '#fbf8f0', lawn: '#b4d191', field: '#c3d79c', wood: '#8fb878', water: '#5fa3b3', town: '#d8d3c5' }, beyond: '#c3cf9f',
   trees: ["#8fa85c", "#a9ad5a", "#7f9a52", "#c39a45"], profile: { dec: 0, pad: 6, min: 16 },
   follow: { dist: 640, el: 28, fov: 38, ahead: 60, side: 14 },
