@@ -23,7 +23,7 @@ export default {
       text: 'Tulsa’s Art Deco landmark stands right beside the first mile. It was finished in 1929 and is a National Historic Landmark.', fact: ['225 feet', 'is the height of the tower.'] },
     { focus: 'gold', near: P(36.1478, -95.97345), k: both(1.4, 2.4), name: 'The Mother Road', short: 'Meadow Gold sign', crawl: 160, hold: 1.4, shot: { at: GOLD, az: 196, el: 11, dist: 105, dy: 7.5, sweep: 44, lock: true },
       text: 'Eleventh Street is Route 66. The course runs past the Meadow Gold sign, put up in 1934 and still lit today.' },
-    { focus: 'philbrook', near: P(36.1236, -95.9712), k: both(6, 8.2), name: 'Philbrook', crawl: 200, shot: { at: PHIL, az: 118, el: 24, dist: 420, dy: 6, sweep: 34 },
+    { focus: 'philbrook', near: P(36.1236, -95.9712), k: both(6, 8.2), name: 'Philbrook', crawl: 200, shot: { at: PHIL, az: 118, el: 27, dist: 230, dy: 6, sweep: 34 },
       text: 'Maple Ridge and its big old trees, then the villa oilman Waite Phillips had built here. Today it is Tulsa’s art museum, gardens included.', fact: ['72 rooms', 'in the house, finished in 1927.'] },
     { near: HAZEL, k: both(7.4, 9.4), name: 'Woodward and Hazel', crawl: 260, shot: { at: HAZEL, az: 160, el: 32, dist: 560, sweep: -30 }, focus: { r: 270 },
       text: 'The marathon-sized block party. The course loops round the neighborhood and comes through the same corner twice.' },
@@ -83,5 +83,7 @@ export default {
     // ── Center of the Universe: the brick circle on the bridge over the railroad, and the Artificial Cloud
     k.as('center'); { const [x, z] = CENTER, g = Math.max(H(-1560, -3030), H(-1590, -3115)), a = [-1604, -3134], b = [-1548, -3016], ya = H(...a) + .5, y = Math.max(H(...b), H(x, z)) + 7; k.deck([a, [-1591, -3106]], ya, y, 6.4, 1, c_('stone'), { top: '#d99b72' }); k.deck([[-1591, -3106], b], y, y, 7.4, 1.2, c_('stone'), { top: '#d99b72' }); const c = [-1571, -3064]; k.add(k.flat(k.oval(...c, 6.4, 6.4, 6.4), y + .08), k.mat({ color: '#b5593c' }), { cast: false }); k.add(k.flat(k.oval(...c, 4.4, 4.4, 4.4), y + .14), c_('cream'), { cast: false }); k.add(k.flat(k.oval(...c, 1.7, 1.7, 1.7), y + .2), k.mat({ color: '#d3252a' }), { cast: false }); const B = []; for (let u = 0; u < 6; u++) for (const s of [-1, 1]) B.push(k.box(1.4, y - H(a[0], a[1]) + 4, 1.4, -1591 + 43 * u / 5 + s * 5, H(a[0], a[1]) - 5, -3106 + 90 * u / 5)); k.add(B, c_('stone'));
       const X = -1560, Z = -3066, rust = k.mat({ color: '#a4532f' }), S = new THREE.Shape(); [[-1.6, 0], [1.6, 0], [1.1, 15], [4.2, 15.6], [5, 18], [3.4, 20], [1.4, 20.2], [.2, 22], [-2.4, 21.6], [-3.4, 19.8], [-5, 18.4], [-4, 15.8], [-1.1, 15]].forEach(([p, q], i) => (i ? S.lineTo(p, q) : S.moveTo(p, q))); k.add(new THREE.ExtrudeGeometry(S, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateY(.5).translate(X, y, Z), rust); }
+    /* highlights rebuilt by hand, 25 Dec 2026 */
+
   },
 };

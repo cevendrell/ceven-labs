@@ -8,3 +8,9 @@ h1 { font-size: clamp(2.9rem, min(7vw, 12vh), 6.8rem); line-height: 0.98; } #her
 .explore .time { background: rgba(51,51,51,.96); padding-top: 12px; } .lbl.place span { color: #1c1c1c; font-weight: 600; text-shadow: 0 0 3px #fff, 0 0 7px #fff, 0 0 12px rgba(255,255,255,.9); } #loading { background: #333333; } #loading p { color: #ffffff; } #foot { background: #2a2a2a; color: rgba(255,255,255,.9); } .lbl.km span { background: #1c1c1c; color: #fff; }
 @media (max-width: 860px) { h1 { font-size: 12.4vw; }  .beat h2 { font-size: 1.5rem; } .mark { font-size: 10px; } .read { font-size: 17px; } #side { background: #fff; } #stopsBtn { color: #1c1c1c; } }
 #hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }
+
+/* the title page in the composition of the race's own site (seen 25 Dec 2026) */
+#motif { background: radial-gradient(ellipse 42% 60% at 24% 62%, rgba(34,38,38,.55), rgba(34,38,38,0)); }
+@media (max-width: 860px) { #motif { background: none; } } #hero { width: min(640px, 46vw); display: flex; flex-direction: column; align-items: center; text-align: center; } #hero .sub, #facts { max-width: 30rem; } .act { justify-content: center; }
+@media (max-width: 860px) { #hero { width: auto; } }#hero h1 { text-transform: uppercase; font-weight: 400; letter-spacing: 0; line-height: 1.02; font-size: clamp(2.8rem, min(5.8vw, 11.6vh), 5.6rem); } #day { font: 300 clamp(1.4rem, 2.3vw, 2.1rem)/1.2 var(--head), sans-serif; margin-top: 16px; } #hero .dist { font-weight: 300; font-size: 1.4rem; margin-top: 4px; color: #fff; } #hero #go { background: #c9cccc; color: #23282a; border-radius: 0; font-weight: 500; padding: 17px 26px; } #facts { display: none; }
+@media (max-width: 860px) { #hero h1 { font-size: 13vw; } } 

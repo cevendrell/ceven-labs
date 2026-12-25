@@ -1,13 +1,13 @@
 /* Race Visualizer, engine 3 (Ceven Labs, Dec 2026). A race = race.js (words, colours, beats, landmarks) + data/ (bake.py). Nothing here is race-specific. */
 import * as THREE from 'three';
-import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=41ad34d2';
-import { World, load } from './world.js?v=41ad34d2';
-import { Course } from './course.js?v=41ad34d2';
-import { Film, mix } from './film.js?v=41ad34d2';
-import { Post } from './post.js?v=41ad34d2';
-import { Kit } from './kit.js?v=41ad34d2';
-import { UI } from './ui.js?v=41ad34d2';
-import cfg from '../race.js?v=41ad34d2';
+import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=7f8da625';
+import { World, load } from './world.js?v=7f8da625';
+import { Course } from './course.js?v=7f8da625';
+import { Film, mix } from './film.js?v=7f8da625';
+import { Post } from './post.js?v=7f8da625';
+import { Kit } from './kit.js?v=7f8da625';
+import { UI } from './ui.js?v=7f8da625';
+import cfg from '../race.js?v=7f8da625';
 setLook(cfg.look); U.uMuteW.value = cfg.muteWater || 0; const $ = (s) => document.querySelector(s), MOBILE = matchMedia('(max-width: 860px), (pointer: coarse)').matches, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search); history.scrollRestoration = 'manual';
 const keys = Object.keys(cfg.courses); let key = keys[0]; try { const v = localStorage.getItem(cfg.key + '-race'); if (keys.includes(v)) key = v; } catch { /* storage blocked */ }
@@ -19,7 +19,7 @@ const st = { u: 0, want: 0, mode: 'film', play: false, speed: 1, pose: null, ex:
 async function boot() {
   rig.set(cfg.time.start); const W = await load(keys); world = new World(W, cfg, scene, MOBILE, R.capabilities.getMaxAnisotropy()); U.uBase.value = W.hmin * world.EX; ui.load(.25); if (W.land) st.zmax = cfg.zmax || 60000; else if (cfg.zmax) st.zmax = cfg.zmax; const pics = world.textures();
   for (const k of keys) { const c = courses[k] = new Course(W.C[k], cfg, scene, world.EX); c.key = k; c.group.visible = k === key; films[k] = new Film(cfg, k, c, world); }
-  if (cfg.field) { const { Field } = await import('./field.js?v=41ad34d2'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
+  if (cfg.field) { const { Field } = await import('./field.js?v=7f8da625'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
   ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); if (cfg.seat !== false) kit.seat(); kit.gates(courses, cfg.arch); for (const k of keys) films[k].fitBeats(kit); if (cfg.traffic) world.traffic(courses[keys[0]]);
   // the page opens as soon as the nearer half of the city stands; the far half and the sharp pictures follow behind it
   const rest = {}, near = new Promise((ok, no) => { rest.city = world.city((f) => ui.load(.3 + .55 * f), cfg.hero.at, kit.zones.filter((z) => /b|p/.test(z[3])), ok); rest.city.catch(no); }); R.compile(scene, cam); await Promise.all([near, pics, world.trees(kit.skipTree())]); ui.load(.95);

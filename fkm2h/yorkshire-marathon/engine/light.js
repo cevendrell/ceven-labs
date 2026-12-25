@@ -106,6 +106,11 @@ float sunV(vec2 p){ vec2 g = (p - uWin.xy) / uWin.zw, e = min(g, 1.0 - g); float
 const WP = `\n vec4 wP = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n wP = instanceMatrix * wP;\n #endif\n vW = (modelMatrix * wP).xyz;\n`;
 /* a Lambert material with the shared air in it. o: { head, vhead, vert, color, emit, uniforms, night } as GLSL snippets */
 const hash = (s = '') => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + '_' + h; };
+/* the surface of a landmark: stone courses and joints on walls, courses down a pitched roof, and weathering, each fading out before it can shimmer (o.smooth = none: steel, glass, water) */
+export const SURF = `{ vec3 gn = normalize(cross(dFdx(vW), dFdy(vW))); float up = abs(gn.y); vec2 tg = normalize(vec2(-gn.z, gn.x) + 1e-5); float u = dot(vW.xz, tg), lum = dot(diffuseColor.rgb, vec3(.33)), K = mix(1.0, .55, smoothstep(.6, .95, lum));
+  if (up < .4) { float y = vW.y / 1.05, a = fwidth(y), rw = floor(y), f = 1.0 - smoothstep(.22, .8, a), x = u / 2.3 + .5 * mod(rw, 2.0), ax = fwidth(x); float j = 1.0 - smoothstep(.05, .07 + a * 1.2, min(fract(y), 1.0 - fract(y))), jv = (1.0 - smoothstep(.02, .03 + ax * 1.2, min(fract(x), 1.0 - fract(x)))) * (1.0 - smoothstep(.15, .5, ax)); diffuseColor.rgb *= 1.0 + K * (f * ((h21(vec2(floor(x), rw)) - .5) * .13 - .10 * max(j, jv)) + (vn(vec2(u * .21, vW.y * .13)) - .5) * .13); }
+  else if (up < .985) { float y = vW.y / (.62 * max(.3, sqrt(1.0 - up * up)) / .7), a = fwidth(y), f = 1.0 - smoothstep(.22, .8, a); diffuseColor.rgb *= 1.0 + K * (f * ((h21(vec2(floor(u / 1.1), floor(y))) - .5) * .12 - .10 * (1.0 - smoothstep(.08, .1 + a * 1.2, fract(y)))) + (vn(vW.xz * .3) - .5) * .14); }
+  else diffuseColor.rgb *= 1.0 + K * (vn(vW.xz * .45) - .5) * .12; }`;
 export function mat(params, o = {}) {
   const m = new THREE.MeshLambertMaterial(params);
   m.onBeforeCompile = (s) => {

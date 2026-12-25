@@ -32,7 +32,7 @@ export default {
       text: { lv: 'Jaunā Rīga: plašas ielas, biroji un arēna. Šeit trase uz brīdi kļūst taisna un ātra.', en: 'The new Riga: wide streets, offices and the arena. For a while the course is straight and fast.' } },
     { near: ELIZ, k: [15.6, 17], name: { lv: 'Jūgendstila kvartāls', en: 'Art Nouveau quarter' }, crawl: 220, hold: 1.1, shot: { az: 168, el: 27, dist: 420, sweep: 34 },
       text: { lv: 'Alberta un Elizabetes iela. Rīgā ir ap astoņsimt jūgendstila ēku, un daudzas no skaistākajām stāv tieši šeit.', en: 'Alberta iela and Elizabetes iela. Riga has around eight hundred Art Nouveau buildings, and many of the finest stand right here.' } },
-    { focus: ['vecriga'], km: 21.0975, name: { lv: 'Finišs pie Rīgas pils', en: 'Finish by Riga Castle' }, short: { lv: 'Finišs', en: 'Finish' }, pin: false, crawl: 220, hold: 1.5, shot: { at: P(56.94990, 24.10130), az: 152, el: 16, dist: 380, dy: 12, sweep: 26, lock: true },
+    { focus: ['vecriga'], km: 21.0975, name: { lv: 'Finišs pie Rīgas pils', en: 'Finish by Riga Castle' }, short: { lv: 'Finišs', en: 'Finish' }, pin: false, crawl: 220, hold: 1.5, shot: { at: P(56.94990, 24.10130), az: 152, el: 16, dist: 270, dy: 12, sweep: 26, lock: true },
       text: { lv: 'Zem Vanšu tilta un gar krastmalu līdz finišam starp pili un Daugavu.', en: 'Under Vanšu Bridge and along the embankment to the line between the castle and the Daugava.' } },
   ],
   places: [{ name: { lv: 'Vecrīga', en: 'Old Town' }, at: [190, 860], up: 130 }, { name: { lv: 'Zinātņu akadēmija', en: 'Academy of Sciences' }, at: AKA, up: 95 }, { name: 'Ķīpsala', at: P(56.9540, 24.0800) }, { name: 'Āgenskalns', at: P(56.9400, 24.0750) }, { name: 'Daugava', at: P(56.9450, 24.0985) }, { name: { lv: 'Centrāltirgus', en: 'Central Market' }, at: P(56.94390, 24.11680), up: 30 }, { name: 'Mežaparks', at: P(56.9790, 24.1350) }],
@@ -72,5 +72,7 @@ S('peteris', { wall: '#b4694b', roof: '#5f9180', style: 6 }, 'vecriga'); S('doms
       dome(-2.4, .3, 7, 16.6, 29.5, 12, 'au', 8.4); for (const [u, v] of [[-13.6, -11], [-13.6, 11], [8.4, -11], [8.4, 11]]) dome(u, v, 3.5, 16.6, 24, 8, 'sl', 4.3);
       f.box('w', -24, 0, 8.4, 9.4, .9, 14.2); f.box('trim', -24, 0, 9, 10, 13.8, 14.6); f.win(-28.2, 0, .9, 3, 6.4, -E, { rim: .55, sill: false }); f.cyl('w', -24, 0, 3.7, 14.4, 22, 8); f.cyl('trim', -24, 0, 4.1, 21.6, 22.3, 8); f.ring(8, 3.55, (p, q, a) => f.win(-24 + p, q, 15.8, 1.3, 4.6, a, { rim: .2, sill: false }), N / 8); dome(-24, 0, 2.8, 22.2, 27.6, 8, 'au', 3.5); f.done(); k.clear(x, z, 25, 'b'); }
     k.clear(KAT[0], KAT[1], 36, 't'); k.clear(PILS[0], PILS[1], 40, 't');
+    /* highlights rebuilt by hand, 25 Dec 2026 */
+
   },
 };
