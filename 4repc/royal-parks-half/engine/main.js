@@ -1,25 +1,26 @@
 /* Race Visualizer, engine 3 (Ceven Labs, Dec 2026). A race = race.js (words, colours, beats, landmarks) + data/ (bake.py). Nothing here is race-specific. */
 import * as THREE from 'three';
-import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=8add5588';
-import { World, load } from './world.js?v=8add5588';
-import { Course } from './course.js?v=8add5588';
-import { Film, mix } from './film.js?v=8add5588';
-import { Post } from './post.js?v=8add5588';
-import { Kit } from './kit.js?v=8add5588';
-import { UI } from './ui.js?v=8add5588';
-import cfg from '../race.js?v=8add5588';
+import { Rig, U, state, clamp, lerp, sstep, mat, setLook } from './light.js?v=eec8e16b';
+import { World, load } from './world.js?v=eec8e16b';
+import { Course } from './course.js?v=eec8e16b';
+import { Film, mix } from './film.js?v=eec8e16b';
+import { Post } from './post.js?v=eec8e16b';
+import { Kit } from './kit.js?v=eec8e16b';
+import { UI } from './ui.js?v=eec8e16b';
+import cfg from '../race.js?v=eec8e16b';
 setLook(cfg.look); U.uMuteW.value = cfg.muteWater || 0; const $ = (s) => document.querySelector(s), MOBILE = matchMedia('(max-width: 860px), (pointer: coarse)').matches, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search); history.scrollRestoration = 'manual';
 const keys = Object.keys(cfg.courses); let key = keys[0]; try { const v = localStorage.getItem(cfg.key + '-race'); if (keys.includes(v)) key = v; } catch { /* storage blocked */ }
 const ui = new UI(cfg, key);
 const R = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; $('#stage').append(R.domElement);
-let pr = Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 2); const prMax = pr; R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight);
+let pr = Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 2, Math.max(1, Math.sqrt(5e6 / (innerWidth * innerHeight))));      // never more than 5 million pixels: a large screen at full sharpness needs over a gigabyte for the picture alone
+ R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 5, 80000), rig = new Rig(scene, cfg, MOBILE); let post, world, films = {}, courses = {}, kit, field = null;
 const st = { u: 0, want: 0, mode: 'film', play: false, speed: 1, pose: null, ex: null, exD: 0, vx: 0, vy: 0, out: 0, grip: false, back: null, me: { az: 0, el: 0, z: 1, a: 0, e: 0, k: 1, u: 0 } };
 async function boot() {
   rig.set(cfg.time.start); const W = await load(keys); world = new World(W, cfg, scene, MOBILE, R.capabilities.getMaxAnisotropy()); U.uBase.value = W.hmin * world.EX; ui.load(.25); if (W.land) st.zmax = cfg.zmax || 60000; else if (cfg.zmax) st.zmax = cfg.zmax; const pics = world.textures();
   for (const k of keys) { const c = courses[k] = new Course(W.C[k], cfg, scene, world.EX); c.key = k; c.group.visible = k === key; films[k] = new Film(cfg, k, c, world); }
-  if (cfg.field) { const { Field } = await import('./field.js?v=8add5588'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
+  if (cfg.field) { const { Field } = await import('./field.js?v=eec8e16b'); field = new Field({ cfg, ui, world, scene, course: courses[keys[0]], film: films[keys[0]], still: REDUCED }); }
   ui.course(films[key], courses[key]); world.ground(); kit = new Kit(scene, world, cfg); await cfg.models?.(kit, { world, courses, THREE, mat, U }); if (cfg.seat !== false) kit.seat(); kit.gates(courses, cfg.arch); for (const k of keys) films[k].fitBeats(kit); if (cfg.traffic) world.traffic(courses[keys[0]]);
   // the page opens as soon as the nearer half of the city stands; the far half and the sharp pictures follow behind it
   const rest = {}, near = new Promise((ok, no) => { rest.city = world.city((f) => ui.load(.3 + .55 * f), cfg.hero.at, kit.zones.filter((z) => /b|p/.test(z[3])), ok); rest.city.catch(no); }); R.compile(scene, cam); await Promise.all([near, pics, world.trees(kit.skipTree())]); ui.load(.95);
@@ -27,7 +28,7 @@ async function boot() {
 }
 function select(k, first) {
   key = k; const f = films[k]; for (const q of keys) courses[q].group.visible = q === k; $('#track').style.height = Math.round((f.pages * (MOBILE ? .95 : 1.05) + 1) * 100) + 'vh'; if (!first) ui.course(f, courses[k]); try { localStorage.setItem(cfg.key + '-race', k); } catch { /* storage blocked */ } if (!first) { st.exD = courses[k].len; jump(Math.min(st.u, 1), true); }
-  if (first && Q.has('u')) jump(+Q.get('u'), true); else if (first) scrollTo(0, 0);
+  if (first && Q.has('u')) jump(+Q.get('u'), true); else if (first) { const v = backTo(); if (v) jump(v, true); else scrollTo(0, 0); }
 }
 const scrim = $('.scrim'); // the shade behind the words: the race's own dark colour brought closer to neutral, so it never reads as a coloured block (race.css may set --shade: r,g,b and --shadeHero: 0 when the title has its own panel)
 const rootCss = getComputedStyle(document.documentElement), heroShade = +(rootCss.getPropertyValue('--shadeHero') || .8);
@@ -56,9 +57,9 @@ addEventListener('keydown', (e) => { if (e.key === ' ' && !e.target.closest('but
     if (e.buttons === 2 || e.shiftKey) { X.az += dx * .005; X.el = clamp(X.el + dy * .004, .10, 1.52); } else { const k = X.dist * 2 * Math.tan(X.fov * Math.PI / 360) / innerHeight, fx = -Math.cos(X.az), fz = -Math.sin(X.az), v = dy * k / Math.max(.35, Math.sin(X.el)); X.moved = true; X.x += fx * v + fz * dx * k; X.z += fz * v - fx * dx * k; const w = world.W.win; X.x = clamp(X.x, w[0], w[1]); X.z = clamp(X.z, w[2], w[3]); } });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, (e) => { P.delete(e.pointerId); pin = 0; if (!P.size) st.me.hold = false; }); el.addEventListener('wheel', (e) => { if (st.mode === 'film' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); near_(Math.exp(e.deltaY * .01)); return; } if (st.mode !== 'explore' || !(st.grip || e.ctrlKey)) return; const far = films[key].overview().dist; if (e.deltaY > 0 && st.ex.dist > far * 1.02 && !e.ctrlKey) { grip(false); return; } e.preventDefault(); st.ex.dist = clamp(st.ex.dist * Math.exp(e.deltaY * (e.ctrlKey ? .008 : .0012)), 160, st.zmax || 32000); }, { passive: false }); }
 /* ── the loop */
-let frames = 0, last = 0, slow = 0, sx = 1e9, sy = 0, sd = 0, sDate = 0, T = 0; const V = new THREE.Vector3();
+let gone = false, frames = 0, last = 0, slow = 0, sx = 1e9, sy = 0, sd = 0, sDate = 0, T = 0; const V = new THREE.Vector3();
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); if (document.hidden || cfg.paused) return; if (!sized) resize(); T += REDUCED ? 0 : dt; U.uTime.value = T;
+  if (gone) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .1); if (document.hidden || cfg.paused) return; if (!sized) resize(); T += REDUCED ? 0 : dt; U.uTime.value = T;
   const f = films[key], c = courses[key]; let D, P, b = null, on = 0, seg = null, segT = 0, fb = null, foc = 0, drv = null;
   if (st.mode === 'film') { if (st.play) { st.want = Math.min(1, st.want + dt * st.speed / (f.pages * 5.2)); scrollTo(0, st.want * span()); if (st.want >= 1 || (!st.pch && f.at(st.want).s.t === 'ch')) { st.play = false; ui.playing(false); } } st.u += (st.want - st.u) * (REDUCED ? 1 : 1 - Math.exp(-dt * 7)); const r = drv = cfg.drive ? cfg.drive({ f, c, st, T, dt, field, world }) : f.pose(st.u, T); ({ P, b, on, fb, foc } = r); D = r.d; seg = r.s; segT = r.t; }      // cfg.drive: another page decides the camera and the hour (the homepage of cevenlabs.com)
   else { st.u += (st.want - st.u) * (REDUCED ? 1 : 1 - Math.exp(-dt * 7)); P = st.ex; if (P.moved) P.y = lerp(P.y, world.h(P.x, P.z), .1); D = st.exD; }
@@ -81,6 +82,15 @@ function loop(now) {
   // keep it smooth: when the computer cannot follow, the picture gets a little less sharp, for good. Never back up: going up and down again shows as a glitch every few seconds
   if (settle && raw < .5) { slow = raw > 1 / 40 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && pr > 1) { pr = Math.max(1, pr - .25); slow = -30; sized = false; } }
 }
+/* A 3D page is heavy (over a gigabyte in Safari), and a browser may keep a closed page in memory for minutes. So the page gives everything back itself: when it is left, and when it has been in a hidden tab for five minutes. Coming back loads it again, at the same place */
+function backTo() { try { const [p, u, t] = (sessionStorage.getItem('rv-at') || '').split('|'); sessionStorage.removeItem('rv-at'); return p === location.pathname && Date.now() - t < 36e5 * 6 ? +u : 0; } catch { return 0; } }
+function keepPlace() { try { sessionStorage.setItem('rv-at', [location.pathname, st.want.toFixed(5), Date.now()].join('|')); } catch { /* storage blocked */ } }
+function release() {
+  if (gone) return; gone = true; st.play = false; const L = [scene]; scene.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const u of Object.values(m.uniforms || {})) u?.value?.isTexture && u.value.dispose(); m.map?.dispose(); m.dispose(); } L.push(o); }); for (const o of L) { o.geometry = o.material = undefined; o.children = []; }
+  for (const u of Object.values(U)) if (u?.value?.isTexture) u.value.dispose(); try { rig.sun.shadow.map?.dispose(); post?.c?.dispose(); post?.b?.dispose(); } catch { /* never mind */ } R.dispose(); R.forceContextLoss(); R.domElement.width = R.domElement.height = 1; if (world) for (const k of Object.keys(world)) world[k] = null; post = world = kit = field = null; films = {}; courses = {}; delete window.__rv;
+}
+addEventListener('pagehide', release); addEventListener('pageshow', (e) => { if (e.persisted && gone) { keepPlace(); location.reload(); } });      // an ordinary reload still starts at the title
+{ let nap = 0; document.addEventListener('visibilitychange', () => { clearTimeout(nap); if (document.hidden) nap = setTimeout(() => { if (document.hidden) { keepPlace(); release(); } }, 3e5); else if (gone) location.reload(); }); }
 // with many 3D pages open the browser takes the graphics away from some of them, and the picture stays empty for good: start again as soon as the page is looked at (not more than once in ten seconds)
-document.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const again = () => { if (document.hidden) return; let t = 0; try { t = +sessionStorage.getItem('rv-lost') || 0; sessionStorage.setItem('rv-lost', Date.now()); } catch { return; } if (Date.now() - t > 1e4) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }, true);
-boot().then(() => { try { sessionStorage.removeItem('rv-retry'); } catch { /* storage blocked */ } }).catch((e) => { console.error(e); if (!window.RV_RETRY?.()) ui.fail(e); });
+document.addEventListener('webglcontextlost', (e) => { if (gone) return; e.preventDefault(); keepPlace(); const again = () => { if (document.hidden) return; let t = 0; try { t = +sessionStorage.getItem('rv-lost') || 0; sessionStorage.setItem('rv-lost', Date.now()); } catch { return; } if (Date.now() - t > 1e4) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }, true);
+boot().then(() => { try { sessionStorage.removeItem('rv-retry'); } catch { /* storage blocked */ } }).catch((e) => { if (gone) return; console.error(e); if (!window.RV_RETRY?.()) ui.fail(e); });

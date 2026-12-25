@@ -1,19 +1,23 @@
 /* Engine 3, world: the ground (one mesh, one shader), the country round it, the buildings, the trees and the traffic. */
 import * as THREE from 'three';
-import { U, mat, clamp, lerp, sstep, LOOK_, setLand, SURF } from './light.js?v=7bbbfd64';
+import { U, mat, clamp, lerp, sstep, LOOK_, setLand, SURF } from './light.js?v=2088f613';
 let EXT = 'png'; const PLAIN = () => LOOK_.kind === 'model';
 const V = () => (window.RV_VERSION ? '?v=' + window.RV_VERSION : '');
 /* the page starts every download before the code has loaded (index.html, RV_F); here they are only picked up */
 /* a file that did not arrive (a page opened while it is being put online, a dropped connection) is asked for again, past the browser's cache */
 const grab = async (u) => { const n = u.replace('./data/', ''), f = window.RV_F?.[n]; if (f) delete window.RV_F[n]; for (let i = 0; i < 4; i++) { try { const r = await (i ? fetch(u + V(), { cache: 'reload' }) : f || fetch(u + V())); if (r.ok) return r; } catch { /* again */ } await new Promise((r) => setTimeout(r, 500 * (i + 1))); } throw new Error(u + ' did not arrive'); };
 export const json = (u) => grab(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-async function pixels(u) { const b = await createImageBitmap(await (await grab(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); }
+/* a browser that is short of memory refuses to unpack a picture; a moment later it often can */
+async function unpic(u) { const f = await (await grab(u)).blob(); for (let i = 0; ; i++) { try { return await createImageBitmap(f, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { if (i > 3) throw e; await new Promise((r) => setTimeout(r, 500 * (i + 1))); } } }
+async function pixels(u) { const b = await unpic(u); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, b.width, b.height); b.close(); c.width = c.height = 0; return d; }      // the picture and the canvas are given back at once, not whenever the browser gets round to it
 async function bytes(u, n, gray) { const p = (await pixels(u)).data, o = new Uint8Array(n + (n & 1)); if (gray) { for (let j = 0; j < n; j++) o[j] = p[j * 4]; return o.buffer; } for (let i = 0, j = 0; j < n; i += 4) { o[j++] = p[i]; o[j++] = p[i + 1]; o[j++] = p[i + 2]; } return o.buffer; }
 async function texture(u, max, aniso) {
-  let b = await createImageBitmap(await (await grab(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = Math.min(1, max / Math.max(b.width, b.height));
-  if (k < 1) b = await createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' });
-  const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  let b = await unpic(u); const k = Math.min(1, max / Math.max(b.width, b.height));
+  if (k < 1) { const big = b; b = await createImageBitmap(big, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' }); big.close(); }
+  const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => b.close()); }; return t;      // once it is on the graphics card the copy in memory (64 MB for a large one) can go
 }
+/* buildings live on the graphics card; the copy in memory goes as soon as they are there. On localhost it stays, because the test scripts read it */
+const KEEP = /^localhost$/.test(location.hostname); function drop() { this.array = null; } const slim = (g) => { if (KEEP) return; for (const a of Object.values(g.attributes)) a.onUpload(drop); g.index?.onUpload(drop); };
 /* a file that is bytes in a picture's clothes */
 export async function raw(n) { const p = (await pixels('./data/' + n)).data, o = new Uint8Array(p.length / 4); for (let i = 0; i < o.length; i++) o[i] = p[i * 4]; return o; }
 /* city data as pack.py leaves it (each field on its own, corners as steps from the one before): less than half the download; back to the plain layout here */
@@ -25,7 +29,7 @@ function unpack(buf, W) {
 export async function load(courses) {
   const W = await json('./data/world.json'); EXT = W.ext || 'png'; W.C = {}; const [h, fh] = await Promise.all([pixels(`./data/height.${EXT}`), pixels(`./data/far_h.${EXT}`), ...courses.map(async (k) => { W.C[k] = await json(`./data/course_${k}.json`); })]);
   const un = (d) => { const o = new Float32Array(d.width * d.height); for (let i = 0; i < o.length; i++) o[i] = ((d.data[i * 4] << 8) + d.data[i * 4 + 1] - 3000) / 10; return o; };
-  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=7bbbfd64'); } return W;
+  W.H = un(h); W.FH = un(fh); if (W.photo) { setLand(true); W.land = await import('./land.js?v=2088f613'); } return W;
 }
 export class World {
   constructor(W, cfg, scene, mobile, aniso) {
@@ -117,11 +121,11 @@ export class World {
     const { W, EX } = this, bo = W.bo || [0, 0]; if (W.bo) zones = zones.map((q) => [q[0] - bo[0], q[1] - bo[1], q[2], q[3], q[4]?.map((R) => R.map((p) => [p[0] - bo[0], p[1] - bo[1]])), q[5], q[6]]); let buf = await bytes(`./data/city.${EXT}`, W.bytes.city, W.gray); if (W.packed) buf = unpack(buf, W); const m = this.cityMat = this.facade(), cw = [W.win[0] - bo[0], W.win[1] - bo[0], W.win[2] - bo[1], W.win[3] - bo[1], W.bu || 4];
     const pal = W.pal.map((h) => { const c = new THREE.Color(h); return [Math.sqrt(c.r) * 255, Math.sqrt(c.g) * 255, Math.sqrt(c.b) * 255]; }); if (this.cfg.palette) { const q = (L) => L.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b].map((v) => Math.sqrt(v) * 255); }), o = this.cfg.palette; pal.re = { walls: q(o.walls), roofs: q(o.roofs), flat: q(o.flat) }; }      // cfg.palette: other colours for the ordinary houses than the baked ones
     const tiles = W.tiles.map((t) => ({ t: t[0], o: t[1] / 2, n: t[2], d: Math.hypot(t[0][0] * 500 + 250 + bo[0] - order[0], t[0][1] * 500 + 250 + bo[1] - order[1]) })).sort((a, b) => a.d - b.d); let done = 0; const first = Math.ceil(tiles.length * .45);
-    const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; if (r.cut?.length) (this.cut ||= []).push(...r.cut); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere();
+    const put = (r) => { tick(Math.min(1, ++done / first)); if (done === first) setTimeout(near); if (!r) return; if (r.cut?.length) (this.cut ||= []).push(...r.cut); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.P, 4)); g.setAttribute('normal', new THREE.BufferAttribute(r.N, 4, true)); g.setAttribute('aF', new THREE.BufferAttribute(r.F, 2)); g.setAttribute('aS', new THREE.BufferAttribute(r.S, 4)); g.setAttribute('aC', new THREE.BufferAttribute(r.C, 4, true)); g.setIndex(new THREE.BufferAttribute(r.I, 1)); g.computeBoundingSphere(); slim(g);
       const o = new THREE.Mesh(g, m); o.scale.setScalar(.1); o.position.set(r.ox + bo[0], 0, r.oz + bo[1]); o.castShadow = o.receiveShadow = true; o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.scene.add(o); (this.tiles ||= []).push(o); };
     const n = clamp((navigator.hardwareConcurrency || 4) - 2, 1, 4); let i = 0;
-    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=7bbbfd64', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
-    catch { const { tileGeo } = await import('./citygeo.js?v=7bbbfd64'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
+    try { await new Promise((ok, no) => { let live = n; if (!tiles.length) { near(); ok(); return; } for (let k = 0; k < n; k++) { const w = new Worker(new URL('./cityworker.js?v=2088f613', import.meta.url), { type: 'module' }); w.onerror = (e) => no(e); let still = setTimeout(() => no(new Error('worker')), 15000);      /* a browser that never starts the worker: build on the page instead */ const go = () => { if (i < tiles.length) w.postMessage({ t: tiles[i++] }); else { w.terminate(); if (!--live) ok(); } }; w.onmessage = (e) => { clearTimeout(still); still = 0; put(e.data.g); go(); }; w.postMessage({ buf, pal, EX, zones, win: cw }); go(); } }); }
+    catch { const { tileGeo } = await import('./citygeo.js?v=2088f613'), u = new Uint16Array(buf), v = new Int16Array(buf); for (const o of this.tiles || []) this.scene.remove(o); this.tiles = []; done = 0; let last = performance.now(); for (const t of tiles) { put(tileGeo(u, v, t, pal, EX, zones, cw)); if (performance.now() - last > 30) { await new Promise((r) => setTimeout(r)); last = performance.now(); } } }
   }
   /* ── trees ── */
   async trees(skip) {

@@ -1,7 +1,7 @@
 /* Engine 3, kit: what a race's landmarks are built from. Coordinates in local metres; y is height above the ground unless said otherwise. */
 import * as THREE from 'three';
-import { U, SURF, mat, clamp, lerp } from './light.js?v=bedf4102';
-import { json, raw } from './world.js?v=bedf4102';
+import { U, SURF, mat, clamp, lerp } from './light.js?v=c0e6f722';
+import { json, raw } from './world.js?v=c0e6f722';
 export class Kit {
   constructor(scene, world, cfg) { this.scene = scene; this.world = world; this.cfg = cfg; this.zones = []; this.ticks = []; this.V = (a) => new THREE.Vector3(...a); }
   as(name) { this.names ||= {}; this.fid = this.names[name] ||= Object.keys(this.names).length + 1; return this; }     // everything built after this belongs to the highlight `name` (beat.focus)
@@ -24,7 +24,14 @@ export class Kit {
   }
   P(lat, lon) { const W = this.world.W; return [(lon - W.lon0) * 111320 * Math.cos(W.lat0 * Math.PI / 180), -(lat - W.lat0) * 110574]; }
   clear(x, z, r, what = 'bt') { this.zones.push([x, z, r * r, what]); }                               // leave out the generic buildings (b) and trees (t) here
-  skipTree() { const Z = this.zones.filter((z) => z[3].includes('t')); return Z.length ? (x, z) => Z.some((q) => (x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2]) : null; }
+  skipTree() {
+    const Z = this.zones.filter((z) => z[3].includes('t')), C = 2, S = new Set(), v = new THREE.Vector3(), key = (a, b) => (a + 32768) * 65536 + b + 32768;
+    /* no tree grows out of a building drawn by hand: every spot under its roofs and walls, and one step round it, stays free (bridges and other fixed pieces do not count) */
+    for (const e of this.built || []) { const f = e.userData.fid || 0, p = e.geometry?.attributes?.position; if (!f || f === 99 || this.stay?.has(f) || !p || p.count > 4e5) continue; e.updateMatrixWorld(); const ix = e.geometry.index, n = ix ? ix.count : p.count;
+      for (let i = 0; i + 2 < n; i += 3) { const T = [0, 1, 2].map((j) => v.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(e.matrixWorld).toArray()), top = Math.max(T[0][1], T[1][1], T[2][1]); if (top < this.h(T[0][0], T[0][2]) + 3) continue; const L = Math.max(...[0, 1, 2].map((j) => Math.hypot(T[j][0] - T[(j + 1) % 3][0], T[j][2] - T[(j + 1) % 3][2]))), m = Math.min(60, Math.ceil(L / 1.4)); for (let a = 0; a <= m; a++) for (let b = 0; a + b <= m; b++) { const s = a / (m || 1), t = b / (m || 1), x = T[0][0] * (1 - s - t) + T[1][0] * s + T[2][0] * t, z = T[0][2] * (1 - s - t) + T[1][2] * s + T[2][2] * t; S.add(key(Math.floor(x / C), Math.floor(z / C))); } } }
+    const near = (x, z) => { const a = Math.floor(x / C), b = Math.floor(z / C); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (S.has(key(a + i, b + j))) return true; return false; }; this.felled = 0;
+    return Z.length || S.size ? (x, z) => Z.some((q) => (x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2]) || (S.size > 0 && near(x, z) && !!++this.felled) : null;
+  }
   tick(t, dt, cam) { for (const f of this.ticks) f(t, dt, cam); }
   /* o: color, flood {y, h, k, col} = lit from below at night (y absolute), glow = shines by itself at night, day = also by day, two = both sides */
   mat(o) {
