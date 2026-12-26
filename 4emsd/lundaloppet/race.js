@@ -1,6 +1,8 @@
 /* Lundaloppet 2027, concept sketch on engine 3 (23 Dec 2026). Course: the organiser’s published 10 km GPX (2025). Brand (lundaloppet.se, read 23 Dec 2026): a mosaic of red #E02B20, pink #EA5284, yellow #FED27A, mint #8CCAAE, turquoise #62C2D0 and coral #F08482, black type; Open Sans. Cathedral, university and library from OpenStreetMap parts */
 const LAT = 55.703, LON = 13.195, P = (la, lo) => [(lo - LON) * 111320 * Math.cos(LAT * Math.PI / 180), -(la - LAT) * 110574];
 const DOM = P(55.70406, 13.19367), UNI = P(55.70586, 13.19317), UB = P(55.70910, 13.19735), BOT = P(55.70370, 13.20330), MAR = P(55.70230, 13.19570), PARK = P(55.6985, 13.1870);
+/* the title's mosaic: one column of upward chevrons in the race's colours, after the mosaic in their own mark (drawn here, not their logo) */
+const MOSAIC = (() => { const C = ['#ea5284', '#62c2d0', '#fed27a', '#8ccaae', '#f08482', '#e02b20'], s = 88, h = s / 2; let g = ''; for (let i = -1; i < 18; i++) { const y = i * s; g += `<path fill="${C[(i * 2 + 12) % 6]}" d="M0 ${y + h}L${h} ${y}V${y + s}L0 ${y + s + h}Z"/><path fill="${C[(i * 2 + 15) % 6]}" d="M${s} ${y + h}L${h} ${y}V${y + s}L${s} ${y + s + h}Z"/>`; } return `<svg viewBox="0 0 88 1408" width="88" height="1408" shape-rendering="geometricPrecision">${g}</svg>`; })();
 export default {
   key: 'lun', lat: LAT, lon: LON, exaggeration: 1.2, haze: .8, mist: { k: 0, h: 20, full: -9, gone: -5 },
   look: { kind: 'model', own: 1, windows: '#8a8f92', bg: '#fbeed6', wall: '#f0d9b4', roof: '#c0664a', sun: { el: 38, az: 196, k: 2.85, sky: 1.4 }, haze: 2.2 },
@@ -10,7 +12,7 @@ export default {
   ground: { land: '#e3dcc8', yard: '#e3ddce', road: '#f3efe6', main: '#fbf8f0', lawn: '#b4d191', field: '#c3d79c', wood: '#8fb878', water: '#6fbfd0', town: '#d8d3c5' }, beyond: '#c4d3a0',
   trees: ["#a2d08a", "#b5da98", "#8fc47a", "#f2c6d2", "#c9e0a0"], profile: { dec: 0, pad: 6, min: 16 },
   follow: { dist: 480, el: 29, fov: 38, ahead: 50, side: 12 },
-  hero: { at: P(55.7046, 13.1937), az: 232, el: 17, dist: 380, fov: 42, dy: 14 }, overview: { sx: -.1, at: P(55.7030, 13.1950), az: 180, el: 72, dist: 3300 },
+  motif: MOSAIC, hero: { at: [-92, -131], az: 236, el: 9.5, dist: 215, fov: 42, dy: 27 }, overview: { sx: -.1, at: P(55.7030, 13.1950), az: 180, el: 72, dist: 3300 },
   beats: [
     { km: 0, name: 'Svanevägen', short: { sv: 'Start', en: 'Start' }, crawl: 70, hold: 1.3, shot: { at: P(55.7016, 13.1856), az: 200, el: 23, dist: 300, dy: 4, sweep: 26, fov: 43, lock: true }, text: { sv: 'Startskottet går klockan ett på Svanevägen, ett stenkast från Centrala Idrottsplatsen.', en: 'The start is at one o’clock on Svanevägen, a stone’s throw from the sports ground.' }, fact: [{ sv: '13:00', en: '13:00' }, { sv: 'är starttiden.', en: 'is the start time.' }] },
     { near: P(55.6975, 13.1870), k: [0.4, 1.8], name: { sv: 'Stadsparken', en: 'The City Park' }, crawl: 220, hold: 1.4, shot: { at: PARK, az: 190, el: 24, dist: 430, dy: 2, sweep: 34, fov: 43 }, text: { sv: 'Först på grus under träden i Stadsparken.', en: 'First on gravel under the trees of the City Park.' } },
