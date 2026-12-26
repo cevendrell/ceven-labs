@@ -14,8 +14,8 @@ export default {
   follow: { dist: 520, el: 28, fov: 38, ahead: 50, side: 12 },
   hero: { at: [-930, -1520], az: 158, el: 18, dist: 720, fov: 41, dy: 8 }, overview: { sx: -.1, at: [150, -350], az: 180, el: 71, dist: 5300 },
   beats: [
-    { km: 0, name: 'Leeson Street Lower', short: { en: 'Start' }, crawl: 70, hold: 1.3, shot: { az: 128, el: 24, dist: 270, dy: 6, sweep: 28, lock: true, fov: 42 },
-      text: { en: 'The start is among the Georgian terraces of Leeson Street, a short walk from St Stephen’s Green.' }, fact: [{ en: 'Sunday 6 June 2027, 12:30' }, { en: '' }] },
+    { km: 0, name: 'Fitzwilliam Place', short: { en: 'Start' }, crawl: 70, hold: 1.3, shot: { at: [-1163, -1592], az: 200, el: 27, dist: 235, dy: 4, sweep: 24, lock: true, fov: 42 },
+      text: { en: 'The start is among the Georgian terraces of Fitzwilliam Place, a short walk from St Stephen’s Green.' }, fact: [{ en: 'Sunday 6 June 2027, 12:30' }, { en: '' }] },
     { near: P(53.3321, -6.2528), k: [.35, .7], name: 'The Grand Canal', short: 'Grand Canal', crawl: 100, hold: 1.2, shot: { at: [-1310, -1232], az: 172, el: 22, dist: 280, dy: 3, sweep: 30, fov: 42 },
       text: { en: 'Over the canal on Leeson Street Bridge and south towards Donnybrook.' } },
     { focus: 'sacred', near: [-300, -208], k: [1.8, 2.3], name: 'Donnybrook', crawl: 120, hold: 1.4, shot: { at: [-298, -198], az: 178, el: 19, dist: 135, dy: 5, sweep: 36, fov: 43 },

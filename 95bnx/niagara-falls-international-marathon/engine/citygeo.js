@@ -1,5 +1,5 @@
 /* Engine 3: building geometry for one 500 m tile, from city.bin. Runs in workers (cityworker.js), or on the page if workers are not allowed. */
-import { tri as clip } from './earcut.js?v=e064263e';
+import { tri as clip } from './earcut.js?v=6805d5ed';
 const hs = (i) => { let x = (i + 1) * 374761393; x = (x ^ (x >>> 13)) * 1274126177; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 /* the height of a house in one byte: half metres up to 100 m, then steps of 8 m (always up), so the windows of a skyscraper reach its top (world.js reads it back) */
 export const tall = (h) => h <= 100 ? Math.max(0, h * 2) : Math.min(255, 200 + Math.ceil((h - 100) / 8));
