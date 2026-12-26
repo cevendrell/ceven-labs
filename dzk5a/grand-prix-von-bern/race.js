@@ -14,7 +14,7 @@ export default {
   follow: { dist: 560, el: 29, fov: 38, ahead: 60, side: 14 },
   hero: { at: [130, -110], az: 57, el: 13, dist: 930, fov: 34, dy: 20 }, overview: { sx: -.1, at: P(46.9470, 7.4540), az: 180, el: 72, dist: 5600 },
   beats: [
-    { km: 0, name: 'Papiermühlestrasse', short: 'Start', crawl: 60, hold: 1.2, shot: { at: [1010, -1262], az: 212, el: 17, dist: 400, dy: 6, sweep: 26, lock: true, fov: 42 },
+    { km: 0, name: 'Papiermühlestrasse', short: 'Start', crawl: 60, hold: 1.2, shot: { at: [850, -1240], az: 26, el: 23, dist: 310, dy: 4, sweep: 10, lock: true, fov: 42 },
       text: { de: 'Start im Wankdorf, vor der Festhalle und der Arena. Die ersten Meter führen breit und flach Richtung Stadt.', fr: 'Départ au Wankdorf, devant la halle des fêtes et l’arena. Les premiers mètres filent, larges et plats, vers la ville.', en: 'The start is at Wankdorf, by the Festhalle and the arena. The first stretch is wide and flat, straight towards the city.' } },
     { near: P(46.9515, 7.4594), k: [.5, 1.2], name: 'Aargauerstalden', crawl: 220, shot: { at: P(46.9500, 7.4570), az: 40, el: 17, dist: 560, dy: 0, sweep: 26 },
       text: { de: 'Hinunter mit dem schönsten Blick der Stadt: die ganze Altstadt in der Aareschlaufe. Merken, hier geht es später wieder hoch.', fr: 'La descente avec la plus belle vue de la ville : toute la vieille ville dans sa boucle de l’Aar. À retenir, on remontera par ici.', en: 'Downhill with the best view in town: the whole old city inside the loop of the Aare. Remember it, because later you climb back up.' } },
