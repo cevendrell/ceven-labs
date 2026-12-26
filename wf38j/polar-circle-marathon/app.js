@@ -123,7 +123,7 @@ const PAL = {   // Polar Circle Marathon: aubergine #2E293F (their dark band, bu
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));   // adapted to the frame rate later
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // adapted to the frame rate later
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;   // a 36 km landscape: model shadows are too small to see, and the terrain showed shadow acne
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -389,7 +389,7 @@ function buildSky() {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uTop: { value: C(PAL.skyTop) }, uHor: { value: C(PAL.skyHorizon) }, uFog: { value: C(PAL.fog) }, uMid: { value: C('#cfe0ec') } },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*.99999; }`,
     fragmentShader: `uniform vec3 uTop, uHor, uFog, uMid; varying vec3 vDir;
       void main(){ float h = clamp(vDir.y, 0.0, 1.0);
         vec3 c = mix(uFog, uHor, smoothstep(0.0, 0.035, h)); c = mix(c, uMid, smoothstep(0.04, 0.16, h)); c = mix(c, uTop, pow(smoothstep(0.12, 0.75, h), 0.9));
@@ -1436,12 +1436,25 @@ function activeChapter() {
   for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return { id: s.dataset.ch, p: clamp((mid - r.top) / r.height, 0, 1), el: s }; }
   return sections[0].getBoundingClientRect().top > mid ? { id: 'hero', p: 0 } : { id: 'explore', p: 1 };
 }
+/* a closed or long hidden page gives its memory back at once; coming back loads it again */
+let GONE = false;
+function release() { if (GONE) return; GONE = true; try { scene.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.width = renderer.domElement.height = 1; } catch { /* never mind */ } }
+addEventListener('pagehide', release); addEventListener('pageshow', (e) => { if (e.persisted && GONE) location.reload(); });
+{ let nap = 0; document.addEventListener('visibilitychange', () => { clearTimeout(nap); if (document.hidden) nap = setTimeout(() => { if (document.hidden) release(); }, 3e5); else if (GONE) location.reload(); }); }
+document.addEventListener('webglcontextlost', (e) => { if (GONE) return; e.preventDefault(); const again = () => { if (document.hidden) return; let t = 0; try { t = +sessionStorage.getItem('rv-lost') || 0; sessionStorage.setItem('rv-lost', Date.now()); } catch { return; } if (Date.now() - t > 1e4) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }, true);
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
   wantTgt.set(CENTER[0], 0, CENTER[1]);
   wantPos.set(CENTER[0] - Math.sin(az) * D, D * 0.72, CENTER[1] + Math.cos(az) * D);
+}
+/* the title: close to one landmark, drifting a little; the way to the start is one timed flight, up and over, whatever the distance */
+const HERO = {'key': 'russell', 'az': 240, 'el': 15, 'dist': 900, 'dy': 20, 'sx': 0.18}; window.__HERO = HERO;
+let FLY = null; const LASTW = new THREE.Vector3();
+function heroPose(now) {
+  const o = DW.find((q) => q.key === HERO.key) || { x: 0, z: 0, ty: 0 }, x = HERO.x ?? o.x, z = HERO.z ?? o.z, a = (HERO.az + Math.sin(now * 0.00012) * 3) * Math.PI / 180, e = HERO.el * Math.PI / 180, W = innerWidth / innerHeight, D = HERO.dist * (W < 1 ? HERO.phone || 1.5 : 1), y = liftAt(x, z) + (HERO.dy ?? o.ty);
+  wantTgt.set(x, y, z); wantPos.set(x + Math.sin(a) * Math.cos(e) * D, y + Math.sin(e) * D, z - Math.cos(a) * Math.cos(e) * D);
 }
 let CAMH = null;            // the camera's heading along the course, unwrapped and smoothed over ~±400 m
 function buildCamHeading() {
@@ -1504,7 +1517,7 @@ function chapterState(ch, now) {
   const sights = routeData.lm, notes = routeData.notes;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, focusDepot = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': heroPose(now); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -1660,13 +1673,14 @@ function applyLang() {
   $$('.race button').forEach((b) => { b.textContent = TEXT[LANG].race[b.dataset.race]; });
   $('#courseP').textContent = T(RACE === 'm' ? 'course.m' : 'course.h2');
   const bw = TEXT[LANG].big; $('#big').innerHTML = `${bw[0]}<br><span>${bw[1]}</span>`;
+  $('#go').textContent = LANG === 'en' ? 'Run the course' : 'Løb ruten'; $('#go').onclick = () => navBtns.find((b) => b[0] === 'course')[1].click();
   $('#facts').innerHTML = TEXT[LANG].facts.map((f) => `<li>${f}</li>`).join('');
   for (const [id, b] of navBtns) b.firstChild.textContent = TEXT[LANG].nav[id];
   if (!routeData) return;
   const sights = routeData.lm;
   $('#stops').innerHTML = sights.map((s, j) => `<li data-j="${j}" class="${s.same ? 'again' : ''}${s.key === 'halv' ? ' half' : ''}"><span>${fmtKm(s)} km</span><b>${stopName(s)}</b></li>`).join('');
   stopEls = $$('#stops li');
-  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.35) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
+  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.6) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
   sightLabels.forEach((L, j) => setLabel(L, sights[j].kind === 'start' ? `${sight(sights[j])}` : `${sight(sights[j])}<small>${fmtKm(sights[j])} km</small>`));
   const notes = routeData.notes, pl = (nn) => (LANG === 'da' ? nn.place : nn.placeEn);
   $('#notes').innerHTML = notes.map((nn, j) => `<li data-j="${j}"><span>${fmtDec(nn.km)} km</span><span style="min-width:0;font-weight:400"><b>${pl(nn)}</b><em>${LANG === 'da' ? nn.da : nn.en}</em></span></li>`).join('');
@@ -1797,7 +1811,7 @@ async function main() {
   buildStartArch(); startRing = buildStartRing(); leadPuck = buildLead();
   pinLabel = addLabel(0, 40, 0, 'pin');
   buildNav(); buildProfiles(); useRace(RACE); onResize();
-  overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
+  heroPose(0); camPos.copy(wantPos); camTgt.copy(wantTgt); LASTW.copy(wantPos);
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
 }
@@ -1805,7 +1819,7 @@ async function main() {
 let shiftX = 0, shiftY = 0, appliedX = 1e9, appliedY = 1e9;
 function frameShift(ch) {      // centre the focus in the free space beside the overlay (right-hand cards; bottom cards on phones)
   const W = innerWidth, H = innerHeight;
-  if (ch.id === 'hero') { const k = RECT.kicker; return [0, Math.min(0, (64 + k.top) / 2 - H / 2) * (1 - ch.p)]; }
+  if (ch.id === 'hero') return W > 860 ? [W * (HERO.sx ?? .2), H * (HERO.sy || 0)] : [0, -H * (HERO.py ?? .16)];
   const r = RECT.card; if (!r) return [0, 0];
   if (r.bottom < 0 || r.top > H) return [0, 0];
   if (W > 860) return [Math.min(0, r.left / 2 - W / 2), 0];
@@ -1815,7 +1829,7 @@ let compassSet = 1e9; const needle = $('#compass svg');
 let last = performance.now(); const _off = new THREE.Vector3(), _sph = new THREE.Spherical(); let shadowSize = 0, heroFadeSet = '';
 const shadowAt = new THREE.Vector3(1e9, 0, 0), shadowFrom = new THREE.Vector3(1e9, 0, 0);
 // resolution follows the frame rate: drop the pixel ratio a step when the GPU struggles, raise it again when there is room
-const PR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2); let pr = PR_MAX, qFrames = 0, qTime = 0;
+const PR_MAX = Math.min(devicePixelRatio, 1.5); let pr = PR_MAX, qFrames = 0, qTime = 0;
 function adaptQuality(dt) {
   qFrames++; qTime += dt; if (qTime < 2) return;
   const fps = qFrames / qTime; qFrames = 0; qTime = 0;
@@ -1824,7 +1838,7 @@ function adaptQuality(dt) {
 }
 function loop(now) {
   updateProfiles();
-  requestAnimationFrame(loop);
+  if (GONE) return; requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advancePlay(dt);
   const ch = activeChapter(); readRects(ch);
@@ -1847,7 +1861,10 @@ function loop(now) {
   _sph.theta += userYaw; _sph.phi = clamp(_sph.phi + userPitch, 0.1, 1.42); const baseR = _sph.radius; _sph.radius = clamp(_sph.radius * userZoom, 80, Math.max(baseR, fitDist()) * 1.15);
   _off.setFromSpherical(_sph).add(wantTgt);
   const k = 1 - Math.exp(-dt * (ch.id === 'course' || dragging ? 6 : 2.4));
-  camPos.lerp(_off, k); camTgt.lerp(wantTgt, k);
+  const jump = Math.hypot(wantPos.x - LASTW.x, wantPos.z - LASTW.z); LASTW.copy(wantPos);
+  if (!FLY && jump > 1500) FLY = { p: camPos.clone(), t: camTgt.clone(), a: 0, top: Math.min(jump * 0.3, 14000) };
+  if (FLY) { FLY.a = Math.min(1, FLY.a + dt / 2.8); const e = smooth(FLY.a); camPos.lerpVectors(FLY.p, _off, e); camPos.y += Math.sin(Math.PI * e) * FLY.top; camTgt.lerpVectors(FLY.t, wantTgt, e); if (FLY.a >= 1) FLY = null; }
+  else { camPos.lerp(_off, k); camTgt.lerp(wantTgt, k); }
   camera.position.copy(camPos); camera.lookAt(camTgt);
   const kf = 1 - Math.exp(-dt * 5);
   shiftX += (fx - shiftX) * kf; shiftY += (fy - shiftY) * kf;

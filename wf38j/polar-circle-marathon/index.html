@@ -7,8 +7,8 @@
 <title>Polar Circle Marathon Course</title>
 <meta name="robots" content="noindex">
 <style>
-  @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/montserrat-latin.woff2) format('woff2'); }
   @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/inter-tight-latin.woff2) format('woff2'); }
+  @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/montserrat-latin.woff2) format('woff2'); }
   :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* A fixed 3D map of the Greenland ice sheet and the valley down to Kangerlussuaq behind scrolling story cards, in the Polar Circle
      Marathon look (polar-circle-marathon.com): aubergine #2E293F and ice blue #88CCE8 on white and #F6F6F6, wide uppercase headings
@@ -238,6 +238,24 @@
   }
   @media (prefers-reduced-motion: reduce) { #loading .ring { animation: none; } }
   .wm b, .wm small { color: #ffffff !important; }      /* the wordmark on its dark plate: it had the plate colour (21 Dec 2026) */
+
+  /* the title in the race's own look */
+  .hero-inner { gap: 14px; padding-bottom: 9vh; }
+  .hero-inner::before { background: linear-gradient(90deg, rgba(46,41,63,0.8) 0%, rgba(46,41,63,0.64) 26%, rgba(46,41,63,0.26) 46%, rgba(46,41,63,0) 62%), linear-gradient(0deg, rgba(46,41,63,0.40) 0%, rgba(46,41,63,0) 34%); }
+  .hero .kicker, .hero .big, .hero .pick { display: none !important; }
+  .hero h1, .hero .dist, .hero .sub { color: #fff !important; }
+  .hero .sub { max-width: 31rem; margin: 0; line-height: 1.5; }
+  .hero .facts { display: block !important; margin: 0; padding: 0; }
+  .hero .facts li, .hero .facts li:first-child { display: block !important; padding: 0 !important; background: none !important; box-shadow: none !important; color: #fff !important; font: 500 16px/1.5 var(--sans) !important; }
+  .hero .facts li:first-child { font-weight: 700 !important; }
+  .hero .go { align-self: flex-start; margin-top: 8px; pointer-events: auto; cursor: pointer; border: 0; border-radius: 0; padding: 15px 24px; font: 700 16px/1 var(--sans); color: #2e293f; background: #fff; }
+  .hero .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @media (max-width: 860px) { .hero-inner { padding-bottom: 8vh; gap: 11px; } .hero-inner::before { background: linear-gradient(0deg, rgba(46,41,63,0.86) 0%, rgba(46,41,63,0.74) 40%, rgba(46,41,63,0) 72%); } .hero .facts li, .hero .facts li:first-child { font-size: 15px !important; } }
+
+  .hero h1 { text-transform: uppercase; font-weight: 800 !important; font-size: clamp(2rem, 6vw, 5.6rem) !important; max-width: 9em; }
+  .hero .dist { align-self: flex-start; color: #2e293f !important; background: #8fd0ee; padding: .3em .9em .34em .6em; font-size: clamp(1.3rem, 2.6vw, 2.3rem); clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); }
+  .hero .pick { display: flex !important; }
+  .hero .go { clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); padding: 16px 30px; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -284,6 +302,7 @@
       <p class="sub" data-t="sub"></p>
       <p class="big" id="big"></p>
       <ul class="facts" id="facts"></ul>
+      <button type="button" class="go" id="go"></button>
     </div>
   </section>
 
@@ -322,7 +341,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
-<script src="/media/shared/pulse.js" defer></script>
+<script type="module" src="app.js?v=26dec"></script>
 </body>
 </html>

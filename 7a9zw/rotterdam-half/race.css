@@ -1,0 +1,13 @@
+@font-face { font-family: 'Inter Tight'; font-weight: 100 900; font-display: swap; src: url(./fonts/inter-tight-latin.woff2) format('woff2'); }
+/* Rotterdam Half: orange, white, plain sans */
+:root { --head: 'Inter Tight'; --body: 'Inter Tight'; --ink: #16191d; --dim: rgba(22,25,29,.8); --panel: rgba(255,255,255,.97); --line: rgba(22,25,29,.18); --acc: #f04f24; --onacc: #ffffff; --scrim: 22,25,29; --r: 3px; }
+h1, .dist, .beat h2, .mark { font-weight: 700; letter-spacing: -.02em; } #hero, #beats, .mark, .time { --ink: #ffffff; --dim: rgba(255,255,255,.9); --line: rgba(255,255,255,.3); color: #ffffff; } .tag { color: #16191d; }
+h1 { font-size: clamp(2.9rem, min(7vw, 12vh), 6.8rem); line-height: 0.98; } #hero .dist { color: #ffffff; font-size: clamp(1.7rem, 2.8vw, 2.6rem); display: table; } #go { background: #f04f24; color: #ffffff; font-weight: 700; }
+.mark { font-size: 13px; line-height: 1.32; } .in .mark, .explore .mark { max-width: 340px; } .explore .mark { color: #16191d; } .beat .km { color: #ffffff; font-size: clamp(2.4rem, 4vw, 3.9rem); } .beat h2 { font-size: clamp(1.6rem, 2.5vw, 2.5rem); line-height: 1.05; } #stops em, .read { font-weight: 700; letter-spacing: -.02em; } #stops em { font-size: 14px; color: #16191d; } #stops .now em { color: inherit; } .read { font-size: 22px; } .read span { color: inherit; }
+#hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }
+.explore .time { background: rgba(22,25,29,.96); padding-top: 12px; } .lbl.place span { color: #16191d; font-weight: 600; text-shadow: 0 0 3px #fff, 0 0 7px #fff, 0 0 12px rgba(255,255,255,.9); } #loading { background: #16191d; } #loading p { color: #ffffff; } #foot { background: #16191d; color: rgba(255,255,255,.9); } .lbl.km span { background: #16191d; color: #fff; }
+@media (max-width: 860px) { h1 { font-size: 12.4vw; } .beat h2 { font-size: 1.5rem; } .mark { font-size: 10px; } .read { font-size: 17px; } #side { background: #fff; } #stopsBtn { color: #16191d; } }
+
+
+/* the title page in the composition of the race's own site (seen 25 Dec 2026) */
+#hero { display: flex; flex-direction: column; align-items: flex-start; } #hero h1 { font-weight: 700; letter-spacing: -.045em; line-height: .9; font-size: clamp(3.4rem, min(7.6vw, 15vh), 7.6rem); } #line { order: -1; display: flex; gap: 26px; align-items: baseline; border-bottom: 1px solid rgba(255,255,255,.75); width: min(430px, 100%); padding-bottom: 12px; margin-bottom: 22px; } #day, #hero .dist { margin: 0; font: 500 1.05rem/1.2 var(--head), sans-serif; letter-spacing: 0; } #hero .dist { margin-left: auto; } #facts { display: none; }  

@@ -7,8 +7,10 @@
 <title>Bornholm Rundt på Cykel 103 km</title>
 <meta name="robots" content="noindex">
 <style>
-  @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/fraunces-latin.woff2) format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url(../../media/fonts/barlow-condensed-600-latin.woff2) format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url(../../media/fonts/barlow-condensed-700-latin.woff2) format('woff2'); }
   @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/inter-tight-latin.woff2) format('woff2'); }
+  @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../../media/fonts/fraunces-latin.woff2) format('woff2'); }
   :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   /* A fixed 3D map of Bornholm behind scrolling story cards, in the Bornholm Rundt på Cykel look (cykelbornholmrundt.dk): the green
      header #5C795E, deep green, Bornholm red; Noto Serif headings; square buttons. Concept sketch. */
@@ -226,6 +228,22 @@
   }
   @media (prefers-reduced-motion: reduce) { #loading .ring { animation: none; } }
   .wm b, .wm small { color: #ffffff !important; }      /* the wordmark on its dark plate: it had the plate colour (21 Dec 2026) */
+
+  /* the title in the race's own look */
+  .hero-inner { gap: 14px; padding-bottom: 9vh; }
+  .hero-inner::before { background: linear-gradient(90deg, rgba(27,48,33,0.86) 0%, rgba(27,48,33,0.69) 26%, rgba(27,48,33,0.28) 46%, rgba(27,48,33,0) 62%), linear-gradient(0deg, rgba(27,48,33,0.43) 0%, rgba(27,48,33,0) 34%); }
+  .hero .kicker, .hero .big, .hero .pick { display: none !important; }
+  .hero h1, .hero .dist, .hero .sub { color: #fff !important; }
+  .hero .sub { max-width: 31rem; margin: 0; line-height: 1.5; }
+  .hero .facts { display: block !important; margin: 0; padding: 0; }
+  .hero .facts li, .hero .facts li:first-child { display: block !important; padding: 0 !important; background: none !important; box-shadow: none !important; color: #fff !important; font: 500 16px/1.5 var(--sans) !important; }
+  .hero .facts li:first-child { font-weight: 700 !important; }
+  .hero .go { align-self: flex-start; margin-top: 8px; pointer-events: auto; cursor: pointer; border: 0; border-radius: 0; padding: 15px 24px; font: 700 16px/1 var(--sans); color: #fff; background: #c8102e; }
+  .hero .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @media (max-width: 860px) { .hero-inner { padding-bottom: 8vh; gap: 11px; } .hero-inner::before { background: linear-gradient(0deg, rgba(27,48,33,0.92) 0%, rgba(27,48,33,0.79) 40%, rgba(27,48,33,0) 72%); } .hero .facts li, .hero .facts li:first-child { font-size: 15px !important; } }
+
+  .hero h1 { font-size: clamp(2.6rem, 6.8vw, 6.2rem) !important; line-height: 1 !important; max-width: 7.4em; font-weight: 700 !important; }
+  .hero .dist { font-weight: 400; }
 </style>
 </head>
 <body>
@@ -270,6 +288,7 @@
       <p class="sub" data-t="sub"></p>
       <p class="big" id="big"></p>
       <ul class="facts" id="facts"></ul>
+      <button type="button" class="go" id="go"></button>
     </div>
   </section>
 
@@ -308,7 +327,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
-<script src="/media/shared/pulse.js" defer></script>
+<script type="module" src="app.js?v=26dec"></script>
 </body>
 </html>

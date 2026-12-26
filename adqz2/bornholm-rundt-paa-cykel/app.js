@@ -24,13 +24,13 @@ const KM_EVERY = 10;          // a km post every … km
 const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').value);
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims.
-const FOCUS = { svaneke: { g: 'svaneke', r: 60, ty: 18, R: 300, Y: 150 }, gudhjem: { g: 'climb_gudhjem', r: 380, ty: 30, R: 1100, Y: 560 },
-  hammershus: { g: 'hammershus', r: 200, ty: 22, R: 760, Y: 380 } };   // highlight -> its model, and how far to circle (m)
+const FOCUS = { svaneke: { g: 'svaneke', r: 60, ty: 16, R: 95, Y: 38, x: 13585, z: 108 }, gudhjem: { g: 'climb_gudhjem', r: 380, ty: 30, R: 1100, Y: 560 },
+  hammershus: { g: 'hammershus', r: 200, ty: 18, R: 340, Y: 125, x: -10490, z: -14480 } };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
 let DW = [], DW_W = 0, DW_M = 1;
 function setupDwells() {
-  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.cx ?? sg.x, z: sg.cz ?? sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
+  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: FOCUS[sg.key].x ?? sg.cx ?? sg.x, z: FOCUS[sg.key].z ?? sg.cz ?? sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
     follow(o.d); o.tIn = wantTgt.clone(); const pIn = wantPos.clone();
@@ -117,7 +117,7 @@ const PAL = {   // Bornholm Rundt: deep green (ribbon), Bornholm red (km poles, 
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));   // adapted to the frame rate later
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // adapted to the frame rate later
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -170,7 +170,7 @@ function buildSky() {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uTop: { value: C(PAL.skyTop) }, uHor: { value: C(PAL.skyHorizon) } },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*.99999; }`,
     fragmentShader: `uniform vec3 uTop, uHor; varying vec3 vDir;
       void main(){ float h = clamp(vDir.y, 0.0, 1.0); vec3 c = mix(uHor, uTop, pow(smoothstep(0.0, 0.6, h), 0.8)); gl_FragColor = vec4(c, 1.0); ${OUTPUT} }`,
   });
@@ -246,7 +246,7 @@ function buildGround(city) {
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; GROUND.add(m); return m; };
   scene.add(GROUND);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900000, 900000).rotateX(-Math.PI / 2), lambert(PAL.land, 0, true));   // inland: land to the horizon
-  sea.position.y = -0.6; GROUND.add(sea);
+  sea.position.y = -0.6; sea.renderOrder = -10; sea.material.depthWrite = false; GROUND.add(sea);
   if (city.fields) add(fieldsGeometry(city.fields, u, 0.04), withFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
   add(polyGeometry(city.beach, u, 0.08), lambert(PAL.beach, -2));
   add(polyGeometry(city.green, u, 0.1), lambert(PAL.green, -2));
@@ -466,43 +466,48 @@ const geoOfP = (p) => { const g = new THREE.BufferGeometry(); g.setAttribute('po
 
 /* Svaneke vandtårn (Jørn Utzon, 1952): the water tower on the hill above Svaneke, a slender concrete shaft that widens
    upwards into the tank, vertical ribs and slits, pale grey. About 30 m. */
-function buildVandtaarn(flat) {
-  const ring = ringOf(flat), c = centroid(ring), [ux, uz] = obbAxis(ring), ry = -Math.atan2(uz, ux), H = 31;
-  const conc = LM_MAT({ map: canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#d6d3cc'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 6; x < w; x += 12) g.fillRect(x, h * 0.05, 3, h * 0.9); }) });
-  const shaft = new THREE.CylinderGeometry(6.2 / Math.SQRT2 * 1.4, 3.2 / Math.SQRT2 * 1.4, H, 4, 1).rotateY(Math.PI / 4 + ry).translate(c[0], H / 2, c[1]);
-  lm(shaft, conc).castShadow = true;
-  lm(new THREE.BoxGeometry(9.6, 1.2, 9.6).rotateY(ry).translate(c[0], H + 0.6, c[1]), LM_MAT({ color: C('#c9c5bd') }));
+function buildVandtaarn(flat) {      // Utzon's water tower: three concrete legs leaning together like an old sea mark, the tank as a pyramid between them, a mast on top
+  const c = centroid(ringOf(flat)), H = 29, B = 8.2, conc = LM_MAT({ color: C('#dcd8cf'), side: THREE.DoubleSide }), line = LM_MAT({ color: C('#aaa59b') }), dark = LM_MAT({ color: C('#4a4844') });
+  const ry = .5, at = (i, y) => { const a = ry + i * Math.PI * 2 / 3, r = B * (1 - y / (H + 1.5)); return [c[0] + Math.cos(a) * r, y, c[1] + Math.sin(a) * r]; };
+  const legs = []; for (let i = 0; i < 3; i++) for (let k = 0; k < 14; k++) { const p = at(i, k * H / 14), q = at(i, (k + 1) * H / 14), a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), g = new THREE.BoxGeometry(1.5, 1.5, a.distanceTo(b) + .1); g.lookAt(b.clone().sub(a).normalize()); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); legs.push(g.toNonIndexed()); }
+  lm(mergeGeo(legs), conc).castShadow = true;
+  const tank = [], ribs = [], y0 = 12.5, y1 = H - .5, mid = [c[0], y0 - 1.6, c[1]]; for (let i = 0; i < 3; i++) { const a = at(i, y0), b = at(i + 1, y0), d = at(i + 1, y1), e = at(i, y1); tank.push(...a, ...b, ...d, ...a, ...d, ...e, ...a, ...mid, ...b);
+    for (let k = 0; k < 8; k++) { const y = y0 + k * 1.9, p = at(i, y), q = at(i + 1, y); boxAt(ribs, (p[0] + q[0]) / 2, y, (p[2] + q[2]) / 2, Math.hypot(q[0] - p[0], q[2] - p[2]), .28, .3, -Math.atan2(q[2] - p[2], q[0] - p[0])); } }
+  lm(geoOfP(tank), conc); lm(mergeGeo(ribs), line);
+  const m = []; boxAt(m, c[0], y0 / 2 - 1, c[1], 1.7, y0 - 1, 1.7, ry); boxAt(m, c[0], H + 2.6, c[1], .35, 6, .35, 0); lm(mergeGeo(m), dark);
 }
 /* Hammershus: the largest castle ruin in northern Europe, on the cliff top at the north-west of the island, about 74 m
    over the sea. Grey granite curtain walls broken to different heights along the outline, the square Mantel tower rising
    inside, the gate tower on the approach. */
 function buildHammershus(H, mantel) {
   const rings = H.rings || [];
-  const stone = LM_MAT({ map: canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#a7a196'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 5) for (let x = (y / 5) % 2 * 4; x < w; x += 8) { g.fillStyle = `rgba(${hash(x * 3 + y) < .5 ? '0,0,0' : '255,255,255'},.08)`; g.fillRect(x, y, 7, 4); } }) });
-  const BASE = 20;          // the castle sits high on its rock: walls start above the flat ground of the sketch
-  const lists = rings.map((f) => [f, true]).concat((H.walls || []).map((f) => [f, false]));
+  const stone = LM_MAT({ color: C('#b3a18c') }), cap = LM_MAT({ color: C('#94816c') }), dark = LM_MAT({ color: C('#3a322b') });
+  const all = H.castle ? ringOf(H.castle) : rings.flatMap((f) => ringOf(f)), c = centroid(all), BASE = 20;       // the castle stands on its cliff, high above the flat ground of the sketch
+  const far = (t) => { let m = 0; for (const p of all) { const d = Math.hypot(p[0] - c[0], p[1] - c[1]), a = Math.atan2(p[1] - c[1], p[0] - c[0]), q = Math.atan2(Math.sin(a - t), Math.cos(a - t)); m = Math.max(m, d * Math.max(0, Math.cos(q)) ); } return m; };
+  const walls = [], tops = [], lists = rings.map((f) => [f, true]).concat((H.walls || []).map((f) => [f, false]));
   for (const [flat, closed] of lists) {
-    const r = ringOf(flat), pos = [];
+    const r = ringOf(flat);
     for (let i = 0; i < (closed ? r.length : r.length - 1); i++) {
-      const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5));
-      for (let k = 0; k < n; k++) {
-        const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
-        const hp = 6 + 7 * hash(Math.round(p[0] * 7 + p[1] * 13)), hq = 6 + 7 * hash(Math.round(q[0] * 7 + q[1] * 13));       // broken wall tops
-        pos.push(p[0], 0, p[1], q[0], 0, q[1], q[0], BASE + hq, q[1], p[0], 0, p[1], q[0], BASE + hq, q[1], p[0], BASE + hp, p[1]);
-      }
+      const a = r[i], b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 4)), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, s = hash(Math.round(x * 5 + z * 11)), h = 5.5 + 3.2 * Math.sin(x * .09 + z * .07) + 2.4 * s;     // broken wall tops, 2 m thick
+        boxAt(walls, x, BASE + h / 2 - 1, z, L / n + .5, h + 2, 2.2, ry); if (s > .45) boxAt(tops, x, BASE + h + .5, z, (L / n) * .55, 1.2, 2, ry); }
     }
-    const g = geoOfP(pos); const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push((pos[i] + pos[i + 2]) / 8, pos[i + 1] / 8); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    const m = lm(g, stone); m.material.side = THREE.DoubleSide;
   }
-  // the rock under the castle: a green mound so the ruin stands on its hill
-  const all = H.castle ? ringOf(H.castle) : rings.flatMap((f) => ringOf(f)), c = centroid(all), rad = Math.max(...all.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])));
-  const hill = new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2); hill.scale(rad * 1.1, BASE + 1, rad * 1.1); hill.translate(c[0], 0, c[1]);
-  lm(hill, LM_MAT({ color: C('#8fae6c') }));
-  const mt = mantel ? centroid(ringOf(mantel)) : c;
-  lm(new THREE.BoxGeometry(12, 22, 12).translate(mt[0], BASE + 11, mt[1]), stone).castShadow = true;           // the Mantel tower
-  lm(new THREE.BoxGeometry(10, 4, 10).translate(mt[0] + 2, BASE + 24, mt[1] + 1), stone);
+  lm(mergeGeo(walls), stone); if (tops.length) lm(mergeGeo(tops), cap);
+  // the cliff: a grass top with an uneven edge, and rock faces falling away in steps
+  const N = 72, R = [], rock = [], grass = [], col = [], g1 = C('#8d8a84'), g2 = C('#6f6b66'), g3 = C('#a39f97');
+  for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, f = far(t) + 13 + 5 * Math.sin(i * 1.9) * hash(i * 7) + 4 * hash(i * 13); R.push([t, f]); }
+  const at = (i, k) => { const [t, f] = R[i % N], o = [0, 3, 9, 17][k] + (k ? 3 * hash(i % N * 17 + k * 5) : 0), y = [BASE, BASE - 6 - 3 * hash(i % N + 3), BASE * .42 + 2 * hash(i % N * 3), -1][k]; return [c[0] + Math.cos(t) * (f + o), y, c[1] + Math.sin(t) * (f + o)]; };
+  for (let i = 0; i < N; i++) {
+    grass.push(c[0], BASE, c[1], ...at(i + 1, 0), ...at(i, 0));
+    for (let k = 0; k < 3; k++) { const a = at(i, k), b = at(i + 1, k), d = at(i, k + 1), e = at(i + 1, k + 1), q = [g1, g2, g3][Math.floor(hash(i * 3 + k * 31) * 3)]; rock.push(...a, ...b, ...e, ...a, ...e, ...d); for (let j = 0; j < 6; j++) col.push(q.r, q.g, q.b); }
+  }
+  const gg = geoOfP(grass); lm(gg, LM_MAT({ color: C('#8fae5c'), side: THREE.DoubleSide }));
+  const rg = geoOfP(rock); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); lm(rg, LM_MAT({ vertexColors: true, side: THREE.DoubleSide, flatShading: true }));
+  const mt = mantel ? centroid(ringOf(mantel)) : c, tw = [], op = [];       // the Mantel tower, broken open at the top
+  boxAt(tw, mt[0], BASE + 10, mt[1], 14, 21, 14, .46); boxAt(tw, mt[0] - 3, BASE + 23, mt[1] - 2, 7, 6, 12, .46); boxAt(tw, mt[0] + 4.5, BASE + 21.5, mt[1] + 2, 4, 3, 10, .46);
+  for (const a of [.46, .46 + Math.PI / 2, .46 + Math.PI, .46 - Math.PI / 2]) for (const [y, v] of [[7, -3], [7, 3], [14, 0]]) boxAt(op, mt[0] + Math.cos(a) * 7 - Math.sin(-a) * v, BASE + y, mt[1] - Math.sin(a) * 7 + Math.cos(-a) * v, .5, 2.6, 1.3, a);
+  lm(mergeGeo(tw), stone); lm(mergeGeo(op), dark);
 }
 
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
@@ -957,6 +962,12 @@ function activeChapter() {
   for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return { id: s.dataset.ch, p: clamp((mid - r.top) / r.height, 0, 1), el: s }; }
   return sections[0].getBoundingClientRect().top > mid ? { id: 'hero', p: 0 } : { id: 'explore', p: 1 };
 }
+/* a closed or long hidden page gives its memory back at once; coming back loads it again */
+let GONE = false;
+function release() { if (GONE) return; GONE = true; try { scene.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.width = renderer.domElement.height = 1; } catch { /* never mind */ } }
+addEventListener('pagehide', release); addEventListener('pageshow', (e) => { if (e.persisted && GONE) location.reload(); });
+{ let nap = 0; document.addEventListener('visibilitychange', () => { clearTimeout(nap); if (document.hidden) nap = setTimeout(() => { if (document.hidden) release(); }, 3e5); else if (GONE) location.reload(); }); }
+document.addEventListener('webglcontextlost', (e) => { if (GONE) return; e.preventDefault(); const again = () => { if (document.hidden) return; let t = 0; try { t = +sessionStorage.getItem('rv-lost') || 0; sessionStorage.setItem('rv-lost', Date.now()); } catch { return; } if (Date.now() - t > 1e4) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }, true);
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
 let HERO_C = null;
@@ -973,6 +984,13 @@ function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
   wantTgt.set(CENTER[0], 0, CENTER[1]);
   wantPos.set(CENTER[0] - Math.sin(az) * D, D * 0.72, CENTER[1] + Math.cos(az) * D);
+}
+/* the title: close to one landmark, drifting a little; the way to the start is one timed flight, up and over, whatever the distance */
+const HERO = {'key': 'hammershus', 'x': -10490, 'z': -14480, 'az': 22, 'el': 12, 'dist': 300, 'dy': 24, 'sx': 0.21}; window.__HERO = HERO;
+let FLY = null; const LASTW = new THREE.Vector3();
+function heroPose(now) {
+  const o = DW.find((q) => q.key === HERO.key) || { x: 0, z: 0, ty: 0 }, x = HERO.x ?? o.x, z = HERO.z ?? o.z, a = (HERO.az + Math.sin(now * 0.00012) * 3) * Math.PI / 180, e = HERO.el * Math.PI / 180, W = innerWidth / innerHeight, D = HERO.dist * (W < 1 ? HERO.phone || 1.5 : 1), y = liftAt(x, z) + (HERO.dy ?? o.ty);
+  wantTgt.set(x, y, z); wantPos.set(x + Math.sin(a) * Math.cos(e) * D, y + Math.sin(e) * D, z - Math.cos(a) * Math.cos(e) * D);
 }
 let CAMH = null;            // the camera's heading along the course, unwrapped and smoothed over ~±400 m
 function buildCamHeading() {
@@ -1034,7 +1052,7 @@ function chapterState(ch, now) {
   const sights = routeData.lm, notes = routeData.notes;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, focusDepot = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': heroView(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': heroPose(now); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -1184,13 +1202,14 @@ function applyLang() {
   $$('.race button').forEach((b) => { b.textContent = TEXT[LANG].race[b.dataset.race]; });
   $('#courseP').textContent = T(RACE === 'm' ? 'course.m' : 'course.h2');
   const bw = TEXT[LANG].big; $('#big').innerHTML = `${bw[0]}<br><span>${bw[1]}</span>`;
+  $('#go').textContent = LANG === 'en' ? 'Ride the route' : 'Kør ruten'; $('#go').onclick = () => navBtns.find((b) => b[0] === 'course')[1].click();
   $('#facts').innerHTML = TEXT[LANG].facts.map((f) => `<li>${f}</li>`).join('');
   for (const [id, b] of navBtns) b.firstChild.textContent = TEXT[LANG].nav[id];
   if (!routeData) return;
   const sights = routeData.lm;
   $('#stops').innerHTML = sights.map((s, j) => `<li data-j="${j}" class="${s.same ? 'again' : ''}${s.key === 'halv' ? ' half' : ''}"><span>${fmtKm(s)} km</span><b>${stopName(s)}</b></li>`).join('');
   stopEls = $$('#stops li');
-  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.35) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
+  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.6) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
   sightLabels.forEach((L, j) => setLabel(L, sights[j].kind === 'start' ? `${sight(sights[j])}` : sights[j].kind === 'climb' ? `<i class="flag">4</i>${sight(sights[j])}<small>${fmtKm(sights[j])} km, ${fmtDec(sights[j].avg)} %</small>` : `${sight(sights[j])}<small>${fmtKm(sights[j])} km</small>`));
   drawProfiles();
   const notes = routeData.notes, pl = (nn) => (LANG === 'da' ? nn.place : nn.placeEn);
@@ -1250,12 +1269,12 @@ function buildClimbs() {    // each categorised climb: a wall along the course w
       const p0 = R.at(da, o), x0 = p0.x, z0 = p0.z, p1 = R.at(db, o2), x1 = p1.x, z1 = p1.z, c = grad(pc), lo = 2.2;
       pos.push(x0, lo, z0, x1, lo, z1, x1, hb, z1, x0, lo, z0, x1, hb, z1, x0, ha, z0);
       for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
-      boxAt(top, (x0 + x1) / 2, (ha + hb) / 2 + 1.2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) + 0.6, 2.4, 2.4, -Math.atan2(z1 - z0, x1 - x0));
+      { const w = CLIMB_X; pos.push(x0, ha - .4, z0, x1, hb - .4, z1, x1, hb + w, z1, x0, ha - .4, z0, x1, hb + w, z1, x0, ha + w, z0); for (let k = 0; k < 6; k++) col.push(.02, .02, .02); }     // the black edge follows the slope
     }
     if (wallOn) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
       const wall = lm(g, LM_MAT({ vertexColors: true, transparent: true, opacity: 0.88, emissive: C('#3a3000'), emissiveIntensity: 0.25 })); wall.castShadow = false;
-      lm(mergeGeo(top), LM_MAT({ color: C('#141414') }));
+
     }
     // the summit flag: a black pole and a red slanted flag with a white 4, as on the official map, plus a line across the road
     const t = R.at(d1, {}), [hx, hz] = R.heading(d1, 40), fx = t.x + hz * 26, fz = t.z - hx * 26, H = wallOn ? (cl.h1 - cl.h0) * CLIMB_X + 60 : 70;
@@ -1360,7 +1379,7 @@ async function main() {
   buildStartArch(); startRing = buildStartRing(); leadPuck = buildLead();
   pinLabel = addLabel(0, 40, 0, 'pin');
   buildNav(); useRace(RACE); onResize();
-  overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
+  heroPose(0); camPos.copy(wantPos); camTgt.copy(wantTgt); LASTW.copy(wantPos);
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
 }
@@ -1368,7 +1387,7 @@ async function main() {
 let shiftX = 0, shiftY = 0, appliedX = 1e9, appliedY = 1e9;
 function frameShift(ch) {      // centre the focus in the free space beside the overlay (right-hand cards; bottom cards on phones)
   const W = innerWidth, H = innerHeight;
-  if (ch.id === 'hero') { const k = RECT.kicker; return [0, Math.min(0, (64 + k.top) / 2 - H / 2) * (1 - ch.p)]; }
+  if (ch.id === 'hero') return W > 860 ? [W * (HERO.sx ?? .2), H * (HERO.sy || 0)] : [0, -H * (HERO.py ?? .16)];
   const r = RECT.card; if (!r) return [0, 0];
   if (r.bottom < 0 || r.top > H) return [0, 0];
   if (W > 860) return [Math.min(0, r.left / 2 - W / 2), 0];
@@ -1378,7 +1397,7 @@ let compassSet = 1e9; const needle = $('#compass svg');
 let last = performance.now(); const _off = new THREE.Vector3(), _sph = new THREE.Spherical(); let shadowSize = 0, heroFadeSet = '';
 const shadowAt = new THREE.Vector3(1e9, 0, 0), shadowFrom = new THREE.Vector3(1e9, 0, 0);
 // resolution follows the frame rate: drop the pixel ratio a step when the GPU struggles, raise it again when there is room
-const PR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2); let pr = PR_MAX, qFrames = 0, qTime = 0;
+const PR_MAX = Math.min(devicePixelRatio, 1.5); let pr = PR_MAX, qFrames = 0, qTime = 0;
 function adaptQuality(dt) {
   qFrames++; qTime += dt; if (qTime < 2) return;
   const fps = qFrames / qTime; qFrames = 0; qTime = 0;
@@ -1386,7 +1405,7 @@ function adaptQuality(dt) {
   if (np !== pr) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); }
 }
 function loop(now) {
-  requestAnimationFrame(loop);
+  if (GONE) return; requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advancePlay(dt);
   const ch = activeChapter(); readRects(ch);
@@ -1409,7 +1428,10 @@ function loop(now) {
   _sph.theta += userYaw; _sph.phi = clamp(_sph.phi + userPitch, 0.1, 1.42); const baseR = _sph.radius; _sph.radius = clamp(_sph.radius * userZoom, 80, Math.max(baseR, fitDist()) * 1.15);
   _off.setFromSpherical(_sph).add(wantTgt);
   const k = 1 - Math.exp(-dt * (ch.id === 'course' || dragging ? 4.5 : 2.4));
-  camPos.lerp(_off, k); camTgt.lerp(wantTgt, k);
+  const jump = Math.hypot(wantPos.x - LASTW.x, wantPos.z - LASTW.z); LASTW.copy(wantPos);
+  if (!FLY && jump > 1500) FLY = { p: camPos.clone(), t: camTgt.clone(), a: 0, top: Math.min(jump * 0.3, 14000) };
+  if (FLY) { FLY.a = Math.min(1, FLY.a + dt / 2.8); const e = smooth(FLY.a); camPos.lerpVectors(FLY.p, _off, e); camPos.y += Math.sin(Math.PI * e) * FLY.top; camTgt.lerpVectors(FLY.t, wantTgt, e); if (FLY.a >= 1) FLY = null; }
+  else { camPos.lerp(_off, k); camTgt.lerp(wantTgt, k); }
   camera.position.copy(camPos); camera.lookAt(camTgt);
   const kf = 1 - Math.exp(-dt * 5);
   shiftX += (fx - shiftX) * kf; shiftY += (fy - shiftY) * kf;

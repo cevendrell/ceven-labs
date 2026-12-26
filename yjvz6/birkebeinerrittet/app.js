@@ -25,15 +25,15 @@ const sliderKm = () => Math.min(MARATHON, +document.getElementById('kmSlider').v
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 // highlights with a 3D model get a short pause: the course stops, the camera circles the place, everything around it dims
 const FOCUS = {
-  bringbu: { g: 'bringbu', r: 120, ty: 6, R: 380, Y: 200 },
-  top: { g: 'top', r: 120, ty: 14, R: 420, Y: 210 },
-  hakons: { g: 'hakons', also: ['jumps'], r: 380, ty: 40, R: 900, Y: 430 },
+  bringbu: { g: 'bringbu', r: 120, ty: 6, R: 230, Y: 110 },
+  top: { g: 'top', r: 120, ty: 14, R: 230, Y: 110 },
+  hakons: { g: 'hakons', also: ['jumps'], r: 380, ty: 34, R: 520, Y: 330, x: -23330, z: 3420 },
 };   // highlight -> its model, and how far to circle (m)
 const DWELL = 0.035;         // share of the Ruten chapter each pause takes
 const DWELL_SECONDS = 5;  // how long autoplay lingers at 1×
 let DW = [], DW_W = 0, DW_M = 1;
 function setupDwells() {
-  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: sg.x, z: sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
+  DW = routeData.lm.map((sg, j) => ({ sg, j })).filter((o) => FOCUS[o.sg.key]).map(({ sg, j }) => ({ j, key: sg.key, x: FOCUS[sg.key].x ?? sg.cx ?? sg.x, z: FOCUS[sg.key].z ?? sg.cz ?? sg.z, r: FOCUS[sg.key].r, g: FOCUS[sg.key].g, ty: FOCUS[sg.key].ty, fR: FOCUS[sg.key].R, fY: FOCUS[sg.key].Y, keep: [FOCUS[sg.key].g, ...(FOCUS[sg.key].also || [])].join('+'), d: R.kmToD(sg.km), mv: invSmooth(sg.km / MARATHON) })).sort((a, b) => a.d - b.d);
   DW_W = DWELL / (0.97 - HOLD); DW_M = 1 - DW.length * DW_W;
   for (const o of DW) {         // the pause starts exactly from the runners' camera and turns, one way only, towards where the route goes next
     follow(o.d); o.tIn = wantTgt.clone(); const pIn = wantPos.clone();
@@ -122,7 +122,7 @@ const PAL = {   // Birkebeinerrittet: their blue #64CEF6 deepened to #1E9BD7 for
 
 /* ── renderer ─────────────────────────────────────────────────────────── */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));   // adapted to the frame rate later
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // adapted to the frame rate later
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;   // a 36 km landscape: model shadows are too small to see, and the terrain showed shadow acne
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -394,7 +394,7 @@ function buildSky() {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { uTop: { value: C(PAL.skyTop) }, uHor: { value: C(PAL.skyHorizon) }, uFog: { value: C(PAL.fog) }, uMid: { value: C('#bcd6ea') } },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w*.99999; }`,
     fragmentShader: `uniform vec3 uTop, uHor, uFog, uMid; varying vec3 vDir;
       void main(){ float h = clamp(vDir.y, 0.0, 1.0);
         vec3 c = mix(uFog, uHor, smoothstep(0.0, 0.035, h)); c = mix(c, uMid, smoothstep(0.04, 0.16, h)); c = mix(c, uTop, pow(smoothstep(0.12, 0.75, h), 0.9));
@@ -761,36 +761,36 @@ function buildHakons(flat) {
 function buildJumps(flat) {
   const ring = ringOf(flat), c = centroid(ring);
   let hi = ring[0], lo = ring[0]; for (const p of ring) { if (gnd(p[0], p[1]) > gnd(hi[0], hi[1])) hi = p; if (gnd(p[0], p[1]) < gnd(lo[0], lo[1])) lo = p; }
-  const dx = lo[0] - hi[0], dz = lo[1] - hi[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, vx = -uz, vz = ux;   // u: downhill
-  const steel = LM_MAT({ color: C('#f1f3f4') }), frame = LM_MAT({ color: C('#9aa3ab') }), mat = LM_MAT({ color: C('#6cc04a') }), white = LM_MAT({ color: C('#f4f4f2') });
+  const dx = lo[0] - hi[0], dz = lo[1] - hi[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, vx = -uz, vz = ux, ry = -Math.atan2(uz, ux);   // u: downhill
+  const steel = LM_MAT({ color: C('#eef1f2') }), ice = LM_MAT({ color: C('#bfe3f4') }), frame = LM_MAT({ color: C('#8d979f') }), dark = LM_MAT({ color: C('#26323c') }), mat = LM_MAT({ color: C('#5fae4a') }), white = LM_MAT({ color: C('#f4f4f2') }), wood = LM_MAT({ color: C('#b5834f') });
   for (const [off, inrun, land] of [[-22, 110, 150], [24, 85, 115]]) {
-    const ox = c[0] + vx * off - ux * L * 0.15, oz = c[1] + vz * off - uz * L * 0.15;        // the take-off, a little above the middle
-    const P = (u) => [ox + ux * u, oz + uz * u];
-    // the inrun: from the start gate high above the slope down to the take-off table
-    const seg = [];
-    for (let k = 0; k < 12; k++) {
-      const u0 = -inrun * (1 - k / 12), u1 = -inrun * (1 - (k + 1) / 12), [x0, z0] = P(u0), [x1, z1] = P(u1);
-      const top = gnd(...P(-inrun)) + 52, drop = Math.max(40, top - gnd(...P(0)) - 6), h0 = top - (k / 12) * drop, h1 = top - ((k + 1) / 12) * drop;   // ~25-35 degrees down to the table
-      const y0 = Math.max(h0, gnd(x0, z0) + 4), y1 = Math.max(h1, gnd(x1, z1) + 4);
-      const g = new THREE.BoxGeometry(Math.hypot(x1 - x0, z1 - z0) + 0.4, 3.2, 9).rotateZ(Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0))).rotateY(-Math.atan2(uz, ux)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      seg.push(g);
-      if (k % 2 === 0) { const gy = gnd(x0, z0); seg.push(new THREE.BoxGeometry(2.4, y0 - gy, 2.4).translate(x0, gy + (y0 - gy) / 2, z0)); }
+    const ox = c[0] + vx * off - ux * L * 0.15, oz = c[1] + vz * off - uz * L * 0.15, P = (u, v = 0) => [ox + ux * u + vx * v, oz + uz * u + vz * v];
+    const y1 = gnd(...P(0)) + 5, y0 = gnd(...P(-inrun)) + 30, N = 26, Y = (t) => y1 + (y0 - y1) * Math.pow(1 - t, 1.32);     // steep at the gate, almost flat at the take-off
+    const seg = [], track = [], legs = [], beam = (list, a, b, w) => { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.BoxGeometry(w, w, d.length()); g.lookAt(d.clone().normalize()); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); list.push(g); };
+    const put = (list, u, y, v, l, h, w, s) => { const [x, z] = P(u, v); list.push(new THREE.BoxGeometry(l, h, w).rotateZ(s).rotateY(ry).translate(x, y, z)); };
+    for (let k = 0; k < N; k++) {
+      const t0 = k / N, t1 = (k + 1) / N, ya = Y(t0), yb = Y(t1), du = inrun / N, l = Math.hypot(du, yb - ya) + .5, s = Math.atan2(yb - ya, du), u = -inrun + (t0 + t1) / 2 * inrun, y = (ya + yb) / 2;
+      put(seg, u, y, 0, l, 1.5, 8.4, s); put(seg, u, y + 1.4, -4.1, l, 2.4, .5, s); put(seg, u, y + 1.4, 4.1, l, 2.4, .5, s); put(track, u, y + .86, 0, l, .3, 3.2, s);
     }
-    lmAt(mg(seg), steel);
-    const [sx, sz] = P(-inrun); lmAt(new THREE.BoxGeometry(9, 12, 9).rotateY(-Math.atan2(uz, ux)).translate(sx, gnd(sx, sz) + 56, sz), frame);
-    // the landing hill: a draped strip in green matting with white lines every 10 m
-    const strip = [], lines = [];
-    for (let k = 0; k < 30; k++) {
-      const u0 = land * k / 30, u1 = land * (k + 1) / 30, w = 18 + 14 * Math.min(1, k / 10);
-      const q = [[...P(u0), -w], [...P(u0), w], [...P(u1), w], [...P(u1), -w]].map(([x, z, o2]) => [x + vx * o2, z + vz * o2]);
-      const v = q.map(([x, z]) => [x, gnd(x, z) + 0.6, z]);
+    for (let k = 0; k <= 9; k++) {      // pairs of legs with a cross between them
+      const t = k / 10, u = -inrun + t * inrun, y = Y(t) - .6, F = [-3.4, 3.4].map((v) => { const [x, z] = P(u, v); return new THREE.Vector3(x, gnd(x, z) - 1, z); }), T = [-3.4, 3.4].map((v) => { const [x, z] = P(u, v); return new THREE.Vector3(x, y, z); });
+      if (y - F[0].y < 3) continue; beam(legs, F[0], T[0], .9); beam(legs, F[1], T[1], .9); if (y - F[0].y > 9) { beam(legs, F[0], T[1], .4); beam(legs, F[1], T[0], .4); }
+    }
+    lmAt(mg(seg), steel); lmAt(mg(track), ice); if (legs.length) lmAt(mg(legs), frame);
+    const house = [], glass = [], roof = [], hy = y0 + 3; put(house, -inrun - 5, hy - 2 - (hy - 2 - gnd(...P(-inrun - 5))) / 2, 0, 5, hy - 2 - gnd(...P(-inrun - 5)), 5, 0); put(house, -inrun - 5, hy, 0, 11, 5, 11, 0); put(glass, -inrun - 5, hy + 4, 0, 10.4, 3, 10.4, 0); put(roof, -inrun - 5, hy + 6, 0, 12.4, 1.2, 12.4, 0);
+    lmAt(mg(house), white); lmAt(mg(glass), dark); lmAt(mg(roof), wood);
+    const table = []; put(table, 1.2, y1 - 2.4, 0, 3, 5.4, 9.4, 0); lmAt(mg(table), wood);
+    // the landing hill: a draped strip in green matting with white lines every 15 m, and rails along its edges
+    const strip = [], lines = [], rail = [], W = (k) => 9 + 9 * Math.min(1, k / 14);
+    for (let k = 0; k < 40; k++) {
+      const u0 = 4 + land * k / 40, u1 = 4 + land * (k + 1) / 40, w0 = W(k), w1 = W(k + 1), h = (u, v) => { const [x, z] = P(u, v); return [x, Math.max(gnd(x, z), gnd(...P(u))) + 1.1, z]; }, v = [h(u0, -w0), h(u0, w0), h(u1, w1), h(u1, -w1)];
       strip.push(...v[0], ...v[2], ...v[1], ...v[0], ...v[3], ...v[2]);
-      if (k % 3 === 0 && k > 4) { const [lx, lz] = P(u0); lines.push(new THREE.BoxGeometry(0.6, 0.15, w * 2).rotateY(-Math.atan2(uz, ux)).translate(lx, gnd(lx, lz) + 0.75, lz)); }
+      for (const [a, b] of [[v[0], v[3]], [v[1], v[2]]]) beam(rail, new THREE.Vector3(a[0], a[1] + .5, a[2]), new THREE.Vector3(b[0], b[1] + .5, b[2]), 1.3);
+      if (k % 4 === 0 && k > 7) beam(lines, new THREE.Vector3(...v[0]), new THREE.Vector3(...v[1]), .7);
     }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(strip, 3)); sg.computeVertexNormals(); lmAt(sg, mat);
-    if (lines.length) lmAt(mg(lines), white);
-    const [jx, jz] = P(land * 0.45); const jy = gnd(jx + vx * 34, jz + vz * 34);      // the judges' tower beside the landing hill
-    lmAt(new THREE.BoxGeometry(6, 16, 6).translate(jx + vx * 34 * Math.sign(off), jy + 8, jz + vz * 34 * Math.sign(off)), frame);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(strip, 3)); sg.computeVertexNormals(); mat.side = THREE.DoubleSide; lmAt(sg, mat); lmAt(mg(lines), white); lmAt(mg(rail), white);
+    const jt = [], jg = [], [jx, jz] = P(land * .42, 25 * Math.sign(off)), jy = gnd(jx, jz); for (let i = 0; i < 5; i++) { jt.push(new THREE.BoxGeometry(6, 2.2, 6).rotateY(ry).translate(jx, jy + 1 + i * 3.6, jz)); jg.push(new THREE.BoxGeometry(5.4, 1.5, 5.4).rotateY(ry).translate(jx, jy + 2.8 + i * 3.6, jz)); }     // the judges' tower
+    lmAt(mg(jt), white); lmAt(mg(jg), dark);
   }
 }
 const mergeGeo = (list) => {      // one BufferGeometry from several (positions + uvs)
@@ -1245,12 +1245,25 @@ function activeChapter() {
   for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) return { id: s.dataset.ch, p: clamp((mid - r.top) / r.height, 0, 1), el: s }; }
   return sections[0].getBoundingClientRect().top > mid ? { id: 'hero', p: 0 } : { id: 'explore', p: 1 };
 }
+/* a closed or long hidden page gives its memory back at once; coming back loads it again */
+let GONE = false;
+function release() { if (GONE) return; GONE = true; try { scene.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); } }); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.width = renderer.domElement.height = 1; } catch { /* never mind */ } }
+addEventListener('pagehide', release); addEventListener('pageshow', (e) => { if (e.persisted && GONE) location.reload(); });
+{ let nap = 0; document.addEventListener('visibilitychange', () => { clearTimeout(nap); if (document.hidden) nap = setTimeout(() => { if (document.hidden) release(); }, 3e5); else if (GONE) location.reload(); }); }
+document.addEventListener('webglcontextlost', (e) => { if (GONE) return; e.preventDefault(); const again = () => { if (document.hidden) return; let t = 0; try { t = +sessionStorage.getItem('rv-lost') || 0; sessionStorage.setItem('rv-lost', Date.now()); } catch { return; } if (Date.now() - t > 1e4) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }, true);
 const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
 let userYaw = 0, userPitch = 0, userZoom = 1, yawGoal = 0, pitchGoal = 0, zoomGoal = 1, CENTER = [0, 0], SPAN = 6000;
 function overview(angle = 0, dist = 1) {
   const az = 0.55 + angle, D = SPAN * 0.62 * dist;
   wantTgt.set(CENTER[0], 0, CENTER[1]);
   wantPos.set(CENTER[0] - Math.sin(az) * D, D * 0.72, CENTER[1] + Math.cos(az) * D);
+}
+/* the title: close to one landmark, drifting a little; the way to the start is one timed flight, up and over, whatever the distance */
+const HERO = {'key': 'hakons', 'x': -23330, 'z': 3420, 'az': 205, 'el': 13, 'dist': 430, 'dy': 30, 'phone': 1.5, 'sx': 0.2}; window.__HERO = HERO;
+let FLY = null; const LASTW = new THREE.Vector3();
+function heroPose(now) {
+  const o = DW.find((q) => q.key === HERO.key) || { x: 0, z: 0, ty: 0 }, x = HERO.x ?? o.x, z = HERO.z ?? o.z, a = (HERO.az + Math.sin(now * 0.00012) * 3) * Math.PI / 180, e = HERO.el * Math.PI / 180, W = innerWidth / innerHeight, D = HERO.dist * (W < 1 ? HERO.phone || 1.5 : 1), y = liftAt(x, z) + (HERO.dy ?? o.ty);
+  wantTgt.set(x, y, z); wantPos.set(x + Math.sin(a) * Math.cos(e) * D, y + Math.sin(e) * D, z - Math.cos(a) * Math.cos(e) * D);
 }
 let CAMH = null;            // the camera's heading along the course, unwrapped and smoothed over ~±400 m
 function buildCamHeading() {
@@ -1313,7 +1326,7 @@ function chapterState(ch, now) {
   const sights = routeData.lm, notes = routeData.notes;
   let startView = false, litKm = 99, focusSight = -1, focusNote = -1, focusDepot = -1, showPin = false, lead = -1, focus = null, focusW = 0, leaving = false;
   switch (ch.id) {
-    case 'hero': overview(Math.sin(now * 0.00004) * 0.1 + p * 0.2, 1.0 - p * 0.1); litKm = -1; break;
+    case 'hero': heroPose(now); litKm = -1; break;
     case 'course': {
       const q = clamp((p - HOLD) / (0.97 - HOLD), 0, 1), cs = courseAt(q), d = cs.d;
       reveal = d + 2; litKm = R.dToKm(d) + 0.15; if (q < 1) lead = d;
@@ -1469,13 +1482,14 @@ function applyLang() {
   $$('.race button').forEach((b) => { b.textContent = TEXT[LANG].race[b.dataset.race]; });
   $('#courseP').textContent = T(RACE === 'm' ? 'course.m' : 'course.h2');
   const bw = TEXT[LANG].big; $('#big').innerHTML = `${bw[0]}<br><span>${bw[1]}</span>`;
+  $('#go').textContent = LANG === 'en' ? 'Ride the course' : 'Sykle løypa'; $('#go').onclick = () => navBtns.find((b) => b[0] === 'course')[1].click();
   $('#facts').innerHTML = TEXT[LANG].facts.map((f) => `<li>${f}</li>`).join('');
   for (const [id, b] of navBtns) b.firstChild.textContent = TEXT[LANG].nav[id];
   if (!routeData) return;
   const sights = routeData.lm;
   $('#stops').innerHTML = sights.map((s, j) => `<li data-j="${j}" class="${s.same ? 'again' : ''}${s.key === 'halv' ? ' half' : ''}"><span>${fmtKm(s)} km</span><b>${stopName(s)}</b></li>`).join('');
   stopEls = $$('#stops li');
-  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.35) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
+  stopEls.forEach((el) => el.addEventListener('click', () => { stopPlay(); const s = sections.find((x) => x.dataset.ch === 'course'); const j = +el.dataset.j, di = DW.findIndex((o) => o.j === j), u = di >= 0 ? uOfDwell(di, 0.6) : uOfMove(invSmooth(sights[j].km / MARATHON)); scrollToChapter(s, HOLD + u * (0.97 - HOLD)); }));
   sightLabels.forEach((L, j) => setLabel(L, sights[j].kind === 'start' ? `${sight(sights[j])}` : `${sight(sights[j])}<small>${fmtKm(sights[j])} km</small>`));
   const notes = routeData.notes, pl = (nn) => (LANG === 'da' ? nn.place : nn.placeEn);
   $('#notes').innerHTML = notes.map((nn, j) => `<li data-j="${j}"><span>${fmtDec(nn.km)} km</span><span style="min-width:0;font-weight:400"><b>${pl(nn)}</b><em>${LANG === 'da' ? nn.da : nn.en}</em></span></li>`).join('');
@@ -1606,7 +1620,7 @@ async function main() {
   buildStartArch(); startRing = buildStartRing(); leadPuck = buildLead();
   pinLabel = addLabel(0, 40, 0, 'pin');
   buildNav(); buildProfiles(); useRace(RACE); onResize();
-  overview(0, 1); camPos.copy(wantPos); camTgt.copy(wantTgt);
+  heroPose(0); camPos.copy(wantPos); camTgt.copy(wantTgt); LASTW.copy(wantPos);
   requestAnimationFrame(loop);
   $('#loading').classList.add('done');
 }
@@ -1614,7 +1628,7 @@ async function main() {
 let shiftX = 0, shiftY = 0, appliedX = 1e9, appliedY = 1e9;
 function frameShift(ch) {      // centre the focus in the free space beside the overlay (right-hand cards; bottom cards on phones)
   const W = innerWidth, H = innerHeight;
-  if (ch.id === 'hero') { const k = RECT.kicker; return [0, Math.min(0, (64 + k.top) / 2 - H / 2) * (1 - ch.p)]; }
+  if (ch.id === 'hero') return W > 860 ? [W * (HERO.sx ?? .2), H * (HERO.sy || 0)] : [0, -H * (HERO.py ?? .16)];
   const r = RECT.card; if (!r) return [0, 0];
   if (r.bottom < 0 || r.top > H) return [0, 0];
   if (W > 860) return [Math.min(0, r.left / 2 - W / 2), 0];
@@ -1624,7 +1638,7 @@ let compassSet = 1e9; const needle = $('#compass svg');
 let last = performance.now(); const _off = new THREE.Vector3(), _sph = new THREE.Spherical(); let shadowSize = 0, heroFadeSet = '';
 const shadowAt = new THREE.Vector3(1e9, 0, 0), shadowFrom = new THREE.Vector3(1e9, 0, 0);
 // resolution follows the frame rate: drop the pixel ratio a step when the GPU struggles, raise it again when there is room
-const PR_MAX = Math.min(devicePixelRatio, MOBILE ? 1.5 : 2); let pr = PR_MAX, qFrames = 0, qTime = 0;
+const PR_MAX = Math.min(devicePixelRatio, 1.5); let pr = PR_MAX, qFrames = 0, qTime = 0;
 function adaptQuality(dt) {
   qFrames++; qTime += dt; if (qTime < 2) return;
   const fps = qFrames / qTime; qFrames = 0; qTime = 0;
@@ -1633,7 +1647,7 @@ function adaptQuality(dt) {
 }
 function loop(now) {
   updateProfiles();
-  requestAnimationFrame(loop);
+  if (GONE) return; requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) advancePlay(dt);
   const ch = activeChapter(); readRects(ch);
@@ -1656,7 +1670,10 @@ function loop(now) {
   _sph.theta += userYaw; _sph.phi = clamp(_sph.phi + userPitch, 0.1, 1.42); const baseR = _sph.radius; _sph.radius = clamp(_sph.radius * userZoom, 80, Math.max(baseR, fitDist()) * 1.15);
   _off.setFromSpherical(_sph).add(wantTgt);
   const k = 1 - Math.exp(-dt * (ch.id === 'course' || dragging ? 6 : 2.4));
-  camPos.lerp(_off, k); camTgt.lerp(wantTgt, k);
+  const jump = Math.hypot(wantPos.x - LASTW.x, wantPos.z - LASTW.z); LASTW.copy(wantPos);
+  if (!FLY && jump > 1500) FLY = { p: camPos.clone(), t: camTgt.clone(), a: 0, top: Math.min(jump * 0.3, 14000) };
+  if (FLY) { FLY.a = Math.min(1, FLY.a + dt / 2.8); const e = smooth(FLY.a); camPos.lerpVectors(FLY.p, _off, e); camPos.y += Math.sin(Math.PI * e) * FLY.top; camTgt.lerpVectors(FLY.t, wantTgt, e); if (FLY.a >= 1) FLY = null; }
+  else { camPos.lerp(_off, k); camTgt.lerp(wantTgt, k); }
   camera.position.copy(camPos); camera.lookAt(camTgt);
   const kf = 1 - Math.exp(-dt * 5);
   shiftX += (fx - shiftX) * kf; shiftY += (fy - shiftY) * kf;

@@ -7,12 +7,12 @@ export default {
   courses: { m: { name: { en: 'Marathon' } } },
   time: { zone: 'Africa/Johannesburg', start: Date.UTC(2027, 4, 23, 7, 40), run: 200 * 60, hero: Date.UTC(2027, 4, 23, 8, 30), explore: Date.UTC(2027, 4, 23, 9, 30) },
   course: { line: '#fed402', edge: '#001839', ahead: '#ffffff', width: 9 },
-  arch: { color: '#0b4ea2', top: '#fed402', start: 12, end: 12 },
+  arch: { color: '#0b4ea2', top: '#fed402', start: 22, end: 12 },
   ground: { land: '#a59f80', yard: '#aaa392', road: '#8d8a85', main: '#7b7978', lawn: '#86a057', field: '#8f9465', wood: '#4f6e42', water: '#2c5a68', town: '#a29b8d', rock: '#8f867b' }, beyond: '#2c5a68',
   trees: ['#6f8a4a', '#7f9852', '#5d7a43', '#88994f', '#6a8250'], facade: { frame: '#f6f2e8' },
   profile: { dec: 0, pad: 20 },
   follow: { dist: 620, el: 28, fov: 40, ahead: 70, side: 14 },
-  hero: { at: P(-33.9100, 18.4100), az: 4, el: 11.5, dist: 1750, fov: 44, dy: 120 }, overview: { sx: -.1, at: P(-33.9415, 18.4350), az: 180, el: 70, dist: 12600 },
+  hero: { at: P(-33.9085, 18.4100), az: 6, el: 10, dist: 1250, fov: 44, dy: 120 }, overview: { sx: -.1, at: P(-33.9415, 18.4350), az: 180, el: 70, dist: 12600 },
   beats: [
     { km: 0, name: 'Beach Road', short: 'Start', crawl: 90, hold: 1.4, shot: { at: P(-33.9006, 18.4034), az: 66, el: 11, dist: 215, dy: 12, sweep: 20, lock: true, fov: 46 },
       text: { en: 'The start is on the seafront at Mouille Point, beside the red and white striped Green Point Lighthouse, with Signal Hill and Lion’s Head to the south.' }, fact: [{ en: 'Africa’s first Major' }, { en: 'joins the Abbott World Marathon Majors.' }] },
@@ -40,8 +40,9 @@ export default {
       text: { en: 'The finish line is on Vlei Road, in the shadow of the stadium. The course has taken you right round Table Mountain’s northern side and along the Atlantic.' }, fact: [{ en: 'Sunday 23 May 2027' }, { en: 'is marathon day.' }] },
   ],
   places: [{ name: { en: 'Table Mountain' }, at: P(-33.9640, 18.4080), up: 20 }, { name: { en: 'Lion’s Head' }, at: P(-33.9350, 18.3891), up: 20 }, { name: { en: 'Signal Hill' }, at: P(-33.9200, 18.3985), up: 10 }, { name: { en: 'Devil’s Peak' }, at: P(-33.9540, 18.4400), up: 20 }, { name: { en: 'Woodstock' }, at: P(-33.9300, 18.4480), up: 14 }, { name: { en: 'Observatory' }, at: P(-33.9390, 18.4690), up: 14 }, { name: { en: 'V&A Waterfront' }, at: P(-33.9035, 18.4215), up: 20 }],
+  motif: '<svg class="glow" viewBox="0 0 1440 220" preserveAspectRatio="none" fill="none"><path d="M0 220V120C260 20 520 40 760 110S1240 170 1440 80V220Z" fill="#001839" opacity=".92"/><path d="M0 120C260 20 520 40 760 110S1240 170 1440 80" stroke="#22a7e4" stroke-width="14" opacity=".35"/><path d="M0 120C260 20 520 40 760 110S1240 170 1440 80" stroke="#6fd0ff" stroke-width="4"/></svg>',
   text: {
-    en: { home: 'Start', title: 'Sanlam Cape Town Marathon in 3D', mark: 'SANLAM\nCAPE TOWN\nMARATHON', sketch: 'Concept sketch', film: 'Course', map: 'Map', stops: 'Stops', h1: 'Sanlam\nCape Town\nMarathon', sub: 'From Mouille Point through the southern suburbs, the Company’s Garden and Long Street, then out to Sea Point and back to the stadium.', facts: ['Sunday 23 May 2027'], go: 'Run the course', start: 'Start', loading: 'Building Cape Town', fail: 'The map could not load. Refresh the page.', play: 'Play', pause: 'Pause', speed: 'Speed', race: 'Distance', lang: 'Language', north: 'North up', zin: 'Zoom in', zout: 'Zoom out', profile: 'Elevation profile and timeline', legal: 'Concept sketch by Ceven Labs. Not an official product of the Sanlam Cape Town Marathon; not to be used or shared without agreement. The course is drawn from the organiser’s published 2027 route map; see capetownmarathon.com. Buildings and ground: City of Cape Town open data. Streets, coast and trees: © OpenStreetMap contributors. Distant terrain: Mapterhorn, Copernicus.' },
+    en: { home: 'Start', title: 'Sanlam Cape Town Marathon in 3D', mark: 'SANLAM\nCAPE TOWN\nMARATHON', sketch: 'Concept sketch', film: 'Course', map: 'Map', stops: 'Stops', h1: 'Sanlam\nCape Town\nMarathon', sub: 'From Mouille Point through the southern suburbs, the Company’s Garden and Long Street, then out to Sea Point and back to the stadium.', day: ["23 May 2027"], facts: ['Sunday 23 May 2027'], go: 'Run the course', start: 'Start', loading: 'Building Cape Town', fail: 'The map could not load. Refresh the page.', play: 'Play', pause: 'Pause', speed: 'Speed', race: 'Distance', lang: 'Language', north: 'North up', zin: 'Zoom in', zout: 'Zoom out', profile: 'Elevation profile and timeline', legal: 'Concept sketch by Ceven Labs. Not an official product of the Sanlam Cape Town Marathon; not to be used or shared without agreement. The course is drawn from the organiser’s published 2027 route map; see capetownmarathon.com. Buildings and ground: City of Cape Town open data. Streets, coast and trees: © OpenStreetMap contributors. Distant terrain: Mapterhorn, Copernicus.' },
   },
   async models(k, { THREE }) {
     const L = await k.json('landmarks.json'), R = L.rings, c = (color, o) => k.mat({ color, ...o });

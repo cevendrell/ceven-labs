@@ -11,3 +11,9 @@ h1 { font-size: clamp(2.6rem, min(6.4vw, 11.4vh), 6.4rem); line-height: 0.88; } 
 @media (max-width: 860px) { h1 { font-size: 12.4vw; }  .beat h2 { font-size: 1.5rem; } .mark { font-size: 10px; } .read { font-size: 17px; } #side { background: #fff; } #stopsBtn { color: #000050; } }
 h1, .beat h2, .mark { font-style: italic; }
 #hero { text-shadow: 0 0 14px rgba(var(--scrim),.75), 0 1px 4px rgba(var(--scrim),.5); }
+
+/* the title page in the composition of the race's own site (seen 25 Dec 2026) */
+#hero { width: min(680px, 46vw); display: flex; flex-direction: column; align-items: center; text-align: center; } #hero .sub, #facts { max-width: 30rem; } .act { justify-content: center; }
+@media (max-width: 860px) { #hero { width: auto; } }#motif { background: radial-gradient(ellipse 44% 64% at 25% 60%, rgba(0,0,60,0.6), rgba(0,0,60,0)); }
+@media (max-width: 860px) { #motif { background: none; } } #hero h1 { font-size: clamp(2.8rem, min(5.7vw, 11vh), 5.7rem); line-height: .9; } #line { display: flex; gap: 12px; margin-top: 20px; } #day, #hero .dist { margin: 0; border: 2px solid #fff; border-radius: 99px; padding: 10px 22px; font: 700 1.35rem/1 var(--head), sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #fff; display: block; } #hero #go { border-radius: 99px; background: #e6331f; text-transform: uppercase; font: 700 1.25rem/1 var(--head), sans-serif; letter-spacing: .02em; padding: 17px 30px; } #facts { display: none; }
+@media (max-width: 860px) { #hero h1 { font-size: 12.6vw; } } 

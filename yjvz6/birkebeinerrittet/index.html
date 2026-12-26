@@ -220,6 +220,25 @@
   }
   @media (prefers-reduced-motion: reduce) { #loading .ring { animation: none; } }
   .wm b, .wm small { color: #ffffff !important; }      /* the wordmark on its dark plate: it had the plate colour (21 Dec 2026) */
+
+  /* the title in the race's own look */
+  .hero-inner { gap: 14px; padding-bottom: 9vh; }
+  .hero-inner::before { background: linear-gradient(90deg, rgba(9,24,44,0.82) 0%, rgba(9,24,44,0.66) 26%, rgba(9,24,44,0.26) 46%, rgba(9,24,44,0) 62%), linear-gradient(0deg, rgba(9,24,44,0.41) 0%, rgba(9,24,44,0) 34%); }
+  .hero .kicker, .hero .big, .hero .pick { display: none !important; }
+  .hero h1, .hero .dist, .hero .sub { color: #fff !important; }
+  .hero .sub { max-width: 31rem; margin: 0; line-height: 1.5; }
+  .hero .facts { display: block !important; margin: 0; padding: 0; }
+  .hero .facts li, .hero .facts li:first-child { display: block !important; padding: 0 !important; background: none !important; box-shadow: none !important; color: #fff !important; font: 500 16px/1.5 var(--sans) !important; }
+  .hero .facts li:first-child { font-weight: 700 !important; }
+  .hero .go { align-self: flex-start; margin-top: 8px; pointer-events: auto; cursor: pointer; border: 0; border-radius: 0; padding: 15px 24px; font: 700 16px/1 var(--sans); color: #0b2546; background: #80ddff; }
+  .hero .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  @media (max-width: 860px) { .hero-inner { padding-bottom: 8vh; gap: 11px; } .hero-inner::before { background: linear-gradient(0deg, rgba(9,24,44,0.88) 0%, rgba(9,24,44,0.75) 40%, rgba(9,24,44,0) 72%); } .hero .facts li, .hero .facts li:first-child { font-size: 15px !important; } }
+
+  #chnav, #chnav button, .lang, .lang button { border-radius: 0 !important; }
+  .hero h1 { font-weight: 500 !important; letter-spacing: -.02em !important; font-size: clamp(2.7rem, 7vw, 6.4rem) !important; }
+  .hero .dist { color: #80ddff !important; font-weight: 400; }
+
+  .sketch, .zoom, #playBtn, .speeds { border-radius: 0 !important; }
 </style>
 </head>
 <body>
@@ -264,6 +283,7 @@
       <p class="sub" data-t="sub"></p>
       <p class="big" id="big"></p>
       <ul class="facts" id="facts"></ul>
+      <button type="button" class="go" id="go"></button>
     </div>
   </section>
 
@@ -302,7 +322,6 @@
   <p class="by">Ceven Labs, Carlos Ebrahim Vendrell</p>
 </footer>
 
-<script type="module" src="app.js?v=1"></script>
-<script src="/media/shared/pulse.js" defer></script>
+<script type="module" src="app.js?v=26dec"></script>
 </body>
 </html>
