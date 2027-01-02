@@ -58,6 +58,10 @@ Since 30 Nov 2026 the site is about one offering: the **Race Visualizer** (3D ra
   shared `Races/<race>/build/scripts/make_cevenlabs_page.py` from that race's site/ (rebuild with make_site.sh first); do not
   hand-edit. Bump VERSION in that script when app.js changes. Assets are two levels up (`../../media/`).
   The pages above (sent before 20 Dec 2026, plus `examples/`) keep their old URLs forever: never move or rename them.
+- **Coded trip sketches (since 2 Jan 2027).** 3D trip planners for travel companies, one per company, at cevenlabs.com/<code>/<trip-slug>/
+  with the same rules as the coded race pages: UNLISTED (noindex), a random code each, codes never written here or in a commit message.
+  The codes are in `url-codes.json` in the private Excursion Planner folder. Made by `publish.py` there from each project's hand-over
+  website; do not hand-edit. They name the company and carry a "Concept sketch by Ceven Labs" line and a footer disclaimer.
 - The deploy workflow deletes this file before upload, so cevenlabs.com/CLAUDE.md is not served. Keep that step.
 - `media/examples/copenhagen-half.jpg` — the example tile (the Nyhavn stop of the engine 3 page, without text).
 - `pages/legal/privacy-policy.html` — the ONE privacy policy (all apps, OvrHead, race course projects in section 6, and the

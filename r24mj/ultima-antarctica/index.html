@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ultima Antarctic Expeditions: your journey south</title>
+<meta name="description" content="See your Antarctic expedition before you go: every flight, every camp, the penguins and the Pole.">
+<meta name="theme-color" content="#0b1433">
+<link rel="stylesheet" href="app.css?v=a67b32ce">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/media/shared/cl-mark.svg" type="image/svg+xml">
+<meta property="og:title" content="Your Antarctic expedition in 3D">
+<meta property="og:description" content="A concept sketch for Ultima Antarctic Expeditions, by Ceven Labs.">
+<meta property="og:image" content="https://cevenlabs.com/r24mj/ultima-antarctica/cover.jpg">
+<style>#cl{position:fixed;z-index:12;right:var(--pad);bottom:26px;color:#fff;font-size:13.5px;text-decoration:none;text-shadow:0 1px 8px rgba(0,0,0,.7);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.m-hero #cl{opacity:1;visibility:visible}@media(max-width:860px){#cl{right:0;left:0;text-align:center;bottom:10px;font-size:12.5px}#hint{margin-bottom:24px}}@media print{#cl{display:none}}</style>
+</head>
+<body class="loading">
+<script>window.CL_NOTE = "<p>This is a concept sketch by Ceven Labs, made from public information. It is not an official page of Ultima Antarctic Expeditions. We count visits to this page, without cookies. <a href=\"/pages/legal/privacy-policy.html\" style=\"color:inherit\">Privacy policy</a></p>"</script>
+<a id="cl" href="https://cevenlabs.com/">Concept sketch by Ceven Labs</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<svg id="arcs" aria-hidden="true"></svg>
+<div id="labels" aria-hidden="true"></div>
+<div id="load"><div class="lb"><img alt="Ultima Antarctic Expeditions" data-logo><p id="loadt">Heading south</p><i><b id="loadb"></b></i></div></div>
+<header id="top"><a class="logo" href="#" data-go="0" aria-label="Back to the start"><img alt="Ultima Antarctic Expeditions" data-logo></a><nav><button data-to="route">Pick your expedition</button><button data-to="day1">Day by day</button><button id="bx">Explore</button></nav><a class="cta" data-to="quote" role="button" tabindex="0" id="ctap">Get a Quote</a></header>
+<main id="film">
+  <section class="hero" id="hero"><p class="for" id="for"></p><h1 id="h1"></h1><div class="row"><button class="cta big" data-to="day1">Start the journey</button><button class="ghost big" data-to="route">Pick your expedition</button></div></section>
+  <section class="pick" id="pick" aria-label="Pick your expedition"><h2>Pick your expedition</h2><div class="routes" id="routes"></div><div class="lens" id="lens"></div></section>
+  <div id="rb"><button type="button" class="bk" data-to="route"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All expeditions</button><button type="button" class="rn" id="rn" aria-expanded="false" aria-controls="rm"><span><b id="rname"></b><em id="rsub"></em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="rm" hidden></div></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <aside class="alt" id="alt" aria-label="Where you are now"><div class="big" id="aH"></div><p id="aZ"></p><p id="aT"></p></aside>
+  <div class="prof" id="prof"><button id="play" aria-label="Play the journey"><svg viewBox="0 0 24 24"><path class="p1" d="M7 4.5v15l12.5-7.5z"/><path class="p2" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button><div class="pw" id="pw" role="slider" tabindex="0" aria-label="Place in the journey" aria-valuemin="0" aria-valuemax="100"><svg id="psvg" preserveAspectRatio="none"></svg><div id="pdays"></div><div id="pdot"></div></div></div>
+  <div class="hint" id="hint">Scroll to fly south</div>
+</main>
+<div id="zoom" role="group" aria-label="Look around"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><i></i><button id="zl" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="zr" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="zu" aria-label="Look from higher"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button id="zd" aria-label="Look from lower"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button><i></i><button id="z0" aria-label="Back to the film’s view"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button></div>
+<div id="space" aria-hidden="true"></div>
+<section id="quote"><div class="sheet" id="sheet"></div></section>
+<dialog id="lb" aria-label="Photo"></dialog>
+<div id="xui" hidden><aside class="xi" id="xi" aria-live="polite" hidden></aside><div class="xt"><button id="xc" class="cta">Close</button></div><div class="xp" id="xp"></div><div class="xs"><label for="xh">Time of day <output id="xo"></output></label><input id="xh" type="range" min="0" max="24" step="0.05" value="7.5"><label class="sw"><input type="checkbox" id="xcl" checked> Clouds</label></div><p class="xh">Drag to turn and tilt, scroll to zoom, right-drag to move</p></div>
+<script>/* ULTIMA PLANNER: the one file to review each year.
+   Change the values between the quotes or after the colons, save, and put this file next to the page.
+   Departures that have passed disappear by themselves. When all are past, the page asks for a preferred date instead. */
+window.SEASON0 = {
+  name: '2027/28',                       // shown above the departures
+  checked: '27 December 2026',           // when somebody last checked this file
+  email: '',                             // enquiries go here, for example 'sales@company.com'. Empty = the button opens the website
+  whatsapp: '',                          // international number, digits only. Empty = no WhatsApp button
+  freeDates: ['2027-11-01', '2028-02-28'],   // first and last day for the trips without fixed departures
+  expeditions: {
+    southpole: { price: 99800, departures: [       // US dollars per guest, then [day out, day back]
+      ['2027-11-14', '2027-11-21'], ['2027-11-20', '2027-11-27'], ['2027-11-26', '2027-12-03'], ['2027-12-02', '2027-12-09'], ['2027-12-08', '2027-12-15']] },
+    emperors:  { price: 66500, departures: [
+      ['2027-10-22', '2027-10-29'], ['2027-10-28', '2027-11-04'], ['2027-11-03', '2027-11-11']] },
+    daynight:  { price: 18000 },
+    day:       { price: 15000 },
+  },
+};</script>
+<script src="season.js"></script>
+<script src="app.js?v=a67b32ce"></script>
+<script src="/media/shared/pulse.js" defer></script>
+</body>
+</html>
